@@ -11,7 +11,7 @@ parameters:
     type: string
   - name: workflowSourcePath
     type: string
-    default: 'common/datamapper'
+    default: 'common/datamapper/la-stdrd/workflows'
     
 steps:
   - checkout: self

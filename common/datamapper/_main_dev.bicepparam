@@ -17,15 +17,12 @@ param keyVault = {
 param userAssignedIdentityName = 'mi-app-integration-dev-uami'
 
 param logicAppResources = {
-  nameSuffix: 'common'
-  resourceGroup: 'rg-appint-dev-we-common'
+  nameSuffix: 'lw-common'
+  resourceGroup: 'rg-appint-dev-we-lw-common'
   appServicePlan: {
-    name: 'asp-appint-dev-la-std-common'
-  }
-  appInsights: {
-    name: 'ai-appint-dev-la-std-common'
+    name: 'asp-appint-dev-we-lw-common'
   }
   storageAccount: {
-    name: 'staappintdevlastdcommon'
+    name: 'staappintdevwelwcommon'
   }
 }
