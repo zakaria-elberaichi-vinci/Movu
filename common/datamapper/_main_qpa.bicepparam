@@ -8,7 +8,7 @@ param infrastructure = {
     resourceInfixv1: 'appint-qpa-we'
   }
   monitoring: {
-    workspaceId: '/subscriptions/92d506d2-3c8c-4a9c-9c03-51bd1c68f23f/resourceGroups/rg-app-integration-qpa-infra/providers/Microsoft.OperationalInsights/workspaces/log-app-integration-qpa01'
+    workspaceId: '/subscriptions/3c8c2084-9a93-462b-aa5c-e52ff20db9bc/resourceGroups/rg-appint-qpa-we-infra/providers/Microsoft.OperationalInsights/workspaces/log-appint-qpa-we'
   }
 }
 
