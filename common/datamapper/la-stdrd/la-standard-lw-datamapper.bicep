@@ -18,7 +18,7 @@ var logicAppName = 'la-${infrastructure.environment.resourceInfix}-standard-${lo
 // --- [ EXISTING RESOURCES ] ---
 resource userAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' existing = {
   name: userAssignedIdentityName
-  scope: resourceGroup('${subscription().subscriptionId}', infrastructure.environment.resourceGroup)
+  scope: resourceGroup('${subscription().subscriptionId}', infrastructure.sourceGroup)
 }
 
 resource appInsights 'Microsoft.Insights/components@2020-02-02' existing = {

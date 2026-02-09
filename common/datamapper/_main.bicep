@@ -1,8 +1,16 @@
-param infrastructure object
-param keyVault object
 param logicAppResources object
 param location string = resourceGroup().location
-param userAssignedIdentityName string
+param environment string
+
+// Import shared infrastructure from ACR
+module sharedInfra 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:2.2-preview' = {
+  name: '${deployment().name}_shared'
+  params: {
+    env: environment
+  }
+}
+
+var catalog = sharedInfra.outputs
 
 // --- [ App Service Plan ] ---
 module appServicePlan 'br/public:avm/res/web/serverfarm:0.2.2' = {
@@ -10,7 +18,7 @@ module appServicePlan 'br/public:avm/res/web/serverfarm:0.2.2' = {
   params: {
     name: logicAppResources.appServicePlan.name
     skuCapacity: 1
-    skuName: toLower(infrastructure.environment.shortName) == 'dev' ? 'WS1' : 'WS1'
+    skuName: toLower(catalog.infra.environment) == 'dev' ? 'WS1' : 'WS1'
     location: location
     kind: 'Elastic'
     maximumElasticWorkerCount: 20
@@ -37,7 +45,7 @@ module appInsights 'br/public:avm/res/insights/component:0.4.1' = {
   name: '${deployment().name}_ai'
   params: {
     name: logicAppResources.appInsights.name
-    workspaceResourceId: infrastructure.monitoring.workspaceId
+    workspaceResourceId: logicAppResources.appInsights.workspaceId
     kind: 'other'
     applicationType: 'web'
     publicNetworkAccessForIngestion: 'Enabled'
@@ -51,9 +59,9 @@ module logicApp 'la-stdrd/la-standard-lw-datamapper.bicep' = {
   name: '${deployment().name}_la'
   params: {
     location: location
-    infrastructure: infrastructure
-    keyVault: keyVault
-    userAssignedIdentityName: userAssignedIdentityName
+    infrastructure: { resourceGroup: catalog.infra.resourceGroup.legacyName, environment: catalog.infra.environment }
+    keyVault: { name: catalog.keyVault.legacy.name }
+    userAssignedIdentityName: catalog.infra.managedIdentity.legacy.name
     blobConnectionStringSecretName: 'InfraStorage'
     logicAppResources: logicAppResources
   }
