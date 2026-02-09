@@ -17,7 +17,7 @@ module appServicePlan 'br/public:avm/res/web/serverfarm:0.2.2' = {
   params: {
     name: logicAppResources.appServicePlan.name
     skuCapacity: 1
-    skuName: toLower(catalog.infra.environment) == 'dev' ? 'WS1' : 'WS1'
+    skuName: toLower(logicAppResources.environment) == 'dev' ? 'WS1' : 'WS1'
     location: location
     kind: 'Elastic'
     maximumElasticWorkerCount: 20
