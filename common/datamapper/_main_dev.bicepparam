@@ -7,6 +7,9 @@ param infrastructure = {
     shortName: 'dev'
     resourceInfixv1: 'appint-dev-we'
   }
+  monitoring: {
+    workspaceId: '/subscriptions/1090159d-69df-4a92-944d-5870020612c9/resourceGroups/rg-app-integration-dev-infra/providers/Microsoft.OperationalInsights/workspaces/log-app-integration-dev01'
+  }
 }
 
 param keyVault = {
