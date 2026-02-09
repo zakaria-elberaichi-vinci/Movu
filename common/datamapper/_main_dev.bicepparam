@@ -22,6 +22,9 @@ param logicAppResources = {
   appServicePlan: {
     name: 'asp-appint-dev-we-lw-common'
   }
+  appInsights: {
+    name: 'ai-appint-dev-we-lw-common'
+  }
   storageAccount: {
     name: 'staappintdevwelwcommon'
   }

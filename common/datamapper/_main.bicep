@@ -32,6 +32,20 @@ module storageAccount 'br/public:avm/res/storage/storage-account:0.13.2' = {
   }
 }
 
+// --- [ Application Insights ] ---
+module appInsights 'br/public:avm/res/insights/component:0.4.1' = {
+  name: '${deployment().name}_ai'
+  params: {
+    name: logicAppResources.appInsights.name
+    workspaceResourceId: infrastructure.monitoring.workspaceId
+    kind: 'other'
+    applicationType: 'web'
+    publicNetworkAccessForIngestion: 'Enabled'
+    publicNetworkAccessForQuery: 'Enabled'
+    retentionInDays: 90
+  }
+}
+
 // --- [ Logic App Standard ] ---
 module logicApp 'la-stdrd/la-standard-lw-datamapper.bicep' = {
   name: '${deployment().name}_la'
@@ -42,11 +56,10 @@ module logicApp 'la-stdrd/la-standard-lw-datamapper.bicep' = {
     userAssignedIdentityName: userAssignedIdentityName
     blobConnectionStringSecretName: 'InfraStorage'
     logicAppResources: logicAppResources
-    // serviceBusConnectionStringSecretName: 'InfraServiceBusConnection'
-    // eventGridAccessKeySecretName: 'eventGridPublisher-accessKey'
-    // eventGridTopicEndpointSecretName: 'eventGridPublisher-topicEndpoint'
   }
   dependsOn: [
+    appServicePlan
+    appInsights
     storageAccount
   ]
 }
