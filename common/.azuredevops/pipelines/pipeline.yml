@@ -55,8 +55,8 @@ stages:
               steps:
                 - template: templates/release-template.yml
                   parameters:
-                    serviceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
-                    subscriptionId: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
+                    azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
+                    azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
                     resourceGroupName: 'rg-appint-qpa-we-lw-common'
                     environment: 'qpa'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}

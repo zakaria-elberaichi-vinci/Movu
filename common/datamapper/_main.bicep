@@ -47,7 +47,8 @@ module logicApp 'la-stdrd/la-standard-lw-datamapper.bicep' = {
     // eventGridTopicEndpointSecretName: 'eventGridPublisher-topicEndpoint'
   }
   dependsOn: [
-    appServicePlan
     storageAccount
   ]
 }
+
+output logicAppName string = logicApp.outputs.logicAppName
