@@ -1,12 +1,11 @@
 param logicAppResources object
 param location string = resourceGroup().location
-param environment string
 
 // Import shared infrastructure from ACR
 module sharedInfra 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:2.2-preview' = {
   name: '${deployment().name}_shared'
   params: {
-    env: environment
+    env: logicAppResources.environment
   }
 }
 
