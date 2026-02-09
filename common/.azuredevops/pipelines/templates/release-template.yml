@@ -12,7 +12,7 @@ parameters:
   - name: workflowSourcePath
     type: string
     default: 'common/datamapper'
-
+    
 steps:
   - checkout: self
     clean: true
