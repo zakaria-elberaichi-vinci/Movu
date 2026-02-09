@@ -1,0 +1,53 @@
+param infrastructure object
+param keyVault object
+param logicAppResources object
+param location string = resourceGroup().location
+param userAssignedIdentityName string
+
+// --- [ App Service Plan ] ---
+module appServicePlan 'br/public:avm/res/web/serverfarm:0.2.2' = {
+  name: '${deployment().name}_asp'
+  params: {
+    name: logicAppResources.appServicePlan.name
+    skuCapacity: 1
+    skuName: toLower(infrastructure.environment.shortName) == 'dev' ? 'WS1' : 'WS1'
+    location: location
+    kind: 'Elastic'
+    maximumElasticWorkerCount: 20
+    reserved: false
+  }
+}
+
+// --- [ Storage Account ] ---
+module storageAccount 'br/public:avm/res/storage/storage-account:0.13.2' = {
+  name: '${deployment().name}_sa'
+  params: {
+    name: logicAppResources.storageAccount.name
+    location: location
+    publicNetworkAccess: 'Enabled'
+    networkAcls: {
+      bypass: 'AzureServices'
+      defaultAction: 'Allow'
+    }
+  }
+}
+
+// --- [ Logic App Standard ] ---
+module logicApp 'la-stdrd/la-standard-lw-datamapper.bicep' = {
+  name: '${deployment().name}_la'
+  params: {
+    location: location
+    infrastructure: infrastructure
+    keyVault: keyVault
+    userAssignedIdentityName: userAssignedIdentityName
+    blobConnectionStringSecretName: 'InfraStorage'
+    logicAppResources: logicAppResources
+    // serviceBusConnectionStringSecretName: 'InfraServiceBusConnection'
+    // eventGridAccessKeySecretName: 'eventGridPublisher-accessKey'
+    // eventGridTopicEndpointSecretName: 'eventGridPublisher-topicEndpoint'
+  }
+  dependsOn: [
+    appServicePlan
+    storageAccount
+  ]
+}
