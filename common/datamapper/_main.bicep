@@ -58,7 +58,13 @@ module logicApp 'la-stdrd/la-standard-lw-datamapper.bicep' = {
   name: '${deployment().name}_la'
   params: {
     location: location
-    infrastructure: { resourceGroup: catalog.infra.resourceGroup.legacyName, environment: catalog.infra.environment }
+    infrastructure: {
+      resourceGroup: catalog.infra.resourceGroup.legacyName
+      environment: {
+        resourceInfix: catalog.infra.naming.infix
+        shortName: catalog.infra.environment
+      }
+    }
     keyVault: { name: catalog.keyVault.legacy.name }
     userAssignedIdentityName: catalog.infra.managedIdentity.legacy.name
     blobConnectionStringSecretName: 'InfraStorage'
