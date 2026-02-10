@@ -17,7 +17,7 @@ module appServicePlan 'br/public:avm/res/web/serverfarm:0.2.2' = {
   params: {
     name: logicAppResources.appServicePlan.name
     skuCapacity: 1
-    skuName: toLower(logicAppResources.environment) == 'dev' ? 'WS1' : 'WS1'
+    skuName: toLower(catalog.infra.environment) == 'dev' ? 'WS1' : 'WS1'
     location: location
     kind: 'Elastic'
     maximumElasticWorkerCount: 20
@@ -58,14 +58,10 @@ module logicApp 'la-stdrd/la-standard-lw-datamapper.bicep' = {
   name: '${deployment().name}_la'
   params: {
     location: location
-    infrastructure: {
-      resourceGroup: catalog.infra.resourceGroup.legacyName
-      environment: {
-        resourceInfix: catalog.infra.naming.infix
-        shortName: catalog.infra.environment
-      }
-    }
-    keyVault: { name: catalog.keyVault.legacy.name }
+    resourceInfix: catalog.infra.naming.infix
+    environmentShortName: catalog.infra.environment
+    infraResourceGroupName: catalog.infra.resourceGroup.legacyName
+    keyVaultName: catalog.keyVault.legacy.name
     userAssignedIdentityName: catalog.infra.managedIdentity.legacy.name
     blobConnectionStringSecretName: 'InfraStorage'
     logicAppResources: logicAppResources

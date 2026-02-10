@@ -1,24 +1,20 @@
-param infrastructure object
+param resourceInfix string
+param environmentShortName string
+param infraResourceGroupName string
 param userAssignedIdentityName string
+param keyVaultName string
 @secure()
 param blobConnectionStringSecretName string
 param logicAppResources object
 param location string = resourceGroup().location
-param keyVault object
 
 // --- [ VARIABLES ] ---
-var logicAppName = 'la-${infrastructure.environment.resourceInfix}-standard-${logicAppResources.nameSuffix}'
-// var vNetResourceId = resourceId(
-//   subscription().subscriptionId,
-//   'rg-${infrastructure.environment.resourceInfix}${infrastructure.network.rgPostfix}',
-//   'Microsoft.Network/virtualNetworks',
-//   infrastructure.network.vnetName
-// )
+var logicAppName = 'la-${resourceInfix}-standard-${logicAppResources.nameSuffix}'
 
 // --- [ EXISTING RESOURCES ] ---
 resource userAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2018-11-30' existing = {
   name: userAssignedIdentityName
-  scope: resourceGroup('${subscription().subscriptionId}', infrastructure.resourceGroup)
+  scope: resourceGroup('${subscription().subscriptionId}', infraResourceGroupName)
 }
 
 resource appInsights 'Microsoft.Insights/components@2020-02-02' existing = {
@@ -119,7 +115,7 @@ resource logicApp 'Microsoft.Web/sites@2021-03-01' = {
         }
         {
           name: 'environment'
-          value: infrastructure.environment.shortName
+          value: environmentShortName
         }
         {
           name: 'WEBSITE_NODE_DEFAULT_VERSION'
@@ -127,34 +123,13 @@ resource logicApp 'Microsoft.Web/sites@2021-03-01' = {
         }
         {
           name: 'blob_connectionString'
-          value: '@Microsoft.KeyVault(SecretUri=https://${keyVault.name}.vault.azure.net/secrets/${blobConnectionStringSecretName})'
+          value: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/${blobConnectionStringSecretName})'
         }
-        // {
-        //   name: 'servicebus_connectionString'
-        //   value: '@Microsoft.KeyVault(SecretUri=https://${keyVault.name}.vault.azure.net/secrets/${serviceBusConnectionStringSecretName})'
-        // }
-        // {
-        //   name: 'eventGridPublisher_accessKey'
-        //   value: '@Microsoft.KeyVault(SecretUri=https://${keyVault.name}.vault.azure.net/secrets/${eventGridAccessKeySecretName})'
-        // }
-        // {
-        //   name: 'eventGridPublisher_topicEndpoint'
-        //   value: '@Microsoft.KeyVault(SecretUri=https://${keyVault.name}.vault.azure.net/secrets/${eventGridTopicEndpointSecretName})'
-        // }
-        // {
-        //   name: 'WEBSITE_DNS_SERVER'
-        //   value: infrastructure.network.dnsPrimaryServerName
-        // }
-        // {
-        //   name: 'WEBSITE_DNS_ALT_SERVER'
-        //   value: infrastructure.network.dnsAlternateServerName
-        // }
         {
           name: 'WEBSITE_LOAD_USER_PROFILE'
           value: '1'
         }
       ]
-      // vnetPrivatePortsCount: 2
     }
     scmSiteAlsoStopped: false
     clientAffinityEnabled: false
@@ -166,7 +141,6 @@ resource logicApp 'Microsoft.Web/sites@2021-03-01' = {
     httpsOnly: false
     redundancyMode: 'None'
     storageAccountRequired: false
-    // virtualNetworkSubnetId: '${vNetResourceId}/subnets/${infrastructure.network.commonSubnetName}'
     keyVaultReferenceIdentity: userAssignedIdentity.id
   }
 }
