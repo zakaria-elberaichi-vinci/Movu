@@ -1,0 +1,16 @@
+{
+  "folders": [
+    {
+      "name": "LogicAppWearhousLummen",
+      "path": "./LogicAppWearhousLummen"
+    }
+  ],
+  "settings": {
+    "terminal.integrated.env.windows": {
+      "PATH": "C:\\Users\\zelb\\.azurelogicapps\\dependencies\\DotNetSDK;${env:PATH}"
+    },
+    "omnisharp.dotNetCliPaths": [
+      "C:\\Users\\zelb\\.azurelogicapps\\dependencies\\DotNetSDK"
+    ]
+  }
+}
