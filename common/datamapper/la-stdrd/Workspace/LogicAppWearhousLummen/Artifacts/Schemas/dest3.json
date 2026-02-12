@@ -1,0 +1,81 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://example.com/schemas/orders.patch.schema.json",
+  "title": "PATCH /api/v3/orders/{id}",
+  "description": "Schéma de validation pour des mises à jour partielles d'une commande.",
+  "type": "object",
+
+  "properties": {
+    "type": {
+      "type": "string",
+      "description": "Type de mouvement (ex: I)."
+    },
+    "due": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Échéance au format ISO 8601 UTC."
+    },
+    "terminal": {
+      "type": "string",
+      "description": "Référence terminale / externe (ex: LZNUM)."
+    },
+    "priority": {
+      "type": "string",
+      "description": "Priorité (ex: 00)."
+    },
+    "orderLineCount": {
+      "type": "integer",
+      "description": "Nombre de lignes."
+    },
+    "open": {
+      "type": "boolean",
+      "description": "Statut d'ouverture de la commande."
+    },
+    "barcode": {
+      "type": "string",
+      "description": "Code-barres associé à la commande."
+    },
+
+    "customProperties": {
+      "type": "object",
+      "description": "Propriétés personnalisées.",
+      "properties": {
+        "sourceapp": {
+          "type": "string",
+          "description": "Source applicative (ex: SAP)."
+        }
+      },
+      "additionalProperties": true
+    },
+
+    "storageProfile": {
+      "type": "object",
+      "description": "Profil de stockage au niveau ordre.",
+      "properties": {
+        "stockId": { "type": "string" },
+        "categories": {
+          "type": "array",
+          "items": { "type": "string" }
+        },
+        "quality": { "type": "string" },
+        "quantity": { "type": "number" },
+        "carrierType": { "type": "string" },
+        "dimensions": {
+          "type": "object",
+          "properties": {
+            "length": { "type": "number" },
+            "width":  { "type": "number" },
+            "height": { "type": "number" },
+            "weight": { "type": "number" }
+          },
+          "additionalProperties": false
+        },
+        "bestBefore": { "type": "string", "format": "date-time" },
+        "partial": { "type": "boolean" }
+      },
+      "additionalProperties": false
+    }
+  },
+
+  "additionalProperties": false
+}
