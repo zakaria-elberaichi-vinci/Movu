@@ -1,0 +1,17 @@
+$version: 1
+$input: XML
+$output: JSON
+$sourceSchema: source.xsd
+$targetSchema: dest4.json
+$sourceNamespaces:
+  xs: http://www.w3.org/2001/XMLSchema
+root:
+  orderHeader:
+    id: /ZWMTOID01_EWMS/IDOC/E1LTORH/BENUM
+    type: /ZWMTOID01_EWMS/IDOC/E1LTORH/BETYP
+  orderLines:
+    $for(/ZWMTOID01_EWMS/IDOC/E1LTORH/E1LTORI):
+      id: /ZWMTOID01_EWMS/IDOC/E1LTORH/TANUM
+      gate: NLENR
+      storageProfile:
+        stockId: MATNR

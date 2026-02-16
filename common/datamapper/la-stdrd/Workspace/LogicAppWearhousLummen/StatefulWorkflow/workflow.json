@@ -10,7 +10,7 @@
                     "content": "@triggerBody()",
                     "map": {
                         "source": "LogicApp",
-                        "name": "DataMapTest3.xslt"
+                        "name": "DataMapTest4.xslt"
                     }
                 },
                 "runAfter": {}

@@ -1,0 +1,113 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+
+  "properties": {
+    "orderHeader": {
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "type": { "type": "string" },
+        "due": { "type": ["string", "null"] },
+        "terminal": { "type": "string" },
+        "priority": { "type": "string" },
+        "orderLineCount": { "type": "string" },
+        "open": { "type": "boolean" },
+        "barcode": { "type": "string" },
+        "customProperties": {
+          "type": "object",
+          "properties": {
+            "sourceapp": { "type": "string" }
+          },
+          "required": ["sourceapp"]
+        },
+        "storageProfile": { "type": "string" }
+      },
+      "required": ["id", "type", "open", "customProperties"]
+    },
+
+    "orderLines": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": { "type": "string" },
+          "slot": { "type": "string" },
+          "handlingUnitId": { "type": "string" },
+          "gate": { "type": "string" },
+          "carrierId": { "type": "string" },
+          "carriers": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+          "barcodes": {
+            "type": "array",
+            "items": { "type": "string" }
+          },
+
+          "storageProfile": {
+            "type": "object",
+            "properties": {
+              "stockId": { "type": "string" },
+              "categories": {
+                "type": "array",
+                "items": { "type": "string" }
+              },
+              "quality": { "type": "string" },
+              "quantity": { "type": "string" },
+              "carrierType": { "type": "string" },
+
+              "dimensions": {
+                "type": "object",
+                "properties": {
+                  "length": { "type": "string" },
+                  "width": { "type": "string" },
+                  "height": { "type": "string" },
+                  "weight": { "type": "string" }
+                },
+                "required": [
+                  "length",
+                  "width",
+                  "height",
+                  "weight"
+                ]
+              },
+
+              "bestBefore": { "type": ["string", "null"] },
+              "partial": { "type": "string" }
+            },
+            "required": [
+              "stockId",
+              "categories",
+              "quality",
+              "quantity",
+              "carrierType",
+              "dimensions"
+            ]
+          },
+
+          "open": { "type": "boolean" },
+          "barcode": { "type": "string" },
+          "customProperties": {
+            "type": "object",
+            "properties": {
+              "sourceapp": { "type": "string" }
+            },
+            "required": ["sourceapp"]
+          },
+          "pallets": { "type": "string" }
+        },
+
+        "required": [
+          "id",
+          "handlingUnitId",
+          "storageProfile",
+          "open",
+          "customProperties"
+        ]
+      }
+    }
+  },
+
+  "required": ["orderHeader", "orderLines"]
+}
