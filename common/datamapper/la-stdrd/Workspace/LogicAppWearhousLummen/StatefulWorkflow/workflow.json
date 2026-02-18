@@ -3,17 +3,69 @@
         "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
         "contentVersion": "1.0.0.0",
         "actions": {
-            "Transform_using_Data_Mapper_XSLT": {
-                "type": "Xslt",
-                "kind": "DataMapper",
-                "inputs": {
-                    "content": "@triggerBody()",
-                    "map": {
-                        "source": "LogicApp",
-                        "name": "DataMapTest4.xslt"
+            "Try": {
+                "type": "Scope",
+                "actions": {
+                    "Transform_using_Data_Mapper_XSLT": {
+                        "type": "Xslt",
+                        "kind": "DataMapper",
+                        "inputs": {
+                            "content": "@triggerBody()",
+                            "map": {
+                                "source": "LogicApp",
+                                "name": "DataMapTest4.xslt"
+                            }
+                        }
+                    },
+                    "Publish_Events": {
+                        "type": "ServiceProvider",
+                        "runAfter": {
+                            "Transform_using_Data_Mapper_XSLT": [
+                                "SUCCEEDED"
+                            ]
+                        }
                     }
                 },
                 "runAfter": {}
+            },
+            "catch": {
+                "type": "Scope",
+                "actions": {
+                    "Publish_Events_Error": {
+                        "type": "ServiceProvider"
+                    }
+                },
+                "runAfter": {
+                    "Try": [
+                        "SKIPPED",
+                        "FAILED",
+                        "TIMEDOUT"
+                    ]
+                }
+            },
+            "Terminate": {
+                "type": "Terminate",
+                "inputs": {
+                    "runStatus": "Succeeded"
+                },
+                "runAfter": {
+                    "Response": [
+                        "SUCCEEDED"
+                    ]
+                }
+            },
+            "Response": {
+                "type": "Response",
+                "kind": "Http",
+                "inputs": {
+                    "statusCode": 200,
+                    "body": "@body('Transform_using_Data_Mapper_XSLT')"
+                },
+                "runAfter": {
+                    "catch": [
+                        "SUCCEEDED"
+                    ]
+                }
             }
         },
         "outputs": {},
