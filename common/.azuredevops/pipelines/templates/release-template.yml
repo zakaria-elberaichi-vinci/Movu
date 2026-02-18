@@ -11,7 +11,8 @@ parameters:
     type: string
   - name: workflowSourcePath
     type: string
-    default: 'common/datamapper/la-stdrd/workflows'
+    default: 'common/datamapper/la-stdrd/Workspace/LogicAppWearhousLummen/StatefulWorkflow'
+    
     
 steps:
   - checkout: self
