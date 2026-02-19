@@ -1,0 +1,48 @@
+{
+  "managedApiConnections": {},
+  "serviceProviderConnections": {
+    "eventGridPublisher": {
+      "parameterValues": {
+        "accessKey": "@appsetting('eventGridPublisher_accessKey')",
+        "topicEndpoint": "@appsetting('eventGridPublisher_topicEndpoint')"
+      },
+      "parameterSetName": "accessKey",
+      "serviceProvider": {
+        "id": "/serviceProviders/eventGridPublisher"
+      },
+      "displayName": "new_conn_5604f"
+    },
+    "eventGridPublisher-1": {
+      "parameterValues": {
+        "topicEndpoint": "@appsetting('eventGridPublisher_11_topicEndpoint')",
+        "accessKey": "@appsetting('eventGridPublisher_11_accessKey')"
+      },
+      "parameterSetName": "accessKey",
+      "serviceProvider": {
+        "id": "/serviceProviders/eventGridPublisher"
+      },
+      "displayName": "new_conn_fe340"
+    },
+    "eventGridPublisher-2": {
+      "parameterValues": {
+        "topicEndpoint": "@appsetting('eventGridPublisher_12_topicEndpoint')",
+        "accessKey": "@appsetting('eventGridPublisher_12_accessKey')"
+      },
+      "parameterSetName": "accessKey",
+      "serviceProvider": {
+        "id": "/serviceProviders/eventGridPublisher"
+      },
+      "displayName": "GridEventFinal"
+    },
+    "serviceBus": {
+      "parameterValues": {
+        "connectionString": "@appsetting('serviceBus_connectionString')"
+      },
+      "parameterSetName": "connectionString",
+      "serviceProvider": {
+        "id": "/serviceProviders/serviceBus"
+      },
+      "displayName": "new_conn_0022b"
+    }
+  }
+}
