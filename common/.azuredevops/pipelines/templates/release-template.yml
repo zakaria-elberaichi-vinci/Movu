@@ -19,14 +19,14 @@ steps:
     clean: true
     displayName: "Checkout Repository"
 
-  - task: AzureCLI@2
-    displayName: "Create Resource Group"
-    inputs:
-      azureSubscription: "${{ parameters.azureServiceConnection }}"
-      scriptType: bash
-      scriptLocation: inlineScript
-      inlineScript: |
-        az group create --name "${{ parameters.resourceGroupName }}" --location "${{ parameters.location }}"
+  # - task: AzureCLI@2
+  #   displayName: "Create Resource Group"
+  #   inputs:
+  #     azureSubscription: "${{ parameters.azureServiceConnection }}"
+  #     scriptType: bash
+  #     scriptLocation: inlineScript
+  #     inlineScript: |
+  #       az group create --name "${{ parameters.resourceGroupName }}" --location "${{ parameters.location }}"
 
   - task: AzureCLI@2
     displayName: "Deploy Bicep Template"
