@@ -24,7 +24,7 @@
                 "events": [
                   {
                     "data": {
-                      "businessFlow": "@{body('Parse_JSON_Body')['businessFlow']}",
+                      "businessFlow": "@{triggerBody()?['businessFlow']}",
                       "correlationId": "@{trigger().clientTrackingId}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
@@ -79,7 +79,7 @@
                     "subject": "Document.Error",
                     "eventType": "doc/error",
                     "data": {
-                            "businessFlow": "@{body('Parse_JSON_Body')['businessFlow']}",
+                            "businessFlow": "@{triggerBody()?['businessFlow']}",
                             "correlationId": "@{trigger().clientTrackingId}",
                             "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                             "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
