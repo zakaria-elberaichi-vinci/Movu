@@ -1,0 +1,18 @@
+{
+  "IsEncrypted": false,
+  "Values": {
+    "AzureWebJobsStorage": "UseDevelopmentStorage=true",
+    "FUNCTIONS_INPROC_NET8_ENABLED": "1",
+    "FUNCTIONS_WORKER_RUNTIME": "dotnet",
+    "APP_KIND": "workflowapp",
+    "ProjectDirectoryPath": "c:\\Git\\AppInt-LogisticsWarehousing\\common\\datamapper\\la-stdrd\\Workspace\\LogicAppWearhousLummen",
+    "WORKFLOWS_SUBSCRIPTION_ID": "",
+    "eventGridPublisher_accessKey": "5eBt14UaWceJuZSH6JbV9uOtXr7awh4EpIlyoM4tvIxM9RoavaXHJQQJ99CBACi5YpzXJ3w3AAABAZEGsbWO",
+    "eventGridPublisher_topicEndpoint": "https://gridevent.northeurope-1.eventgrid.azure.net/api/events",
+    "eventGridPublisher_11_topicEndpoint": "https://egt.northeurope-1.eventgrid.azure.net/api/events",
+    "eventGridPublisher_11_accessKey": "https://egt.northeurope-1.eventgrid.azure.net/api/events",
+    "eventGridPublisher_12_topicEndpoint": "https://grideventfinal.northeurope-1.eventgrid.azure.net/api/events",
+    "eventGridPublisher_12_accessKey": "3rH8smegSLJPIiPzyn0UXg6cw0hGaz5r7BnGEl8KBQCRsweuZb29JQQJ99CBACi5YpzXJ3w3AAABAZEGbVbH",
+    "serviceBus_connectionString": "Endpoint=sb://sbs-app-integration-dev01.servicebus.windows.net/;SharedAccessKeyName=RootManageSharedAccessKey;SharedAccessKey=g01vZMXJH/GVE45eDLe1tYkzwVTiplGvIFM9XJKrKw8="
+  }
+}
