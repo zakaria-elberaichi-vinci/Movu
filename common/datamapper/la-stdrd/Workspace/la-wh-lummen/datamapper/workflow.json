@@ -51,17 +51,6 @@
                 "SUCCEEDED"
               ]
             }
-          },
-          "Terminate_1": {
-            "type": "Terminate",
-            "inputs": {
-              "runStatus": "Succeeded"
-            },
-            "runAfter": {
-              "Publish_Events": [
-                "SUCCEEDED"
-              ]
-            }
           }
         },
         "runAfter": {}

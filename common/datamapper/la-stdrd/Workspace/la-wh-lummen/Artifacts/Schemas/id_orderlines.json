@@ -5,14 +5,18 @@
   "properties": {
     "terminal": { "type": "string" },
     "priority": { "type": ["integer", "null"] },
-    "orderLineCount": { "type": ["integer", "null"] },
+
+    "orderLineCount": { "type": "integer" },
+
     "open": { "type": "boolean" },
     "barcode": { "type": ["string", "null"] },
     "customProperties": { "type": ["object", "null"] },
     "storageProfile": { "type": ["object", "null"] },
     "id": { "type": ["string", "null"] },
     "type": { "type": "string", "enum": ["In", "Out"] },
-    "due": { "type": ["string", "null"] },
+
+    "due": { "type": ["string", "null"], "format": "date-time" },
+
     "orderLines": {
       "type": "array",
       "items": {
@@ -22,31 +26,41 @@
           "handlingUnitId": { "type": "string" },
           "gate": { "type": "string" },
           "carrierId": { "type": ["string", "null"] },
-          "carriers": { "type": "array", "items": {} },
+
+          "carriers": { "type": "array", "items": { "type": "object" } },
+
           "barcodes": { "type": "array", "items": { "type": "string" } },
+
           "storageProfile": {
             "type": ["object", "null"],
             "additionalProperties": false,
             "properties": {
               "stockId": { "type": "string" },
               "categories": { "type": "array", "items": { "type": "string" } },
-              "quality": { "type": ["string", "null"] },
+
+              "quality": { "type": "string" },
+
               "quantity": { "type": ["number", "null"] },
               "carrierType": { "type": ["string", "null"] },
               "dimensions": { "type": ["object", "null"] },
-              "bestBefore": { "type": ["string", "null"] },
-              "partial": { "type": ["boolean", "null"] },
+
+              "bestBefore": { "type": ["string", "null"], "format": "date-time" },
+
+              "partial": { "type": "boolean" },
+
               "customProperties": { "type": ["object", "null"] }
             },
             "required": ["stockId", "categories", "carrierType"]
           },
+
           "customProperties": { "type": ["object", "null"] },
           "id": { "type": ["string", "null"] },
-          "slot": { "type": ["integer", "null"] }
+
+          "slot": { "type": ["integer", "string", "null"] }
         },
         "required": ["handlingUnitId", "gate", "barcodes"]
       }
     }
   },
-  "required": ["terminal", "type", "open", "orderLines"]
+  "required": ["terminal", "type", "open", "orderLines", "orderLineCount"]
 }
