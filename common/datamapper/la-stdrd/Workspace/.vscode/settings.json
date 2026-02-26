@@ -4,5 +4,10 @@
     },
     "omnisharp.dotNetCliPaths": [
         "C:\\Users\\zelb\\.azurelogicapps\\dependencies\\DotNetSDK"
-    ]
+    ],
+    "azureLogicAppsStandard.deploySubpath": ".",
+    "azureLogicAppsStandard.projectLanguage": "JavaScript",
+    "azureLogicAppsStandard.projectRuntime": "~4",
+    "debug.internalConsoleOptions": "neverOpen",
+    "azureFunctions.suppressProject": true
 }

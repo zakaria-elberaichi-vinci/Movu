@@ -1,8 +1,8 @@
 $version: 1
 $input: XML
 $output: JSON
-$sourceSchema: source.xsd
-$targetSchema: dest3.json
+$sourceSchema: wmtord_orders.xsd
+$targetSchema: patch_id.json
 $sourceNamespaces:
   xs: http://www.w3.org/2001/XMLSchema
 root:
