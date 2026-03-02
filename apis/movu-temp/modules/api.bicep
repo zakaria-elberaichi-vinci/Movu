@@ -21,8 +21,6 @@ resource api 'Microsoft.ApiManagement/service/apis@2022-08-01' = {
       'https'
     ]
     subscriptionRequired: true
-
-    // Import OpenAPI
     format: 'openapi+json'
     value: openApiSpec
   }

@@ -64,9 +64,6 @@
               "parameters": {
                 "events": [
                   {
-                    "id": "@{guid()}",
-                    "subject": "Document.Error",
-                    "eventType": "doc/error",
                     "data": {
                       "businessFlow": "@{triggerBody()?['businessFlow']}",
                       "correlationId": "@{trigger().clientTrackingId}",
@@ -76,8 +73,11 @@
                       "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
                       "workflow": "@{workflow()['name']}"
                     },
-                    "dataVersion": "1.0",
-                    "eventTime": "@{utcNow()}"
+                    "dataVersion": "1",
+                    "eventType": "Trigger Error",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "eventgridtrigger"
                   }
                 ]
               },
