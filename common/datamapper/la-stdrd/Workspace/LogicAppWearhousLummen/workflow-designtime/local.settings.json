@@ -1,9 +1,0 @@
-{
-  "IsEncrypted": false,
-  "Values": {
-    "APP_KIND": "workflowapp",
-    "ProjectDirectoryPath": "c:\\Git\\AppInt-LogisticsWarehousing\\common\\datamapper\\la-stdrd\\Workspace\\LogicAppWearhousLummen",
-    "FUNCTIONS_WORKER_RUNTIME": "node",
-    "AzureWebJobsSecretStorageType": "Files"
-  }
-}
