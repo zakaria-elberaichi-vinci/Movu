@@ -3,19 +3,24 @@
   "type": "object",
   "additionalProperties": false,
   "properties": {
-    "terminal": { "type": "string" },
-    "priority": { "type": ["integer", "null"] },
+    "terminal": { "type": ["string", "null"] },
+    "typeId": { "type": ["string", "null"] },
+    "released": { "type": "boolean" },
 
+    "priority": { "type": ["integer", "null"] },
     "orderLineCount": { "type": "integer" },
 
     "open": { "type": "boolean" },
     "barcode": { "type": ["string", "null"] },
+
     "customProperties": { "type": ["object", "null"] },
     "storageProfile": { "type": ["object", "null"] },
+
     "id": { "type": ["string", "null"] },
     "type": { "type": "string", "enum": ["In", "Out"] },
-
     "due": { "type": ["string", "null"], "format": "date-time" },
+
+    "orderDemands": { "type": ["array", "null"], "items": { "type": "object" } },
 
     "orderLines": {
       "type": "array",
@@ -23,12 +28,11 @@
         "type": "object",
         "additionalProperties": false,
         "properties": {
-          "handlingUnitId": { "type": "string" },
-          "gate": { "type": "string" },
+          "handlingUnitId": { "type": ["string", "null"] },
+          "gate": { "type": ["string", "null"] },
           "carrierId": { "type": ["string", "null"] },
 
           "carriers": { "type": "array", "items": { "type": "object" } },
-
           "barcodes": { "type": "array", "items": { "type": "string" } },
 
           "storageProfile": {
@@ -37,7 +41,6 @@
             "properties": {
               "stockId": { "type": "string" },
               "categories": { "type": "array", "items": { "type": "string" } },
-
               "quality": { "type": "string" },
 
               "quantity": { "type": ["number", "null"] },
@@ -45,7 +48,6 @@
               "dimensions": { "type": ["object", "null"] },
 
               "bestBefore": { "type": ["string", "null"], "format": "date-time" },
-
               "partial": { "type": "boolean" },
 
               "customProperties": { "type": ["object", "null"] }
@@ -55,12 +57,11 @@
 
           "customProperties": { "type": ["object", "null"] },
           "id": { "type": ["string", "null"] },
-
           "slot": { "type": ["integer", "string", "null"] }
         },
-        "required": ["handlingUnitId", "gate", "barcodes"]
+        "required": ["gate", "carriers", "barcodes"]
       }
     }
   },
-  "required": ["terminal", "type", "open", "orderLines", "orderLineCount"]
+  "required": ["type", "open", "orderLines", "orderLineCount", "released"]
 }

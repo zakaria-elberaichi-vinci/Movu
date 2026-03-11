@@ -1,254 +1,276 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<xsl:stylesheet version="2.0"
-  xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+<xsl:stylesheet
   xmlns:xs="http://www.w3.org/2001/XMLSchema"
-  exclude-result-prefixes="xs">
+  xmlns:xsl="http://www.w3.org/1999/XSL/Transform"
+  xmlns:math="http://www.w3.org/2005/xpath-functions/math"
+  xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+  xmlns:dm="http://azure.workflow.datamapper"
+  xmlns:ef="http://azure.workflow.datamapper.extensions"
+  xmlns="http://www.w3.org/2005/xpath-functions"
+  exclude-result-prefixes="xsl xs math dm ef"
+  version="3.0"
+  expand-text="yes">
 
-
-  <xsl:output method="text" encoding="UTF-8" />
+  <xsl:output indent="yes" media-type="text/json" method="text" omit-xml-declaration="yes"/>
   <xsl:strip-space elements="*"/>
 
-  <xsl:function name="f:json-escape" as="xs:string"
-    xmlns:f="urn:fun">
-    <xsl:param name="s" as="xs:string?"/>
-    <xsl:variable name="v" select="string($s)"/>
-    <xsl:sequence select="
-      replace(
-        replace(
-          replace(
-            replace(
-              replace($v, '\\', '\\\\'),
-            '&quot;', '\\&quot;'),
-          '&#x0D;', ''),
-        '&#x0A;', '\\n'),
-      '&#x09;', '\\t')
-    "/>
-  </xsl:function>
-
-  <xsl:function name="f:q" as="xs:string" xmlns:f="urn:fun">
-    <xsl:param name="s" as="xs:string?"/>
-    <xsl:sequence select="concat('&quot;', f:json-escape($s), '&quot;')"/>
-  </xsl:function>
-
-  <xsl:function name="f:null-or-q" as="xs:string" xmlns:f="urn:fun">
-    <xsl:param name="s" as="xs:string?"/>
-    <xsl:sequence select="if (normalize-space(string($s)) = '') then 'null' else f:q($s)"/>
-  </xsl:function>
-
-  
-  <xsl:function name="f:strip-leading-zeros" as="xs:string" xmlns:f="urn:fun">
-    <xsl:param name="s" as="xs:string?"/>
-    <xsl:variable name="t" select="normalize-space(string($s))"/>
-    <xsl:sequence select="if ($t = '') then '' else replace($t, '^0+', '')"/>
-  </xsl:function>
-
-  <xsl:function name="f:sap-dt-to-isoz" as="xs:string?" xmlns:f="urn:fun">
-    <xsl:param name="sapDate" as="xs:string?"/>
-    <xsl:param name="sapTime" as="xs:string?"/>
-
-    <xsl:variable name="d" select="normalize-space(string($sapDate))"/>
-    <xsl:variable name="t0" select="normalize-space(string($sapTime))"/>
-
-    <xsl:choose>
-      <xsl:when test="$d = '' or $d = '00000000'">
-        <xsl:sequence select="()"/>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:variable name="yyyy" select="substring($d,1,4)"/>
-        <xsl:variable name="mm"   select="substring($d,5,2)"/>
-        <xsl:variable name="dd"   select="substring($d,7,2)"/>
-
-        <xsl:variable name="t" select="if ($t0 = '') then '000000' else $t0"/>
-        <xsl:variable name="HH" select="substring($t,1,2)"/>
-        <xsl:variable name="MM" select="substring($t,3,2)"/>
-        <xsl:variable name="SS" select="substring($t,5,2)"/>
-
-        <xsl:sequence select="concat($yyyy,'-',$mm,'-',$dd,'T',$HH,':',$MM,':',$SS,'Z')"/>
-      </xsl:otherwise>
-    </xsl:choose>
-  </xsl:function>
-
- 
-  <xsl:function name="f:sap-date-to-iso-midnightz" as="xs:string?" xmlns:f="urn:fun">
-    <xsl:param name="sapDate" as="xs:string?"/>
-    <xsl:variable name="d" select="normalize-space(string($sapDate))"/>
-    <xsl:choose>
-      <xsl:when test="$d = '' or $d = '00000000'">
-        <xsl:sequence select="()"/>
-      </xsl:when>
-      <xsl:otherwise>
-        <xsl:sequence select="concat(substring($d,1,4),'-',substring($d,5,2),'-',substring($d,7,2),'T00:00:00Z')"/>
-      </xsl:otherwise>
-    </xsl:choose>
-  </xsl:function>
-
- 
-  <xsl:function name="f:claf" as="xs:string?" xmlns:f="urn:fun">
-    <xsl:param name="ctx" as="element()"/>
-    <xsl:param name="name" as="xs:string"/>
-    <xsl:sequence select="($ctx/ZMATMAS_CLAF[ATNAM = $name]/AUSP1)[1]"/>
-  </xsl:function>
-
-
-  <xsl:function name="f:order-type" as="xs:string" xmlns:f="urn:fun">
-    <xsl:param name="betyp" as="xs:string?"/>
-    <xsl:variable name="b" select="upper-case(normalize-space(string($betyp)))"/>
-    <xsl:sequence select="if ($b = 'O') then 'Out' else 'In'"/>
-  </xsl:function>
-
-  
-  <xsl:function name="f:quality" as="xs:string" xmlns:f="urn:fun">
-    <xsl:param name="bestq" as="xs:string?"/>
-    <xsl:variable name="b" select="normalize-space(string($bestq))"/>
-    <xsl:sequence select="if ($b = '') then 'A' else $b"/>
-  </xsl:function>
-
-  
   <xsl:template match="/">
-    <xsl:variable name="H" select="/ZWMTOID01_EWMS/IDOC/E1LTORH"/>
-    <xsl:variable name="items" select="$H/E1LTORI"/>
+    <xsl:variable name="doc" select="if (/ZWMTOID01_EWMS) then /ZWMTOID01_EWMS/IDOC else /IDOC"/>
+    <xsl:variable name="hdr" select="$doc/E1LTORH"/>
+    <xsl:variable name="lines" select="$hdr/E1LTORI"/>
 
-    
-    <xsl:variable name="terminal" select="normalize-space(string($H/LZNUM))"/>
-    <xsl:variable name="priorityStr" select="normalize-space(string($H/TAPRI))"/>
-    <xsl:variable name="priorityJson" select="if ($priorityStr = '') then 'null' else string(number($priorityStr))"/>
+    <!-- Excel NEW: id = BETYP + '-' + LZNUM -->
+    <xsl:variable name="orderId" as="xs:string?">
+      <xsl:variable name="bety" select="normalize-space(string($hdr/BETYP))"/>
+      <xsl:variable name="lznu" select="normalize-space(string($hdr/LZNUM))"/>
+      <xsl:sequence select="if ($bety != '' and $lznu != '') then concat($bety, '-', $lznu) else ()"/>
+    </xsl:variable>
 
-   
-    <xsl:variable name="palCounts" select="$items/Z1LTORI/PAL_COUNT[normalize-space(.) != '']"/>
-    <xsl:variable name="orderLineCount"
-      select="if (exists($palCounts))
-              then sum(for $p in $palCounts return number(normalize-space(string($p))))
-              else count($items)"/>
+    <xsl:variable name="orderType" as="xs:string">
+      <xsl:variable name="bety" select="upper-case(normalize-space(string($hdr/BETYP)))"/>
+      <xsl:sequence select="if ($bety = 'O') then 'Out' else 'In'"/>
+    </xsl:variable>
 
-    
-    <xsl:variable name="dueIso" select="f:sap-dt-to-isoz($H/PLDAT, $H/PZEIT)"/>
-
-    
-    <xsl:variable name="idVal" select="concat(normalize-space(string($H/BETYP)),'-',normalize-space(string($H/BENUM)))"/>
-
-    
-    <xsl:text>{</xsl:text>
-
-    <xsl:text>"terminal":</xsl:text><xsl:value-of select="f:q($terminal)"/><xsl:text>,</xsl:text>
-
-    <xsl:text>"priority":</xsl:text><xsl:value-of select="$priorityJson"/><xsl:text>,</xsl:text>
-
-    <xsl:text>"orderLineCount":</xsl:text><xsl:value-of select="$orderLineCount"/><xsl:text>,</xsl:text>
-
-    <xsl:text>"open":false,</xsl:text>
-
-    <xsl:text>"barcode":null,</xsl:text>
-    <xsl:text>"customProperties":null,</xsl:text>
-    <xsl:text>"storageProfile":null,</xsl:text>
-    <xsl:text>"id":</xsl:text><xsl:value-of select="f:null-or-q($idVal)"/><xsl:text>,</xsl:text>
-
-    <xsl:text>"type":</xsl:text><xsl:value-of select="f:q(f:order-type($H/BETYP))"/><xsl:text>,</xsl:text>
-
-    <xsl:text>"due":</xsl:text>
-    <xsl:value-of select="if (exists($dueIso)) then f:q($dueIso) else 'null'"/>
-    <xsl:text>,</xsl:text>
-
-    <xsl:text>"orderLines":[</xsl:text>
-
-    <xsl:for-each select="$items">
-      <xsl:variable name="I" select="."/>
-      <xsl:if test="position() gt 1"><xsl:text>,</xsl:text></xsl:if>
-
-      <xsl:variable name="toId" select="concat('TO-', normalize-space(string($H/TANUM)))"/>
-
-      
-      <xsl:variable name="handlingUnitId" select="normalize-space(string($I/NLENR))"/>
-
-       <xsl:variable name="gateVal" select="(normalize-space(string($I/LGTOR)), normalize-space(string($H/LGTOR)))[1]"/>
-
-     
-      <xsl:variable name="barcode1" select="normalize-space(string($I/NLENR))"/>
-
-      <xsl:variable name="matnr" select="f:strip-leading-zeros($I/MATNR)"/>
-      <xsl:variable name="altme" select="normalize-space(string($I/ALTME))"/>
-      <xsl:variable name="charg" select="normalize-space(string($I/CHARG))"/>
-
-      <xsl:variable name="stockId"
-        select="concat($matnr,'/',$altme,'/',$charg,'/.../EMPTY')"/>
-
-     
-      <xsl:variable name="cat" select="normalize-space(string($I/Z1MOVU_STCAT/MOV_CRTYP))"/>
-
-    
-      <xsl:variable name="carrierType" select="normalize-space(string($I/LETYP))"/>
-
-      
-      <xsl:variable name="qtyStr" select="normalize-space(string($I/VSOLA))"/>
-      <xsl:variable name="qtyJson" select="if ($qtyStr = '') then 'null' else string(number($qtyStr))"/>
-
-     
-      <xsl:variable name="bb" select="f:sap-date-to-iso-midnightz($I/VFDAT)"/>
-
-      
-      <xsl:variable name="len" select="f:claf($I, 'PALLET_LENGTH_CM')"/>
-      <xsl:variable name="wid" select="f:claf($I, 'PALLET_WIDTH_CM')"/>
-      <xsl:variable name="hei" select="f:claf($I, 'PALLET_HEIGHT_CM')"/>
-
-      <xsl:text>{</xsl:text>
-      <xsl:text>"handlingUnitId":</xsl:text><xsl:value-of select="f:q($handlingUnitId)"/><xsl:text>,</xsl:text>
-      <xsl:text>"gate":</xsl:text><xsl:value-of select="f:q($gateVal)"/><xsl:text>,</xsl:text>
-      <xsl:text>"carrierId":null,</xsl:text>
-      <xsl:text>"carriers":[],</xsl:text>
-
-      <xsl:text>"barcodes":[</xsl:text>
-      <xsl:value-of select="f:q($barcode1)"/>
-      <xsl:text>],</xsl:text>
-
-      <xsl:text>"storageProfile":{</xsl:text>
-      <xsl:text>"stockId":</xsl:text><xsl:value-of select="f:q($stockId)"/><xsl:text>,</xsl:text>
-
-      <xsl:text>"categories":[</xsl:text>
+    <xsl:variable name="dueValue" as="xs:string?">
       <xsl:choose>
-        <xsl:when test="$cat != ''">
-          <xsl:value-of select="f:q($cat)"/>
+        <xsl:when test="normalize-space(string($hdr/PLDAT)) != '' and $hdr/PLDAT != '00000000'">
+          <xsl:variable name="t"
+            select="if (normalize-space(string($hdr/PZEIT)) != '') then format-number(number($hdr/PZEIT), '000000') else '000000'"/>
+          <xsl:sequence select="
+            concat(
+              substring(string($hdr/PLDAT),1,4), '-', substring(string($hdr/PLDAT),5,2), '-', substring(string($hdr/PLDAT),7,2),
+              'T', substring($t,1,2), ':', substring($t,3,2), ':', substring($t,5,2),
+              'Z'
+            )
+          "/>
         </xsl:when>
         <xsl:otherwise>
+          <xsl:sequence select="()"/>
         </xsl:otherwise>
       </xsl:choose>
-      <xsl:text>],</xsl:text>
+    </xsl:variable>
 
-      <xsl:text>"quality":</xsl:text><xsl:value-of select="f:q(f:quality($I/BESTQ))"/><xsl:text>,</xsl:text>
+    <xsl:variable name="palSum"
+      select="sum(for $p in $lines/Z1LTORI/PAL_COUNT return if (normalize-space(string($p))!='') then number($p) else 0)"/>
+    <xsl:variable name="orderLineCount" select="if ($palSum gt 0) then $palSum else count($lines)"/>
 
-      <xsl:text>"quantity":</xsl:text><xsl:value-of select="$qtyJson"/><xsl:text>,</xsl:text>
+    <xsl:variable name="xmloutput">
+      <map>
+        <!-- Excel NEW: terminal = REFNR -->
+        <xsl:choose>
+          <xsl:when test="normalize-space(string($hdr/REFNR)) != ''">
+            <string key="terminal">{$hdr/REFNR}</string>
+          </xsl:when>
+          <xsl:otherwise>
+            <null key="terminal"/>
+          </xsl:otherwise>
+        </xsl:choose>
 
-      <xsl:text>"carrierType":</xsl:text><xsl:value-of select="f:null-or-q($carrierType)"/><xsl:text>,</xsl:text>
+        <!-- NEW root fields -->
+        <null key="typeId"/>
+        <boolean key="released">true</boolean>
 
-      <xsl:text>"dimensions":</xsl:text>
-      <xsl:choose>
-        <xsl:when test="normalize-space(string($len)) != '' or normalize-space(string($wid)) != '' or normalize-space(string($hei)) != ''">
-          <xsl:text>{</xsl:text>
-          <xsl:text>"length":</xsl:text><xsl:value-of select="f:null-or-q($len)"/><xsl:text>,</xsl:text>
-          <xsl:text>"width":</xsl:text><xsl:value-of select="f:null-or-q($wid)"/><xsl:text>,</xsl:text>
-          <xsl:text>"height":</xsl:text><xsl:value-of select="f:null-or-q($hei)"/>
-          <xsl:text>}</xsl:text>
-        </xsl:when>
-        <xsl:otherwise>
-          <xsl:text>null</xsl:text>
-        </xsl:otherwise>
-      </xsl:choose>
-      <xsl:text>,</xsl:text>
+        <!-- priority: null if empty -->
+        <xsl:choose>
+          <xsl:when test="normalize-space(string($hdr/TAPRI)) != ''">
+            <number key="priority">{number($hdr/TAPRI)}</number>
+          </xsl:when>
+          <xsl:otherwise>
+            <null key="priority"/>
+          </xsl:otherwise>
+        </xsl:choose>
 
-      <xsl:text>"bestBefore":</xsl:text>
-      <xsl:value-of select="if (exists($bb)) then f:q($bb) else 'null'"/>
-      <xsl:text>,</xsl:text>
+        <number key="orderLineCount">{$orderLineCount}</number>
 
-      <xsl:text>"partial":false,</xsl:text>
-      <xsl:text>"customProperties":null</xsl:text>
-      <xsl:text>}</xsl:text><xsl:text>,</xsl:text>
+        <boolean key="open">true</boolean>
+        <null key="barcode"/>
 
-      <xsl:text>"customProperties":null,</xsl:text>
-      <xsl:text>"id":null,</xsl:text>
-      <xsl:text>"slot":null</xsl:text>
-      <xsl:text>}</xsl:text>
-    </xsl:for-each>
+        <!-- Excel NEW: customProperties = { sourceapp: "SAP" } -->
+        <map key="customProperties">
+          <string key="sourceapp">SAP</string>
+        </map>
 
-    <xsl:text>]</xsl:text>
-    <xsl:text>}</xsl:text>
+        <!-- keep root storageProfile = null -->
+        <null key="storageProfile"/>
+
+        <xsl:choose>
+          <xsl:when test="exists($orderId)">
+            <string key="id">{$orderId}</string>
+          </xsl:when>
+          <xsl:otherwise>
+            <null key="id"/>
+          </xsl:otherwise>
+        </xsl:choose>
+
+        <string key="type">{$orderType}</string>
+
+        <xsl:choose>
+          <xsl:when test="exists($dueValue)">
+            <string key="due">{$dueValue}</string>
+          </xsl:when>
+          <xsl:otherwise>
+            <null key="due"/>
+          </xsl:otherwise>
+        </xsl:choose>
+
+        <!-- Excel NEW -->
+        <null key="orderDemands"/>
+
+        <array key="orderLines">
+          <xsl:for-each select="$lines">
+            <xsl:variable name="line" select="."/>
+
+            <xsl:variable name="toId" select="concat('TO-', normalize-space(string($hdr/TANUM)))"/>
+
+            <xsl:variable name="len" select="normalize-space(string(($line/ZMATMAS_CLAF[ATNAM='PALLET_LENGTH_CM']/AUSP1)[1]))"/>
+            <xsl:variable name="wid" select="normalize-space(string(($line/ZMATMAS_CLAF[ATNAM='PALLET_WIDTH_CM']/AUSP1)[1]))"/>
+            <xsl:variable name="hei" select="normalize-space(string(($line/ZMATMAS_CLAF[ATNAM='PALLET_HEIGHT_CM']/AUSP1)[1]))"/>
+
+            <!-- Excel NEW: Out uses VLENR; In uses NLENR -->
+            <xsl:variable name="huId" as="xs:string?">
+              <xsl:choose>
+                <xsl:when test="$orderType = 'Out'">
+                  <xsl:variable name="v" select="normalize-space(string($line/VLENR))"/>
+                  <xsl:sequence select="if ($v != '') then $v else ()"/>
+                </xsl:when>
+                <xsl:otherwise>
+                  <xsl:variable name="n" select="normalize-space(string($line/NLENR))"/>
+                  <xsl:sequence select="if ($n != '') then $n else ()"/>
+                </xsl:otherwise>
+              </xsl:choose>
+            </xsl:variable>
+
+            <map>
+              <string key="id">{$toId}</string>
+              <null key="slot"/>
+
+              <xsl:choose>
+                <xsl:when test="exists($huId)">
+                  <string key="handlingUnitId">{$huId}</string>
+                </xsl:when>
+                <xsl:otherwise>
+                  <null key="handlingUnitId"/>
+                </xsl:otherwise>
+              </xsl:choose>
+
+              <!-- gate from line LGTOR -->
+              <xsl:choose>
+                <xsl:when test="normalize-space(string($line/LGTOR)) != ''">
+                  <string key="gate">{$line/LGTOR}</string>
+                </xsl:when>
+                <xsl:otherwise>
+                  <null key="gate"/>
+                </xsl:otherwise>
+              </xsl:choose>
+
+              <null key="carrierId"/>
+              <array key="carriers"/>
+              <array key="barcodes"/>
+
+              <!-- Excel NEW: no storageProfile for Out if VLENR filled -->
+              <xsl:choose>
+                <xsl:when test="$orderType = 'Out' and normalize-space(string($line/VLENR)) != ''">
+                  <null key="storageProfile"/>
+                </xsl:when>
+                <xsl:otherwise>
+                  <map key="storageProfile">
+                    <string key="stockId">{
+                      replace(string($line/MATNR), '^0+', '')
+                      || '/'
+                      || normalize-space(string($line/ALTME))
+                      || '/'
+                      || normalize-space(string($line/CHARG))
+                    }</string>
+
+                    <array key="categories">
+                      <xsl:for-each select="$line/Z1MOVU_STCAT[normalize-space(string(MOV_STCAT)) != '']">
+                        <string>{normalize-space(string(MOV_STCAT))}</string>
+                      </xsl:for-each>
+                    </array>
+
+                    <string key="quality">{
+                      if (normalize-space(string($line/BESTQ)) = '') then 'A' else string($line/BESTQ)
+                    }</string>
+
+                    <xsl:choose>
+                      <xsl:when test="normalize-space(string($line/VSOLA)) != ''">
+                        <number key="quantity">{number($line/VSOLA)}</number>
+                      </xsl:when>
+                      <xsl:otherwise>
+                        <null key="quantity"/>
+                      </xsl:otherwise>
+                    </xsl:choose>
+
+                    <xsl:choose>
+                      <xsl:when test="normalize-space(string(($line/Z1MOVU_STCAT/MOV_CRTYP)[1])) != ''">
+                        <string key="carrierType">{normalize-space(string(($line/Z1MOVU_STCAT/MOV_CRTYP)[1]))}</string>
+                      </xsl:when>
+                      <xsl:otherwise>
+                        <null key="carrierType"/>
+                      </xsl:otherwise>
+                    </xsl:choose>
+
+                    <map key="dimensions">
+                      <xsl:choose>
+                        <xsl:when test="$len != ''"><number key="length">{number($len)}</number></xsl:when>
+                        <xsl:otherwise><null key="length"/></xsl:otherwise>
+                      </xsl:choose>
+                      <xsl:choose>
+                        <xsl:when test="$wid != ''"><number key="width">{number($wid)}</number></xsl:when>
+                        <xsl:otherwise><null key="width"/></xsl:otherwise>
+                      </xsl:choose>
+                      <xsl:choose>
+                        <xsl:when test="$hei != ''"><number key="height">{number($hei)}</number></xsl:when>
+                        <xsl:otherwise><null key="height"/></xsl:otherwise>
+                      </xsl:choose>
+
+                      <xsl:choose>
+                        <xsl:when test="normalize-space(string($line/Z1LTORI/BRGEW)) != ''">
+                          <number key="weight">{number($line/Z1LTORI/BRGEW)}</number>
+                        </xsl:when>
+                        <xsl:otherwise>
+                          <null key="weight"/>
+                        </xsl:otherwise>
+                      </xsl:choose>
+                    </map>
+
+                    <xsl:choose>
+                      <xsl:when test="normalize-space(string($line/VFDAT)) != '' and $line/VFDAT != '00000000'">
+                        <string key="bestBefore">{
+                          concat(
+                            substring(string($line/VFDAT),1,4), '-', substring(string($line/VFDAT),5,2), '-', substring(string($line/VFDAT),7,2),
+                            'T00:00:00Z'
+                          )
+                        }</string>
+                      </xsl:when>
+                      <xsl:otherwise>
+                        <null key="bestBefore"/>
+                      </xsl:otherwise>
+                    </xsl:choose>
+
+                    <boolean key="partial">false</boolean>
+
+                    <xsl:choose>
+                      <xsl:when test="normalize-space(string(($line/Z1MOVU_STCAT/MOV_CPROP)[1])) != ''">
+                        <map key="customProperties">
+                          <string key="MOV_CPROP">{normalize-space(string(($line/Z1MOVU_STCAT/MOV_CPROP)[1]))}</string>
+                        </map>
+                      </xsl:when>
+                      <xsl:otherwise>
+                        <null key="customProperties"/>
+                      </xsl:otherwise>
+                    </xsl:choose>
+                  </map>
+                </xsl:otherwise>
+              </xsl:choose>
+
+              <null key="customProperties"/>
+            </map>
+          </xsl:for-each>
+        </array>
+      </map>
+    </xsl:variable>
+
+    <xsl:value-of select="xml-to-json($xmloutput, map{'indent': true()})"/>
   </xsl:template>
 
 </xsl:stylesheet>

@@ -26,7 +26,7 @@
                 "Content-Type": "application/json",
                 "Ocp-Apim-Subscription-Key": "e14c0251e576478b91b93ccea2f6cf1f"
               },
-              "body": "@json(body('Transform_using_Data_Mapper_XSLT'))"
+              "body": "@json(string(body('Transform_using_Data_Mapper_XSLT')))"
             },
             "runAfter": {
               "Transform_using_Data_Mapper_XSLT": [
