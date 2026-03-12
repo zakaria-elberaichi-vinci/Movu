@@ -21,10 +21,9 @@
                     <xs:element name="TAPRI" type="xs:string"/>
                     <xs:element name="BENUM" type="xs:string"/>
 
-                    <!-- NEW (Excel): terminal = REFNR -->
+                   
                     <xs:element name="REFNR" type="xs:string" minOccurs="0"/>
 
-                    <!-- For due -->
                     <xs:element name="PLDAT" type="xs:string" minOccurs="0"/>
                     <xs:element name="PZEIT" type="xs:string" minOccurs="0"/>
 
@@ -37,9 +36,7 @@
                           <xs:element name="CHARG" type="xs:string"/>
                           <xs:element name="LETYP" type="xs:string"/>
                           <xs:element name="NLENR" type="xs:string" minOccurs="0"/>
-                          <!-- NEW (Excel): source storage unit for Out -->
-                          <xs:element name="VLENR" type="xs:string" minOccurs="0"/>
-
+                          
                           <xs:element name="LGTOR" type="xs:string" minOccurs="0"/>
                           <xs:element name="BESTQ" type="xs:string" minOccurs="0"/>
 
@@ -74,10 +71,8 @@
                             <xs:complexType>
                               <xs:sequence>
                                 <xs:element name="MOV_CRTYP" type="xs:string" minOccurs="0"/>
-                                <!-- NEW: categories -->
-                                <xs:element name="MOV_STCAT" type="xs:string" minOccurs="0"/>
-                                <!-- NEW: line custom props mapping -->
-                                <xs:element name="MOV_CPROP" type="xs:string" minOccurs="0"/>
+                                   <xs:element name="MOV_STCAT" type="xs:string" minOccurs="0"/>
+                                  <xs:element name="MOV_CPROP" type="xs:string" minOccurs="0"/>
                               </xs:sequence>
                             </xs:complexType>
                           </xs:element>

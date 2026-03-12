@@ -34,6 +34,17 @@
       },
       "displayName": "GridEventFinal"
     },
+     "eventGridPublisher-3": {
+      "parameterValues": {
+        "topicEndpoint": "@appsetting('eventGridPublisher_13_topicEndpoint')",
+        "accessKey": "@appsetting('eventGridPublisher_13_accessKey')"
+      },
+      "parameterSetName": "accessKey",
+      "serviceProvider": {
+        "id": "/serviceProviders/eventGridPublisher"
+      },
+      "displayName": "Final"
+    },
     "serviceBus": {
       "parameterValues": {
         "connectionString": "@appsetting('serviceBus_connectionString')"

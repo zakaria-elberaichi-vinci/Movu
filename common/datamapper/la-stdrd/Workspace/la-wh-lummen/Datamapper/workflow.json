@@ -63,7 +63,7 @@
                 ]
               },
               "serviceProviderConfiguration": {
-                "connectionName": "snd-sap-con-eventgrid",
+                "connectionName": "eventGridPublisher-3",
                 "operationId": "publishEvents",
                 "serviceProviderId": "/serviceProviders/eventGridPublisher"
               }
@@ -104,7 +104,7 @@
                 ]
               },
               "serviceProviderConfiguration": {
-                "connectionName": "eventGridPublisher-2",
+                "connectionName": "eventGridPublisher-3",
                 "operationId": "publishEvents",
                 "serviceProviderId": "/serviceProviders/eventGridPublisher"
               }
