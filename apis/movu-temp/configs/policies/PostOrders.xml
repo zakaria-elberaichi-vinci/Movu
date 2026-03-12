@@ -153,6 +153,7 @@
         <set-header name="x-order-id" exists-action="override">
             <value>@((string)context.Variables.GetValueOrDefault("orderId",""))</value>
         </set-header>
+        <!-- Recommandé: assurer que la réponse est bien du JSON -->
         <set-header name="Content-Type" exists-action="override">
             <value>application/json</value>
         </set-header>
