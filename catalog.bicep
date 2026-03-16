@@ -455,31 +455,85 @@ output sapLogicApp SapLogicApp = sapLogicAppCatalog[lowerEnv]
 
 var functionAppsCatalog = {
   dev: {
-    sql: {
+    archiving: {
+      name: 'func-app-integration-dev-archiving06'
+      resourceGroupName: 'rg-app-integration-dev-functions'
+      functions: {
+        archiveOrchestrator: 'ArchiveOrchestrator_ServiceBusTrigger'
+        functionArchiveOrchestrator: 'FunctionArchiveOrchestrator'
+        functionGetCosmosDBLogicAppConfiguration: 'FunctionGetCosmosDBLogicAppConfiguration'
+        functionGetLogicAppActionContent: 'FunctionGetLogicAppActionContent'
+        functionGetLogicAppRunDetails: 'FunctionGetLogicAppRunDetails'
+        functionSharePointUploadActionContent: 'FunctionSharePointUploadActionContent'
+      }
+    }
+    consumption05: {
+      name: 'func-app-integration-dev-consumption05'
+      resourceGroupName: 'rg-app-integration-dev-functions'
+      functions: {
+        fixContentType: 'FixContentType'
+        batchMergeXML: 'BatchMergeXML'
+        generateCosmosAuthorization: 'GenerateCosmosAuthorization'
+        getSHA256Hash: 'GetSHA256Hash'
+        map: 'Map'
+        readAndProcessEmails: 'ReadAndProcessEmailsFunction'
+        sendEmail: 'SendEMail'
+        unzipper: 'UnzipperFunction'
+        verifySmimeRaw: 'VerifySmimeRaw'
+        zipper: 'ZipperFunction'
+        zipperMultipleFiles: 'ZipperFunctionMultipleFiles'
+      }
+    }
+    common01: {
       name: 'func-appint-dev-we-common01'
       resourceGroupName: 'rg-appint-dev-we-common'
       functions: {
         executeSql: 'ExecuteSql'
         executeSqlAsync: 'ExecuteSqlAsyncFunction'
         executeSqlXml: 'ExecuteSqlXml'
+        executeSqlXmlWebhook: 'ExecuteSqlXmlWebhook'
+        executeSqlWebhook: 'ExecuteSqlWebhook'
+        downloadFromFtp: 'DownloadFromFtp'
+        deleteFromFtp: 'DeleteFromFtp'
+        listFromFtp: 'ListFromFtp'
         mxWeighBridgeRead: 'MXWeighBridgeRead'
         parseDc40: 'ParseDC40'
-      }
-    }
-    ftp: {
-      name: 'func-appint-dev-we-common02'
-      resourceGroupName: 'rg-appint-dev-we-common'
-      functions: {
-        deleteFromFtp: 'DeleteFromFtp'
-        downloadFromFtp: 'DownloadFromFtp'
         uploadToFtp: 'UploadToFtp'
       }
     }
-    xml: {
+    common02: {
+      name: 'func-appint-dev-we-common02'
+      resourceGroupName: 'rg-appint-dev-we-common'
+      functions: {
+        downloadFromFtp: 'DownloadFromFtp'
+        deleteFromFtp: 'DeleteFromFtp'
+        uploadToFtp: 'UploadToFtp'
+      }
+    }
+    common03: {
       name: 'func-appint-dev-we-common03'
       resourceGroupName: 'rg-appint-dev-we-common'
       functions: {
+        xmlTransformer: 'XmlTransformer'
         xmlValueMapper: 'XmlValueMapper'
+      }
+    }
+    powersteering: {
+      name: 'func-appint-dev-we-powersteering01'
+      resourceGroupName: 'rg-appint-dev-we-powersteering'
+      functions: {
+        actualToIntermediate: 'ActualToIntermediate'
+        commitToIntermediate: 'CommitToIntermediate'
+        generateSapOrderXml: 'GenerateSapOrderXml'
+        metricDetails: 'MetricDetails'
+        metricTransformation: 'MetricTransformation'
+        portfolio: 'Portfolio'
+        project: 'Project'
+        projectMetrics: 'ProjectMetrics'
+        transformToOrderData: 'TransformToOrderData'
+        updateMetricDetails: 'UpdateMetricDetails'
+        updateMetricsData: 'UpdateMetricsData'
+        updateProjectMetrics: 'UpdateProjectMetrics'
       }
     }
     tools: {
@@ -490,37 +544,93 @@ var functionAppsCatalog = {
         aesEncrypt: 'AESEncrypt'
         createMD5: 'CreateMD5'
         ediValueChanger: 'EdifactValueChanger'
+        edifactValueChanger: 'EdifactValueChanger'
+        encodingConverter: 'EncodingConverter'
         excelConverter: 'ExcelConverter'
         xPathValueChanger: 'XPathValueChanger'
       }
     }
   }
   qpa: {
-    sql: {
+    archiving: {
+      name: 'func-app-integration-qpa-archiving06'
+      resourceGroupName: 'rg-app-integration-qpa-functions'
+      functions: {
+        archiveOrchestrator: 'ArchiveOrchestrator_ServiceBusTrigger'
+        functionArchiveOrchestrator: 'FunctionArchiveOrchestrator'
+        functionGetCosmosDBLogicAppConfiguration: 'FunctionGetCosmosDBLogicAppConfiguration'
+        functionGetLogicAppActionContent: 'FunctionGetLogicAppActionContent'
+        functionGetLogicAppRunDetails: 'FunctionGetLogicAppRunDetails'
+        functionSharePointUploadActionContent: 'FunctionSharePointUploadActionContent'
+      }
+    }
+    consumption05: {
+      name: 'func-app-integration-qpa-consumption05'
+      resourceGroupName: 'rg-app-integration-qpa-functions'
+      functions: {
+        fixContentType: 'FixContentType'
+        batchMergeXML: 'BatchMergeXML'
+        generateCosmosAuthorization: 'GenerateCosmosAuthorization'
+        getSHA256Hash: 'GetSHA256Hash'
+        map: 'Map'
+        readAndProcessEmails: 'ReadAndProcessEmailsFunction'
+        sendEmail: 'SendEMail'
+        unzipper: 'UnzipperFunction'
+        verifySmimeRaw: 'VerifySmimeRaw'
+        zipper: 'ZipperFunction'
+        zipperMultipleFiles: 'ZipperFunctionMultipleFiles'
+      }
+    }
+    common01: {
       name: 'func-appint-qpa-we-common01'
       resourceGroupName: 'rg-appint-qpa-we-common'
       functions: {
         executeSql: 'ExecuteSql'
         executeSqlAsync: 'ExecuteSqlAsyncFunction'
         executeSqlXml: 'ExecuteSqlXml'
+        executeSqlXmlWebhook: 'ExecuteSqlXmlWebhook'
+        executeSqlWebhook: 'ExecuteSqlWebhook'
+        downloadFromFtp: 'DownloadFromFtp'
+        deleteFromFtp: 'DeleteFromFtp'
+        listFromFtp: 'ListFromFtp'
         mxWeighBridgeRead: 'MXWeighBridgeRead'
         parseDc40: 'ParseDC40'
-      }
-    }
-    ftp: {
-      name: 'func-appint-qpa-we-common02'
-      resourceGroupName: 'rg-appint-qpa-we-common'
-      functions: {
-        deleteFromFtp: 'DeleteFromFtp'
-        downloadFromFtp: 'DownloadFromFtp'
         uploadToFtp: 'UploadToFtp'
       }
     }
-    xml: {
+    common02: {
+      name: 'func-appint-qpa-we-common02'
+      resourceGroupName: 'rg-appint-qpa-we-common'
+      functions: {
+        downloadFromFtp: 'DownloadFromFtp'
+        deleteFromFtp: 'DeleteFromFtp'
+        uploadToFtp: 'UploadToFtp'
+      }
+    }
+    common03: {
       name: 'func-appint-qpa-we-common03'
       resourceGroupName: 'rg-appint-qpa-we-common'
       functions: {
+        xmlTransformer: 'XmlTransformer'
         xmlValueMapper: 'XmlValueMapper'
+      }
+    }
+    powersteering: {
+      name: 'func-appint-qpa-we-powersteering01'
+      resourceGroupName: 'rg-appint-qpa-we-powersteering'
+      functions: {
+        actualToIntermediate: 'ActualToIntermediate'
+        commitToIntermediate: 'CommitToIntermediate'
+        generateSapOrderXml: 'GenerateSapOrderXml'
+        metricDetails: 'MetricDetails'
+        metricTransformation: 'MetricTransformation'
+        portfolio: 'Portfolio'
+        project: 'Project'
+        projectMetrics: 'ProjectMetrics'
+        transformToOrderData: 'TransformToOrderData'
+        updateMetricDetails: 'UpdateMetricDetails'
+        updateMetricsData: 'UpdateMetricsData'
+        updateProjectMetrics: 'UpdateProjectMetrics'
       }
     }
     tools: {
@@ -531,37 +641,93 @@ var functionAppsCatalog = {
         aesEncrypt: 'AESEncrypt'
         createMD5: 'CreateMD5'
         ediValueChanger: 'EdifactValueChanger'
+        edifactValueChanger: 'EdifactValueChanger'
+        encodingConverter: 'EncodingConverter'
         excelConverter: 'ExcelConverter'
         xPathValueChanger: 'XPathValueChanger'
       }
     }
   }
   prd: {
-    sql: {
+    archiving: {
+      name: 'func-app-integration-prd-archiving06'
+      resourceGroupName: 'rg-app-integration-prd-functions'
+      functions: {
+        archiveOrchestrator: 'ArchiveOrchestrator_ServiceBusTrigger'
+        functionArchiveOrchestrator: 'FunctionArchiveOrchestrator'
+        functionGetCosmosDBLogicAppConfiguration: 'FunctionGetCosmosDBLogicAppConfiguration'
+        functionGetLogicAppActionContent: 'FunctionGetLogicAppActionContent'
+        functionGetLogicAppRunDetails: 'FunctionGetLogicAppRunDetails'
+        functionSharePointUploadActionContent: 'FunctionSharePointUploadActionContent'
+      }
+    }
+    consumption05: {
+      name: 'func-app-integration-prd-consumption05'
+      resourceGroupName: 'rg-app-integration-prd-functions'
+      functions: {
+        fixContentType: 'FixContentType'
+        batchMergeXML: 'BatchMergeXML'
+        generateCosmosAuthorization: 'GenerateCosmosAuthorization'
+        getSHA256Hash: 'GetSHA256Hash'
+        map: 'Map'
+        readAndProcessEmails: 'ReadAndProcessEmailsFunction'
+        sendEmail: 'SendEMail'
+        unzipper: 'UnzipperFunction'
+        verifySmimeRaw: 'VerifySmimeRaw'
+        zipper: 'ZipperFunction'
+        zipperMultipleFiles: 'ZipperFunctionMultipleFiles'
+      }
+    }
+    common01: {
       name: 'func-appint-prd-ne-common01'
       resourceGroupName: 'rg-appint-prd-ne-common'
       functions: {
         executeSql: 'ExecuteSql'
         executeSqlAsync: 'ExecuteSqlAsyncFunction'
         executeSqlXml: 'ExecuteSqlXml'
+        executeSqlXmlWebhook: 'ExecuteSqlXmlWebhook'
+        executeSqlWebhook: 'ExecuteSqlWebhook'
+        downloadFromFtp: 'DownloadFromFtp'
+        deleteFromFtp: 'DeleteFromFtp'
+        listFromFtp: 'ListFromFtp'
         mxWeighBridgeRead: 'MXWeighBridgeRead'
         parseDc40: 'ParseDC40'
-      }
-    }
-    ftp: {
-      name: 'func-appint-prd-ne-common02'
-      resourceGroupName: 'rg-appint-prd-ne-common'
-      functions: {
-        deleteFromFtp: 'DeleteFromFtp'
-        downloadFromFtp: 'DownloadFromFtp'
         uploadToFtp: 'UploadToFtp'
       }
     }
-    xml: {
+    common02: {
+      name: 'func-appint-prd-ne-common02'
+      resourceGroupName: 'rg-appint-prd-ne-common'
+      functions: {
+        downloadFromFtp: 'DownloadFromFtp'
+        deleteFromFtp: 'DeleteFromFtp'
+        uploadToFtp: 'UploadToFtp'
+      }
+    }
+    common03: {
       name: 'func-appint-prd-ne-common03'
       resourceGroupName: 'rg-appint-prd-ne-common'
       functions: {
+        xmlTransformer: 'XmlTransformer'
         xmlValueMapper: 'XmlValueMapper'
+      }
+    }
+    powersteering: {
+      name: 'func-appint-prd-ne-powersteering01'
+      resourceGroupName: 'rg-appint-prd-ne-powersteering'
+      functions: {
+        actualToIntermediate: 'ActualToIntermediate'
+        commitToIntermediate: 'CommitToIntermediate'
+        generateSapOrderXml: 'GenerateSapOrderXml'
+        metricDetails: 'MetricDetails'
+        metricTransformation: 'MetricTransformation'
+        portfolio: 'Portfolio'
+        project: 'Project'
+        projectMetrics: 'ProjectMetrics'
+        transformToOrderData: 'TransformToOrderData'
+        updateMetricDetails: 'UpdateMetricDetails'
+        updateMetricsData: 'UpdateMetricsData'
+        updateProjectMetrics: 'UpdateProjectMetrics'
       }
     }
     tools: {
@@ -572,6 +738,8 @@ var functionAppsCatalog = {
         aesEncrypt: 'AESEncrypt'
         createMD5: 'CreateMD5'
         ediValueChanger: 'EdifactValueChanger'
+        edifactValueChanger: 'EdifactValueChanger'
+        encodingConverter: 'EncodingConverter'
         excelConverter: 'ExcelConverter'
         xPathValueChanger: 'XPathValueChanger'
       }

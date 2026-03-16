@@ -1,0 +1,182 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "When_messages_are_available_in_a_topic": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "topicName": "sbst-mesh-warehousing-outbound",
+            "subscriptionName": "orchestrator-outbound",
+            "isSessionsEnabled": false
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "receiveTopicMessages",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "Initialize_correlationId": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "correlationId",
+              "type": "string",
+              "value": "@{trigger().clientTrackingId}"
+            }
+          ]
+        },
+        "runAfter": {}
+      },
+      "Parse_Service_Bus_Message": {
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@triggerBody()?['contentData']",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "blobUrl": { "type": "string" },
+              "partnerKey": { "type": "string" },
+              "idocType": { "type": "string" },
+              "direction": { "type": "string" }
+            }
+          }
+        },
+        "runAfter": {
+          "Initialize_correlationId": ["SUCCEEDED"]
+        }
+      },
+      "Try": {
+        "type": "Scope",
+        "actions": {
+          "Cosmos_Get_Interface": {
+            "type": "Http",
+            "inputs": {
+              "method": "POST",
+              "uri": "TODO_COSMOS_GET_INTERFACE_URL",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "partnerKey": "@body('Parse_Service_Bus_Message')?['partnerKey']",
+                "idocType": "@body('Parse_Service_Bus_Message')?['idocType']",
+                "direction": "outbound"
+              }
+            },
+            "runAfter": {},
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Parse_Interface_Response": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@body('Cosmos_Get_Interface')",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "found": { "type": "boolean" },
+                  "interface": {
+                    "type": "object",
+                    "properties": {
+                      "partnerKey": { "type": "string" },
+                      "idocType": { "type": "string" },
+                      "direction": { "type": "string" },
+                      "vendorKey": { "type": "string" },
+                      "transformationProfileId": { "type": "string" },
+                      "orchestrationProfileId": { "type": "string" },
+                      "endpointProfileId": { "type": "string" },
+                      "schemaVersion": { "type": "string" }
+                    }
+                  }
+                }
+              }
+            },
+            "runAfter": {
+              "Cosmos_Get_Interface": ["SUCCEEDED"]
+            }
+          },
+          "Switch_Vendor": {
+            "type": "Switch",
+            "expression": "@body('Parse_Interface_Response')?['interface']?['vendorKey']",
+            "cases": {
+              "movu": {
+                "case": "movu",
+                "actions": {
+                  "Call_Engine_Movu_Outbound": {
+                    "type": "Workflow",
+                    "inputs": {
+                      "host": {
+                        "workflow": {
+                          "id": "engine-movu-outbound"
+                        }
+                      },
+                      "body": {
+                        "blobUrl": "@body('Parse_Service_Bus_Message')?['blobUrl']",
+                        "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
+                        "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
+                        "endpointProfileId": "@body('Parse_Interface_Response')?['interface']?['endpointProfileId']",
+                        "correlationId": "@variables('correlationId')",
+                        "partnerKey": "@body('Parse_Interface_Response')?['interface']?['partnerKey']",
+                        "idocType": "@body('Parse_Interface_Response')?['interface']?['idocType']"
+                      }
+                    },
+                    "runAfter": {}
+                  }
+                }
+              }
+            },
+            "default": {
+              "actions": {
+                "Terminate_Unknown_Vendor": {
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Failed",
+                    "runError": {
+                      "code": "UNKNOWN_VENDOR",
+                      "message": "No engine found for vendor: @{body('Parse_Interface_Response')?['interface']?['vendorKey']}"
+                    }
+                  }
+                }
+              }
+            },
+            "runAfter": {
+              "Parse_Interface_Response": ["SUCCEEDED"]
+            }
+          }
+        },
+        "runAfter": {
+          "Parse_Service_Bus_Message": ["SUCCEEDED"]
+        }
+      },
+      "Catch": {
+        "type": "Scope",
+        "actions": {
+          "Terminate_Failed": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "ORCHESTRATOR_OUTBOUND_ERROR",
+                "message": "Orchestrator outbound failed. CorrelationId: @{variables('correlationId')}"
+              }
+            }
+          }
+        },
+        "runAfter": {
+          "Try": ["Failed", "TimedOut"]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}
