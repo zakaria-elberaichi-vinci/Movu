@@ -14,43 +14,19 @@ param logicAppName string
 @description('Name of the SAP forwarding topic to subscribe to')
 param sapForwardTopicName string
 
-var serviceBusInfo = {
+var serviceBusSettings = {
   information: {
     name: serviceBusNamespaceName
+    resourceGroup: serviceBusResourceGroupName
   }
 }
 
-// ============================================================================
-// Topics (must be created first with properties for new topics)
-// ============================================================================
-
-module topicOutbound 'servicebus-topic.bicep' = {
-  name: '${deployment().name}_sbt_out'
-  scope: resourceGroup(serviceBusResourceGroupName)
-  params: {
-    serviceBusNamespaceName: serviceBusNamespaceName
-    topicName: 'sbst-mesh-warehousing-outbound'
-  }
-}
-
-module topicInbound 'servicebus-topic.bicep' = {
-  name: '${deployment().name}_sbt_in'
-  scope: resourceGroup(serviceBusResourceGroupName)
-  params: {
-    serviceBusNamespaceName: serviceBusNamespaceName
-    topicName: 'sbst-mesh-warehousing-inbound'
-  }
-}
-
-// ============================================================================
-// Subscriptions (using _modules/subscriptions.bicep)
-// ============================================================================
-
-module subscriptionOutboundOrchestrator 'servicebus-subscription.bicep' = {
+// --- Subscription on outbound topic ---
+module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
   name: '${deployment().name}_sub_oo'
-  scope: resourceGroup(serviceBusResourceGroupName)
+  scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
-    ServiceBus: serviceBusInfo
+    ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: 'sbst-mesh-warehousing-outbound'
       subscriptionName: '${logicAppName}-orchestrator-outbound'
@@ -63,16 +39,14 @@ module subscriptionOutboundOrchestrator 'servicebus-subscription.bicep' = {
       ]
     }
   }
-  dependsOn: [
-    topicOutbound
-  ]
 }
 
-module subscriptionInboundOrchestrator 'servicebus-subscription.bicep' = {
+// --- Subscription on inbound topic ---
+module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
   name: '${deployment().name}_sub_oi'
-  scope: resourceGroup(serviceBusResourceGroupName)
+  scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
-    ServiceBus: serviceBusInfo
+    ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: 'sbst-mesh-warehousing-inbound'
       subscriptionName: '${logicAppName}-orchestrator-inbound'
@@ -85,16 +59,14 @@ module subscriptionInboundOrchestrator 'servicebus-subscription.bicep' = {
       ]
     }
   }
-  dependsOn: [
-    topicInbound
-  ]
 }
 
-module subscriptionSapForward 'servicebus-subscription.bicep' = {
+// --- Forwarding subscription: SAP topic → mesh outbound topic ---
+module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
   name: '${deployment().name}_sub_sf'
-  scope: resourceGroup(serviceBusResourceGroupName)
+  scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
-    ServiceBus: serviceBusInfo
+    ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: sapForwardTopicName
       subscriptionName: 'forward-to-mesh-warehousing-outbound'
@@ -108,6 +80,6 @@ module subscriptionSapForward 'servicebus-subscription.bicep' = {
     }
   }
   dependsOn: [
-    topicOutbound
+    subscriptionOutboundOrchestrator
   ]
 }

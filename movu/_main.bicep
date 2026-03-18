@@ -121,6 +121,9 @@ module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
     logicAppName: logicApp.outputs.logicAppName
     sapForwardTopicName: logicAppResources.serviceBus.sapForwardTopicName
   }
+  dependsOn: [
+    logicApp
+  ]
 }
 
 output logicAppName string = logicApp.outputs.logicAppName

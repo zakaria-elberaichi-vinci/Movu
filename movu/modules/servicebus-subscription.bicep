@@ -12,13 +12,12 @@ resource existing_servicebus_namespace_topic 'Microsoft.ServiceBus/namespaces/to
   name: SbSubscription.topicName
 }
 
-// --- [ Modules ] ---
+// --- [ Subscription ] ---
 resource subscription_create 'Microsoft.ServiceBus/namespaces/topics/subscriptions@2022-10-01-preview' = {
   parent: existing_servicebus_namespace_topic
   name: SbSubscription.subscriptionName
   properties: {
     deadLetteringOnMessageExpiration: true
-    duplicateDetectionHistoryTimeWindow: 'PT10M'
     lockDuration: 'PT5M'
     maxDeliveryCount: 10
     forwardTo: empty(SbSubscription.subscriptionforwardTo) ? null : SbSubscription.subscriptionforwardTo
@@ -39,3 +38,4 @@ resource subscription_rule 'Microsoft.ServiceBus/namespaces/topics/subscriptions
     }
   }
 ]
+
