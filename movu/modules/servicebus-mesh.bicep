@@ -29,7 +29,7 @@ module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
     ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: 'sbst-mesh-warehousing-outbound'
-      subscriptionName: '${logicAppName}-orchestrator-outbound'
+      subscriptionName: '2-orchestrator-outbound'
       subscriptionforwardTo: ''
       rules: [
         {
@@ -49,7 +49,7 @@ module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
     ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: 'sbst-mesh-warehousing-inbound'
-      subscriptionName: '${logicAppName}-orchestrator-inbound'
+      subscriptionName: '1-orchestrator-inbound'
       subscriptionforwardTo: ''
       rules: [
         {
