@@ -1,0 +1,10 @@
+$version: 1
+$input: XML
+$output: JSON
+$sourceSchema: cancel_orderlines.xsd
+$targetSchema: cancel_orderline.json
+$sourceNamespaces:
+  xs: http://www.w3.org/2001/XMLSchema
+root:
+  orderId: /IDOC/E1LTCAH/CNAME
+  orderLineId: /IDOC/E1LTCAH/TANUM
