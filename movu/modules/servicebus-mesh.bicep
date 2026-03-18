@@ -20,7 +20,32 @@ var serviceBusInfo = {
   }
 }
 
-// --- Subscription on outbound topic → triggers orchestrator-outbound workflow ---
+// ============================================================================
+// Topics (must be created first with properties for new topics)
+// ============================================================================
+
+module topicOutbound 'servicebus-topic.bicep' = {
+  name: '${deployment().name}_sbt_out'
+  scope: resourceGroup(serviceBusResourceGroupName)
+  params: {
+    serviceBusNamespaceName: serviceBusNamespaceName
+    topicName: 'sbst-mesh-warehousing-outbound'
+  }
+}
+
+module topicInbound 'servicebus-topic.bicep' = {
+  name: '${deployment().name}_sbt_in'
+  scope: resourceGroup(serviceBusResourceGroupName)
+  params: {
+    serviceBusNamespaceName: serviceBusNamespaceName
+    topicName: 'sbst-mesh-warehousing-inbound'
+  }
+}
+
+// ============================================================================
+// Subscriptions (using _modules/subscriptions.bicep)
+// ============================================================================
+
 module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
   name: '${deployment().name}_sub_oo'
   scope: resourceGroup(serviceBusResourceGroupName)
@@ -38,9 +63,11 @@ module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
       ]
     }
   }
+  dependsOn: [
+    topicOutbound
+  ]
 }
 
-// --- Subscription on inbound topic → triggers orchestrator-inbound workflow ---
 module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
   name: '${deployment().name}_sub_oi'
   scope: resourceGroup(serviceBusResourceGroupName)
@@ -58,9 +85,11 @@ module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
       ]
     }
   }
+  dependsOn: [
+    topicInbound
+  ]
 }
 
-// --- Forwarding subscription: SAP topic → mesh outbound topic ---
 module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
   name: '${deployment().name}_sub_sf'
   scope: resourceGroup(serviceBusResourceGroupName)
@@ -79,6 +108,6 @@ module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
     }
   }
   dependsOn: [
-    subscriptionOutboundOrchestrator
+    topicOutbound
   ]
 }
