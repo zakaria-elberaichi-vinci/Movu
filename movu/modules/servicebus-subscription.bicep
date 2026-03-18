@@ -37,7 +37,6 @@ resource subscription 'Microsoft.ServiceBus/namespaces/topics/subscriptions@2022
   name: subscriptionName
   properties: {
     deadLetteringOnMessageExpiration: true
-    duplicateDetectionHistoryTimeWindow: 'PT10M'
     lockDuration: lockDuration
     maxDeliveryCount: maxDeliveryCount
     forwardTo: !empty(forwardTo) ? forwardTo : null
