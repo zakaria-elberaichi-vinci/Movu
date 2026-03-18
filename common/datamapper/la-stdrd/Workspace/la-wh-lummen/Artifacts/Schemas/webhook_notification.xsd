@@ -11,7 +11,7 @@
             <xs:sequence>
               <xs:element name="LGNUM" type="xs:string" minOccurs="0"/>
               <xs:element name="LENUM" type="xs:string" minOccurs="0"/>
-              <xs:element name="VQUIT" type="xs:string" minOccurs="0"/>
+              <xs:element name="SQUIT" type="xs:string" minOccurs="0"/>
               <xs:element name="NLPLA" type="xs:string" minOccurs="0"/>
             </xs:sequence>
           </xs:complexType>

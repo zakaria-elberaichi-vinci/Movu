@@ -7,4 +7,4 @@ $targetNamespaces:
   xs: http://www.w3.org/2001/XMLSchema
 IDOC:
   E1LTCOX:
-    VQUIT: /root/notifications/contextType
+    LGNUM: /root/notifications/notificationsId

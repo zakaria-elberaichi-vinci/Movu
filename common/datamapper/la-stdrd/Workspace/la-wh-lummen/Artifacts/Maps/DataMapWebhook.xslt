@@ -21,7 +21,7 @@
           <LENUM><xsl:value-of select="$hu"/></LENUM>
 
           
-          <VQUIT>X</VQUIT>
+          <SQUIT>X</SQUIT>
           <NLPLA>
             <xsl:choose>
               <xsl:when test="$notifType = 'OrderLineRejected'">MOVUREJECT</xsl:when>
@@ -52,7 +52,6 @@
           <VQUIT>X</VQUIT>
         </E1LTCOI>
       </xsl:if>
-
     </IDOC>
   </xsl:template>
 
