@@ -14,74 +14,69 @@ param logicAppName string
 @description('Name of the SAP forwarding topic to subscribe to')
 param sapForwardTopicName string
 
-// ============================================================================
-// Topics
-// ============================================================================
-
-module topicOutbound 'servicebus-topic.bicep' = {
-  name: '${deployment().name}_sbt_out'
-  scope: resourceGroup(serviceBusResourceGroupName)
-  params: {
-    serviceBusNamespaceName: serviceBusNamespaceName
-    topicName: 'sbst-mesh-warehousing-outbound'
+var serviceBusInfo = {
+  information: {
+    name: serviceBusNamespaceName
   }
 }
-
-module topicInbound 'servicebus-topic.bicep' = {
-  name: '${deployment().name}_sbt_in'
-  scope: resourceGroup(serviceBusResourceGroupName)
-  params: {
-    serviceBusNamespaceName: serviceBusNamespaceName
-    topicName: 'sbst-mesh-warehousing-inbound'
-  }
-}
-
-// ============================================================================
-// Subscriptions
-// ============================================================================
 
 // --- Subscription on outbound topic → triggers orchestrator-outbound workflow ---
-module subscriptionOutboundOrchestrator 'servicebus-subscription.bicep' = {
+module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
   name: '${deployment().name}_sub_oo'
   scope: resourceGroup(serviceBusResourceGroupName)
   params: {
-    serviceBusNamespaceName: serviceBusNamespaceName
-    topicName: 'sbst-mesh-warehousing-outbound'
-    subscriptionName: '${logicAppName}-orchestrator-outbound'
-    sqlFilterExpression: '1=1'
+    ServiceBus: serviceBusInfo
+    SbSubscription: {
+      topicName: 'sbst-mesh-warehousing-outbound'
+      subscriptionName: '${logicAppName}-orchestrator-outbound'
+      rules: [
+        {
+          name: 'default-filter'
+          sqlFilter: '1=1'
+        }
+      ]
+    }
   }
-  dependsOn: [
-    topicOutbound
-  ]
 }
 
 // --- Subscription on inbound topic → triggers orchestrator-inbound workflow ---
-module subscriptionInboundOrchestrator 'servicebus-subscription.bicep' = {
+module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
   name: '${deployment().name}_sub_oi'
   scope: resourceGroup(serviceBusResourceGroupName)
   params: {
-    serviceBusNamespaceName: serviceBusNamespaceName
-    topicName: 'sbst-mesh-warehousing-inbound'
-    subscriptionName: '${logicAppName}-orchestrator-inbound'
-    sqlFilterExpression: '1=1'
+    ServiceBus: serviceBusInfo
+    SbSubscription: {
+      topicName: 'sbst-mesh-warehousing-inbound'
+      subscriptionName: '${logicAppName}-orchestrator-inbound'
+      rules: [
+        {
+          name: 'default-filter'
+          sqlFilter: '1=1'
+        }
+      ]
+    }
   }
-  dependsOn: [
-    topicInbound
-  ]
 }
 
 // --- Forwarding subscription: SAP topic → mesh outbound topic ---
-module subscriptionSapForward 'servicebus-subscription.bicep' = {
+module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
   name: '${deployment().name}_sub_sf'
   scope: resourceGroup(serviceBusResourceGroupName)
   params: {
-    serviceBusNamespaceName: serviceBusNamespaceName
-    topicName: sapForwardTopicName
-    subscriptionName: 'forward-to-mesh-warehousing-outbound'
-    sqlFilterExpression: '1=1'
-    forwardTo: 'sbst-mesh-warehousing-outbound'
+    ServiceBus: serviceBusInfo
+    SbSubscription: {
+      topicName: sapForwardTopicName
+      subscriptionName: 'forward-to-mesh-warehousing-outbound'
+      subscriptionforwardTo: 'sbst-mesh-warehousing-outbound'
+      rules: [
+        {
+          name: 'default-filter'
+          sqlFilter: '1=1'
+        }
+      ]
+    }
   }
   dependsOn: [
-    topicOutbound
+    subscriptionOutboundOrchestrator
   ]
 }
