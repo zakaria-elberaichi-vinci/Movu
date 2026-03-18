@@ -2,6 +2,7 @@ trigger:
   branches:
     include:
     - development
+    - feature/*
     - qpa
     - prd
   paths:

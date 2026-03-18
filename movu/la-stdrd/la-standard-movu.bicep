@@ -40,8 +40,6 @@ resource logicApp 'Microsoft.Web/sites@2023-01-01' = {
   location: location
   tags: {
     'hidden-link: /app-insights-resource-id': appInsights.id
-    domain: 'logistics-warehousing'
-    vendor: 'movu'
   }
   kind: 'functionapp,workflowapp'
   identity: {

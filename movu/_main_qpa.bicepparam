@@ -9,7 +9,7 @@ param logicAppResources = {
     resourceGroupName: 'rg-appint-qpa-we-infra'
   }
   cosmosLogicApp: {
-    name: 'la-appint-qpa-we-standard-mesh-warehousing'
+    name: 'la-appint-qpa-we-standard-mesh-shared'
     resourceGroupName: 'rg-appint-qpa-we-common'
   }
   serviceBus: {
