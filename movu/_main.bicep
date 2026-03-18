@@ -4,50 +4,88 @@
 param logicAppResources object
 param location string = resourceGroup().location
 
-// ============================================================================
-// Shared Infrastructure (ACR Catalog v3.0-preview)
-// ============================================================================
-
-module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.1-preview' = {
+module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.6-preview' = {
   name: '${deployment().name}_cat'
   params: {
     env: logicAppResources.environment
   }
 }
 
-// ============================================================================
-// Storage Account (for Logic App)
-// ============================================================================
+var storageAccountName = replace('sta${catalog.outputs.infra.naming.infix}${logicAppResources.nameSuffix}', '-', '')
+var appInsightsName = 'appi-${catalog.outputs.infra.naming.infix}-${logicAppResources.nameSuffix}'
+
+resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
+  name: logicAppResources.logAnalytics.workspaceName
+  scope: resourceGroup(logicAppResources.logAnalytics.resourceGroupName)
+}
 
 module storageAccount 'br/public:avm/res/storage/storage-account:0.13.2' = {
   name: '${deployment().name}_sa'
   params: {
-    name: logicAppResources.storageAccount.name
+    name: storageAccountName
     location: location
-    publicNetworkAccess: 'Enabled'
     networkAcls: {
       bypass: 'AzureServices'
       defaultAction: 'Allow'
     }
+    publicNetworkAccess: 'Enabled'
   }
 }
-
-// ============================================================================
-// Application Insights
-// ============================================================================
 
 module appInsights 'br/public:avm/res/insights/component:0.4.1' = {
   name: '${deployment().name}_ai'
   params: {
-    name: logicAppResources.appInsights.name
-    workspaceResourceId: logicAppResources.appInsights.workspaceId
-    kind: 'other'
     applicationType: 'web'
+    kind: 'other'
+    name: appInsightsName
     publicNetworkAccessForIngestion: 'Enabled'
     publicNetworkAccessForQuery: 'Enabled'
     retentionInDays: 90
+    samplingPercentage: 1
+    tags: {
+      'hidden-title': 'Movu Warehousing (streaming to: ${logicAppResources.logAnalytics.workspaceName})'
+    }
+    workspaceResourceId: law.id
   }
 }
+
+// Application Insights Billing — Daily Cap (0.1 GB)
+module appInsightsBilling 'modules/appinsights-billing.bicep' = {
+  name: '${deployment().name}_ai_billing'
+  params: {
+    appInsightsName: appInsightsName
+  }
+  dependsOn: [
+    appInsights
+  ]
+}
+
+var cosmosGetArtifactCallbackUrl = listCallbackUrl(
+  resourceId(
+    logicAppResources.cosmosLogicApp.resourceGroupName,
+    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
+    logicAppResources.cosmosLogicApp.name,
+    'runtime',
+    'workflow',
+    'management',
+    'cosmos-get-artifact',
+    'manual'
+  ),
+  '2023-01-01'
+).value
+var cosmosGetInterfaceCallbackUrl = listCallbackUrl(
+  resourceId(
+    logicAppResources.cosmosLogicApp.resourceGroupName,
+    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
+    logicAppResources.cosmosLogicApp.name,
+    'runtime',
+    'workflow',
+    'management',
+    'cosmos-get-interface',
+    'manual'
+  ),
+  '2023-01-01'
+).value
 
 // ============================================================================
 // Logic App Standard
@@ -56,98 +94,29 @@ module appInsights 'br/public:avm/res/insights/component:0.4.1' = {
 module logicApp 'la-stdrd/la-standard-movu.bicep' = {
   name: '${deployment().name}_la'
   params: {
-    location: location
-    resourceInfix: catalog.outputs.infra.naming.infix
+    appInsightsName: appInsights.outputs.name
+    cosmosGetArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
+    cosmosGetInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
     environmentShortName: catalog.outputs.infra.environment
     infraResourceGroupName: catalog.outputs.infra.resourceGroup.legacyName
     keyVaultName: catalog.outputs.keyVault.legacy.name
-    userAssignedIdentityName: catalog.outputs.infra.managedIdentity.legacy.name
-    serviceBusConnectionString: 'sb://${catalog.outputs.serviceBus.name}.servicebus.windows.net/'
+    location: location
     logicAppResources: logicAppResources
+    resourceInfix: catalog.outputs.infra.naming.infix
+    serviceBusConnectionString: 'sb://${catalog.outputs.serviceBus.name}.servicebus.windows.net/'
+    storageAccountName: storageAccount.outputs.name
+    userAssignedIdentityName: catalog.outputs.infra.managedIdentity.legacy.name
   }
-  dependsOn: [
-    storageAccount
-    appInsights
-  ]
 }
 
-// ============================================================================
-// Service Bus Topics — Warehousing Mesh
-// ============================================================================
-
-resource existingServiceBusNamespace 'Microsoft.ServiceBus/namespaces@2022-10-01-preview' existing = {
-  name: catalog.outputs.serviceBus.name
-  scope: resourceGroup(catalog.outputs.serviceBus.resourceGroupName)
-}
-
-module topicOutbound 'modules/servicebus-topic.bicep' = {
-  name: '${deployment().name}_sbt_outbound'
-  scope: resourceGroup(catalog.outputs.serviceBus.resourceGroupName)
+module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
+  name: '${deployment().name}_sbmesh'
   params: {
+    serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
     serviceBusNamespaceName: catalog.outputs.serviceBus.name
-    topicName: 'sbst-mesh-warehousing-outbound'
+    logicAppName: logicApp.outputs.logicAppName
+    sapForwardTopicName: logicAppResources.serviceBus.sapForwardTopicName
   }
 }
-
-module topicInbound 'modules/servicebus-topic.bicep' = {
-  name: '${deployment().name}_sbt_inbound'
-  scope: resourceGroup(catalog.outputs.serviceBus.resourceGroupName)
-  params: {
-    serviceBusNamespaceName: catalog.outputs.serviceBus.name
-    topicName: 'sbst-mesh-warehousing-inbound'
-  }
-}
-
-// --- Subscription on outbound topic → triggers orchestrator-outbound workflow ---
-module subscriptionOutboundOrchestrator 'modules/servicebus-subscription.bicep' = {
-  name: '${deployment().name}_sub_orch_out'
-  scope: resourceGroup(catalog.outputs.serviceBus.resourceGroupName)
-  params: {
-    serviceBusNamespaceName: catalog.outputs.serviceBus.name
-    topicName: 'sbst-mesh-warehousing-outbound'
-    subscriptionName: '${logicApp.outputs.logicAppName}-orchestrator-outbound'
-    sqlFilterExpression: '1=1'
-  }
-  dependsOn: [
-    topicOutbound
-  ]
-}
-
-// --- Subscription on inbound topic → triggers orchestrator-inbound workflow ---
-module subscriptionInboundOrchestrator 'modules/servicebus-subscription.bicep' = {
-  name: '${deployment().name}_sub_orch_in'
-  scope: resourceGroup(catalog.outputs.serviceBus.resourceGroupName)
-  params: {
-    serviceBusNamespaceName: catalog.outputs.serviceBus.name
-    topicName: 'sbst-mesh-warehousing-inbound'
-    subscriptionName: '${logicApp.outputs.logicAppName}-orchestrator-inbound'
-    sqlFilterExpression: '1=1'
-  }
-  dependsOn: [
-    topicInbound
-  ]
-}
-
-// --- Forwarding subscription: SAP topic → mesh outbound topic ---
-// The RCVPRN-based SAP topic that forwards messages to the warehousing mesh.
-// TODO: Replace 'RCVPRN_PLACEHOLDER' with the actual RCVPRN value for Movu (e.g., 'BEMOVU1120').
-module subscriptionSapForward 'modules/servicebus-subscription.bicep' = {
-  name: '${deployment().name}_sub_sap_fwd'
-  scope: resourceGroup(catalog.outputs.serviceBus.resourceGroupName)
-  params: {
-    serviceBusNamespaceName: catalog.outputs.serviceBus.name
-    topicName: logicAppResources.serviceBus.sapForwardTopicName
-    subscriptionName: 'forward-to-mesh-warehousing-outbound'
-    sqlFilterExpression: '1=1'
-    forwardTo: 'sbst-mesh-warehousing-outbound'
-  }
-  dependsOn: [
-    topicOutbound
-  ]
-}
-
-// ============================================================================
-// Outputs
-// ============================================================================
 
 output logicAppName string = logicApp.outputs.logicAppName

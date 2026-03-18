@@ -3,20 +3,16 @@ using '_main.bicep'
 param logicAppResources = {
   environment: 'qpa'
   nameSuffix: 'movu'
-  resourceGroup: 'rg-appint-qpa-we-lw-movu'
-  appServicePlan: {
-    // TODO: Replace with actual ASP resource ID once deployed and added to catalog
-    resourceId: '/subscriptions/TODO/resourceGroups/rg-appint-qpa-we-lw-common/providers/Microsoft.Web/serverfarms/asp-appint-qpa-we-lw-placeholder'
+  resourceGroup: 'rg-appint-qpa-we-lw-common'
+  logAnalytics: {
+    workspaceName: 'log-appint-qpa-we'
+    resourceGroupName: 'rg-appint-qpa-we-infra'
   }
-  appInsights: {
-    name: 'ai-appint-qpa-we-movu'
-    workspaceId: '/subscriptions/TODO/resourceGroups/rg-appint-qpa-we-infra/providers/Microsoft.OperationalInsights/workspaces/log-appint-qpa-we'
-  }
-  storageAccount: {
-    name: 'staappintqpawemovu'
+  cosmosLogicApp: {
+    name: 'la-appint-qpa-we-standard-mesh-warehousing'
+    resourceGroupName: 'rg-appint-qpa-we-common'
   }
   serviceBus: {
-    // TODO: Replace RCVPRN_PLACEHOLDER with the actual RCVPRN for Movu
-    sapForwardTopicName: 'sbst-pubsub-app-integration-RCVPRN_PLACEHOLDER-qpa01'
+    sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-qpa01'
   }
 }

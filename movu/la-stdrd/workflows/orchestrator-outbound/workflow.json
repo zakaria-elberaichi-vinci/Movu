@@ -59,7 +59,7 @@
             "type": "Http",
             "inputs": {
               "method": "POST",
-              "uri": "TODO_COSMOS_GET_INTERFACE_URL",
+              "uri": "@appsetting('cosmos_getInterfaceCallbackUrl')",
               "headers": {
                 "Content-Type": "application/json"
               },

@@ -7,6 +7,10 @@ param infraResourceGroupName string
 param userAssignedIdentityName string
 param keyVaultName string
 param serviceBusConnectionString string
+param storageAccountName string
+param appInsightsName string
+param cosmosGetArtifactCallbackUrl string
+param cosmosGetInterfaceCallbackUrl string
 param logicAppResources object
 param location string = resourceGroup().location
 
@@ -20,13 +24,11 @@ resource userAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@
 }
 
 resource appInsights 'Microsoft.Insights/components@2020-02-02' existing = {
-  name: logicAppResources.appInsights.name
-  scope: resourceGroup(subscription().subscriptionId, logicAppResources.resourceGroup)
+  name: appInsightsName
 }
 
 resource storageAccount 'Microsoft.Storage/storageAccounts@2023-01-01' existing = {
-  name: logicAppResources.storageAccount.name
-  scope: resourceGroup(subscription().subscriptionId, logicAppResources.resourceGroup)
+  name: storageAccountName
 }
 
 // NOTE: App Service Plan is a placeholder — will be referenced from catalog once available.
@@ -134,6 +136,15 @@ resource logicApp 'Microsoft.Web/sites@2023-01-01' = {
         {
           name: 'serviceBus_fullyQualifiedNamespace'
           value: serviceBusConnectionString
+        }
+        // --- Cosmos Mesh Logic App callback URLs ---
+        {
+          name: 'cosmos_getArtifactCallbackUrl'
+          value: cosmosGetArtifactCallbackUrl
+        }
+        {
+          name: 'cosmos_getInterfaceCallbackUrl'
+          value: cosmosGetInterfaceCallbackUrl
         }
       ]
     }

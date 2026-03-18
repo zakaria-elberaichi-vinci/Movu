@@ -47,7 +47,7 @@
             "type": "Http",
             "inputs": {
               "method": "POST",
-              "uri": "TODO_COSMOS_GET_ARTIFACT_URL",
+              "uri": "@appsetting('cosmos_getArtifactCallbackUrl')",
               "headers": {
                 "Content-Type": "application/json"
               },
@@ -67,7 +67,7 @@
             "type": "Http",
             "inputs": {
               "method": "POST",
-              "uri": "TODO_COSMOS_GET_ARTIFACT_URL",
+              "uri": "@appsetting('cosmos_getArtifactCallbackUrl')",
               "headers": {
                 "Content-Type": "application/json"
               },
