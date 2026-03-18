@@ -16,10 +16,10 @@ parameters:
 steps:
   - checkout: self
     clean: true
-    displayName: "Checkout Repository"
+    displayName: "📥 Checkout Repository"
 
   - task: AzureCLI@2
-    displayName: "Deploy Bicep Template"
+    displayName: "🏗️ Deploy Bicep Infrastructure"
     inputs:
       azureSubscription: "${{ parameters.azureServiceConnection }}"
       scriptType: bash
@@ -36,7 +36,7 @@ steps:
           --parameters "./movu/_main_${{ parameters.environment }}.bicepparam"
 
   - task: AzureCLI@2
-    displayName: "Parse Bicep Outputs"
+    displayName: "📋 Parse Bicep Outputs"
     inputs:
       azureSubscription: "${{ parameters.azureServiceConnection }}"
       scriptType: pscore
@@ -47,7 +47,7 @@ steps:
         Write-Host "##vso[task.setvariable variable=logicAppName]$logicAppName"
 
   - task: ArchiveFiles@2
-    displayName: "Archive Logic App Workflows"
+    displayName: "📦 Package Workflows"
     inputs:
       rootFolderOrFile: "${{ parameters.workflowSourcePath }}"
       includeRootFolder: false
@@ -56,7 +56,7 @@ steps:
       replaceExistingArchive: true
 
   - task: AzureFunctionApp@1
-    displayName: "Deploy Logic App Workflows"
+    displayName: "🚀 Deploy Workflows"
     inputs:
       azureSubscription: "${{ parameters.azureServiceConnection }}"
       appType: 'workflowapp'

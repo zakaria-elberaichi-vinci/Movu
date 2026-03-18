@@ -22,7 +22,7 @@ stages:
     - template: ../../../_variables/dev/devops-dev.yml
     jobs:
       - deployment: deployMovuDev
-        displayName: "🚀 DEV Deploy Movu"
+        displayName: "🧪 Deploy Movu to DEV"
         environment: "DEV"
         strategy:
           runOnce:
@@ -47,7 +47,7 @@ stages:
     - template: ../../../_variables/qpa/devops-qpa.yml
     jobs:
       - deployment: deployMovuQpa
-        displayName: "🚀 QPA Deploy Movu"
+        displayName: "🎯 Deploy Movu to QPA"
         environment: "QPA"
         strategy:
           runOnce:
@@ -72,7 +72,7 @@ stages:
     - template: ../../../_variables/prd/devops-prd.yml
     jobs:
       - deployment: deployMovuPrd
-        displayName: "🚀 PRD Deploy Movu"
+        displayName: "🏭 Deploy Movu to PRD"
         environment: "PRD"
         strategy:
           runOnce:
