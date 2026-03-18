@@ -13,6 +13,7 @@ param cosmosGetArtifactCallbackUrl string
 param cosmosGetInterfaceCallbackUrl string
 param logicAppResources object
 param location string = resourceGroup().location
+param appServicePlan object
 
 // --- [ Variables ] ---
 var logicAppName = 'la-${resourceInfix}-standard-${logicAppResources.nameSuffix}'
@@ -31,8 +32,10 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2023-01-01' existing 
   name: storageAccountName
 }
 
-// NOTE: App Service Plan is a placeholder — will be referenced from catalog once available.
-// For now, the ASP resource ID is passed directly via logicAppResources.appServicePlan.resourceId.
+resource asp 'Microsoft.Web/serverfarms@2023-01-01' existing = {
+  name: appServicePlan.name
+  scope: resourceGroup(appServicePlan.resourceGroup)
+}
 
 // --- [ Logic App Standard ] ---
 resource logicApp 'Microsoft.Web/sites@2023-01-01' = {
@@ -62,7 +65,7 @@ resource logicApp 'Microsoft.Web/sites@2023-01-01' = {
         hostType: 'Repository'
       }
     ]
-    serverFarmId: logicAppResources.appServicePlan.resourceId
+    serverFarmId: asp.id
     reserved: false
     isXenon: false
     hyperV: false

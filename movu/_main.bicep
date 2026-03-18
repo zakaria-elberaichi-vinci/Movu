@@ -4,6 +4,33 @@
 param logicAppResources object
 param location string = resourceGroup().location
 
+var cosmosGetArtifactCallbackUrl = listCallbackUrl(
+  resourceId(
+    logicAppResources.cosmosLogicApp.resourceGroupName,
+    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
+    logicAppResources.cosmosLogicApp.name,
+    'runtime',
+    'workflow',
+    'management',
+    'cosmos-get-artifact',
+    'manual'
+  ),
+  '2023-01-01'
+).value
+var cosmosGetInterfaceCallbackUrl = listCallbackUrl(
+  resourceId(
+    logicAppResources.cosmosLogicApp.resourceGroupName,
+    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
+    logicAppResources.cosmosLogicApp.name,
+    'runtime',
+    'workflow',
+    'management',
+    'cosmos-get-interface',
+    'manual'
+  ),
+  '2023-01-01'
+).value
+
 module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.6-preview' = {
   name: '${deployment().name}_cat'
   params: {
@@ -60,33 +87,6 @@ module appInsightsBilling 'modules/appinsights-billing.bicep' = {
   ]
 }
 
-var cosmosGetArtifactCallbackUrl = listCallbackUrl(
-  resourceId(
-    logicAppResources.cosmosLogicApp.resourceGroupName,
-    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
-    logicAppResources.cosmosLogicApp.name,
-    'runtime',
-    'workflow',
-    'management',
-    'cosmos-get-artifact',
-    'manual'
-  ),
-  '2023-01-01'
-).value
-var cosmosGetInterfaceCallbackUrl = listCallbackUrl(
-  resourceId(
-    logicAppResources.cosmosLogicApp.resourceGroupName,
-    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
-    logicAppResources.cosmosLogicApp.name,
-    'runtime',
-    'workflow',
-    'management',
-    'cosmos-get-interface',
-    'manual'
-  ),
-  '2023-01-01'
-).value
-
 // ============================================================================
 // Logic App Standard
 // ============================================================================
@@ -102,6 +102,10 @@ module logicApp 'la-stdrd/la-standard-movu.bicep' = {
     keyVaultName: catalog.outputs.keyVault.legacy.name
     location: location
     logicAppResources: logicAppResources
+    appServicePlan: {
+      name: catalog.outputs.Common.appServicePlans.laStandard02.name
+      resourceGroup: catalog.outputs.Common.resourceGroupName
+    }
     resourceInfix: catalog.outputs.infra.naming.infix
     serviceBusConnectionString: 'sb://${catalog.outputs.serviceBus.name}.servicebus.windows.net/'
     storageAccountName: storageAccount.outputs.name
