@@ -46,7 +46,7 @@ module topicInbound 'servicebus-topic.bicep' = {
 // Subscriptions (using _modules/subscriptions.bicep)
 // ============================================================================
 
-module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
+module subscriptionOutboundOrchestrator 'servicebus-subscription.bicep' = {
   name: '${deployment().name}_sub_oo'
   scope: resourceGroup(serviceBusResourceGroupName)
   params: {
@@ -68,7 +68,7 @@ module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
   ]
 }
 
-module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
+module subscriptionInboundOrchestrator 'servicebus-subscription.bicep' = {
   name: '${deployment().name}_sub_oi'
   scope: resourceGroup(serviceBusResourceGroupName)
   params: {
@@ -90,7 +90,7 @@ module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
   ]
 }
 
-module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
+module subscriptionSapForward 'servicebus-subscription.bicep' = {
   name: '${deployment().name}_sub_sf'
   scope: resourceGroup(serviceBusResourceGroupName)
   params: {
