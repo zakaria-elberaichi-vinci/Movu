@@ -32,7 +32,7 @@ stages:
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
-                    resourceGroupName: 'rg-appint-dev-we-lw-movu'
+                    resourceGroupName: 'rg-appint-dev-we-lw-common'
                     environment: 'dev'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
 
@@ -57,7 +57,7 @@ stages:
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
-                    resourceGroupName: 'rg-appint-qpa-we-lw-movu'
+                    resourceGroupName: 'rg-appint-qpa-we-lw-common'
                     environment: 'qpa'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
 
@@ -82,6 +82,6 @@ stages:
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
-                    resourceGroupName: 'rg-appint-prd-ne-lw-movu'
+                    resourceGroupName: 'rg-appint-prd-ne-lw-common'
                     environment: 'prd'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
