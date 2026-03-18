@@ -8,9 +8,6 @@ param serviceBusResourceGroupName string
 @description('Name of the existing Service Bus namespace')
 param serviceBusNamespaceName string
 
-@description('Name of the Logic App (used to construct subscription names)')
-param logicAppName string
-
 @description('Name of the SAP forwarding topic to subscribe to')
 param sapForwardTopicName string
 
@@ -29,7 +26,7 @@ module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
     ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: 'sbst-mesh-warehousing-outbound'
-      subscriptionName: '2-orchestrator-outbound'
+      subscriptionName: 'orchestrator-outbound'
       subscriptionforwardTo: ''
       rules: [
         {
@@ -49,7 +46,7 @@ module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
     ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: 'sbst-mesh-warehousing-inbound'
-      subscriptionName: '1-orchestrator-inbound'
+      subscriptionName: 'orchestrator-inbound'
       subscriptionforwardTo: ''
       rules: [
         {
