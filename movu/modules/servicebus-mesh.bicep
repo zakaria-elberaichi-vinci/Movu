@@ -29,6 +29,7 @@ module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
     SbSubscription: {
       topicName: 'sbst-mesh-warehousing-outbound'
       subscriptionName: '${logicAppName}-orchestrator-outbound'
+      subscriptionforwardTo: ''
       rules: [
         {
           name: 'default-filter'
@@ -48,6 +49,7 @@ module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
     SbSubscription: {
       topicName: 'sbst-mesh-warehousing-inbound'
       subscriptionName: '${logicAppName}-orchestrator-inbound'
+      subscriptionforwardTo: ''
       rules: [
         {
           name: 'default-filter'
