@@ -110,8 +110,8 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     WEBSITE_LOAD_USER_PROFILE: '1'
     environment: environmentShortName
     serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'
-    eventGridPublish_topicEndpoint: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/${logicAppResources.eventGridPublish.topicEndpointSecretName})'
-    eventGridPublish_accessKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/${logicAppResources.eventGridPublish.accessKeySecretName})'
+    eventGridPublish_topicEndpoint: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-accesskey)'
+    eventGridPublish_accessKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-topicendpoint)'
     cosmos_getArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
     cosmos_getInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
   }
