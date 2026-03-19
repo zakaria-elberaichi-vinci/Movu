@@ -1,273 +1,258 @@
 {
-  "definition": {
-    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
-    "contentVersion": "1.0.0.0",
-    "triggers": {
-      "When_messages_are_available_in_a_topic": {
-        "type": "ServiceProvider",
-        "inputs": {
-          "parameters": {
-            "topicName": "sbst-mesh-warehousing",
-            "subscriptionName": "orchestrator",
-            "isSessionsEnabled": false
-          },
-          "serviceProviderConfiguration": {
-            "connectionName": "serviceBus",
-            "operationId": "receiveTopicMessages",
-            "serviceProviderId": "/serviceProviders/serviceBus"
-          }
-        },
-        "splitOn": "@triggerOutputs()?['body']"
-      }
-    },
-    "actions": {
-      "Try": {
-        "type": "Scope",
-        "actions": {
-          "Parse_Message": {
-            "type": "ParseJson",
-            "inputs": {
-              "content": "@json(base64ToString(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData'])))",
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "blob-filename": {
-                    "type": "string"
-                  },
-                  "blob-filepath": {
-                    "type": "string"
-                  }
-                }
-              }
-            }
-          },
-          "Compose_Cosmos_Query": {
-            "type": "Compose",
-            "inputs": {
-              "domain": "@{if(not(empty(triggerBody()?['userProperties']?.RCVPRN)),toLower(triggerBody()?['userProperties']?.RCVPRN),toLower(triggerBody()?['userProperties']?.Domain))}",
-              "action": "@{toLower(triggerBody()?['userProperties']?.Action)}",
-              "service": "@{toLower(triggerBody()?['userProperties']?.Service)}",
-              "version": "@{first(split(string(triggerBody()?['userProperties']?.Version), '.'))}"
-            },
-            "runAfter": {
-              "Parse_Message": ["SUCCEEDED"]
-            }
-          },
-          "Cosmos_Get_Interface": {
-            "type": "Http",
-            "inputs": {
-              "uri": "@appsetting('cosmos_getInterfaceCallbackUrl')",
-              "method": "POST",
-              "headers": {
-                "Content-Type": "application/json"
-              },
-              "body": {
-                "domain": "@outputs('Compose_Cosmos_Query')?['domain']",
-                "service": "@outputs('Compose_Cosmos_Query')?['service']",
-                "action": "@outputs('Compose_Cosmos_Query')?['action']",
-                "version": "@outputs('Compose_Cosmos_Query')?['version']"
-              }
-            },
-            "runAfter": {
-              "Compose_Cosmos_Query": ["SUCCEEDED"]
-            },
-            "runtimeConfiguration": {
-              "contentTransfer": {
-                "transferMode": "Chunked"
-              }
-            }
-          },
-          "Interface_Found": {
-            "type": "If",
-            "expression": {
-              "and": [
-                {
-                  "equals": [
-                    "@outputs('Cosmos_Get_Interface')?['statusCode']",
-                    200
-                  ]
-                },
-                {
-                  "equals": ["@body('Cosmos_Get_Interface')?.found", true]
-                }
-              ]
-            },
-            "actions": {
-              "Parse_Interface_Response": {
-                "type": "ParseJson",
-                "inputs": {
-                  "content": "@body('Cosmos_Get_Interface')",
-                  "schema": {
-                    "type": "object",
-                    "properties": {
-                      "found": {
-                        "type": "boolean"
-                      },
-                      "interface": {
-                        "type": "object",
-                        "properties": {
-                          "partnerKey": {
-                            "type": "string"
-                          },
-                          "idocType": {
-                            "type": "string"
-                          },
-                          "direction": {
-                            "type": "string"
-                          },
-                          "vendorKey": {
-                            "type": "string"
-                          },
-                          "transformationProfileId": {
-                            "type": "string"
-                          },
-                          "orchestrationProfileId": {
-                            "type": "string"
-                          },
-                          "endpointProfileId": {
-                            "type": "string"
-                          },
-                          "authProfileId": {
-                            "type": "string"
-                          },
-                          "schemaVersion": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
-              },
-              "Call_Engine_Movu": {
-                "type": "Workflow",
-                "inputs": {
-                  "host": {
-                    "workflow": {
-                      "id": "engine-movu"
-                    }
-                  },
-                  "body": {
-                    "blobUrl": "@body('Parse_Message')?['blob-filepath']",
-                    "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
-                    "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
-                    "correlationId": "@coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])",
-                    "partnerKey": "@body('Parse_Interface_Response')?['interface']?['partnerKey']",
-                    "idocType": "@body('Parse_Interface_Response')?['interface']?['idocType']"
-                  }
-                },
-                "runAfter": {
-                  "Parse_Interface_Response": ["SUCCEEDED"]
-                }
-              },
-              "Publish_Success_Event": {
+    "definition": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "triggers": {
+            "When_messages_are_available_in_a_topic": {
                 "type": "ServiceProvider",
                 "inputs": {
-                  "parameters": {
-                    "events": [
-                      {
-                        "data": {
-                          "businessFlow": "@{coalesce(triggerBody()?['businessFlow'], workflow()['name'])}",
-                          "correlationId": "@{coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])}",
-                          "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
-                          "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
-                          "runid": "@{workflow()['run']['name']}",
-                          "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
-                          "workflow": "@{workflow()['name']}"
+                    "parameters": {
+                        "topicName": "sbst-mesh-warehousing",
+                        "subscriptionName": "orchestrator",
+                        "isSessionsEnabled": false
+                    },
+                    "serviceProviderConfiguration": {
+                        "connectionName": "serviceBus",
+                        "operationId": "receiveTopicMessages",
+                        "serviceProviderId": "/serviceProviders/serviceBus"
+                    }
+                },
+                "splitOn": "@triggerOutputs()?['body']"
+            }
+        },
+        "actions": {
+            "Try": {
+                "type": "Scope",
+                "actions": {
+                    "Parse_Message": {
+                        "type": "ParseJson",
+                        "inputs": {
+                            "content": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "blob-filename": {
+                                        "type": "string"
+                                    },
+                                    "blob-filepath": {
+                                        "type": "string"
+                                    }
+                                }
+                            }
+                        }
+                    },
+                    "Compose_Cosmos_Query": {
+                        "type": "Compose",
+                        "inputs": {
+                            "domain": "@{if(not(empty(triggerBody()?['userProperties']?.RCVPRN)),toLower(triggerBody()?['userProperties']?.RCVPRN),toLower(triggerBody()?['userProperties']?.Domain))}",
+                            "action": "@{toLower(triggerBody()?['userProperties']?.Action)}",
+                            "service": "@{toLower(triggerBody()?['userProperties']?.Service)}",
+                            "version": "@{first(split(string(triggerBody()?['userProperties']?.Version), '.'))}"
                         },
-                        "dataVersion": "1",
-                        "eventType": "Trigger Successful",
-                        "id": "@{guid()}",
-                        "metadataVersion": "1",
-                        "subject": "eventgridtrigger"
-                      }
-                    ]
-                  },
-                  "serviceProviderConfiguration": {
-                    "connectionName": "eventGridPublish",
-                    "operationId": "publishEvents",
-                    "serviceProviderId": "/serviceProviders/eventGridPublisher"
-                  }
+                        "runAfter": {
+                            "Parse_Message": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Cosmos_Get_Interface": {
+                        "type": "Http",
+                        "inputs": {
+                            "uri": "@appsetting('cosmos_getInterfaceCallbackUrl')",
+                            "method": "POST",
+                            "headers": {
+                                "Content-Type": "application/json"
+                            },
+                            "body": {
+                                "domain": "@outputs('Compose_Cosmos_Query')?['domain']",
+                                "service": "@outputs('Compose_Cosmos_Query')?['service']",
+                                "action": "@outputs('Compose_Cosmos_Query')?['action']",
+                                "version": "@outputs('Compose_Cosmos_Query')?['version']"
+                            }
+                        },
+                        "runAfter": {
+                            "Compose_Cosmos_Query": [
+                                "SUCCEEDED"
+                            ]
+                        },
+                        "runtimeConfiguration": {
+                            "contentTransfer": {
+                                "transferMode": "Chunked"
+                            }
+                        }
+                    },
+                    "Parse_Interface_Response": {
+                        "type": "ParseJson",
+                        "inputs": {
+                            "content": "@body('Cosmos_Get_Interface')",
+                            "schema": {
+                                "type": "object",
+                                "properties": {
+                                    "found": {
+                                        "type": "boolean"
+                                    },
+                                    "interface": {
+                                        "type": "object",
+                                        "properties": {
+                                            "domain": {
+                                                "type": "string"
+                                            },
+                                            "service": {
+                                                "type": "string"
+                                            },
+                                            "action": {
+                                                "type": "string"
+                                            },
+                                            "vendorKey": {
+                                                "type": "string"
+                                            },
+                                            "transformationProfileId": {
+                                                "type": "string"
+                                            },
+                                            "orchestrationProfileId": {
+                                                "type": "string"
+                                            },
+                                            "endpointProfileId": {
+                                                "type": "string"
+                                            },
+                                            "authProfileId": {
+                                                "type": "string"
+                                            },
+                                            "schemaVersion": {
+                                                "type": "string"
+                                            }
+                                        }
+                                    }
+                                }
+                            }
+                        },
+                        "runAfter": {
+                            "Cosmos_Get_Interface": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Call_Engine_Movu": {
+                        "type": "Workflow",
+                        "inputs": {
+                            "host": {
+                                "workflow": {
+                                    "id": "engine-movu-outbound"
+                                }
+                            },
+                            "body": {
+                                "blobUrl": "@body('Parse_Message')?['blob-filepath']",
+                                "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
+                                "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
+                                "correlationId": "@coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])",
+                                "partnerKey": "@body('Parse_Interface_Response')?['interface']?['domain']",
+                                "idocType": "@body('Parse_Interface_Response')?['interface']?['service']"
+                            }
+                        },
+                        "runAfter": {
+                            "Parse_Interface_Response": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Publish_Success_Event": {
+                        "type": "ServiceProvider",
+                        "inputs": {
+                            "parameters": {
+                                "events": [
+                                    {
+                                        "data": {
+                                            "businessFlow": "@{coalesce(triggerBody()?['businessFlow'], workflow()['name'])}",
+                                            "correlationId": "@{coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])}",
+                                            "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                                            "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                                            "runid": "@{workflow()['run']['name']}",
+                                            "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                                            "workflow": "@{workflow()['name']}"
+                                        },
+                                        "dataVersion": "1",
+                                        "eventType": "Trigger Successful",
+                                        "id": "@{guid()}",
+                                        "metadataVersion": "1",
+                                        "subject": "eventgridtrigger"
+                                    }
+                                ]
+                            },
+                            "serviceProviderConfiguration": {
+                                "connectionName": "eventGridPublish",
+                                "operationId": "publishEvents",
+                                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+                            }
+                        },
+                        "runAfter": {
+                            "Call_Engine_Movu": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    }
+                },
+                "runAfter": {}
+            },
+            "Catch": {
+                "type": "Scope",
+                "actions": {
+                    "Publish_Error_Event": {
+                        "type": "ServiceProvider",
+                        "inputs": {
+                            "parameters": {
+                                "events": [
+                                    {
+                                        "data": {
+                                            "businessFlow": "@{coalesce(triggerBody()?['businessFlow'], workflow()['name'])}",
+                                            "correlationId": "@{coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])}",
+                                            "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                                            "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                                            "runid": "@{workflow()['run']['name']}",
+                                            "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                                            "workflow": "@{workflow()['name']}"
+                                        },
+                                        "dataVersion": "1",
+                                        "eventType": "Trigger Error",
+                                        "id": "@{guid()}",
+                                        "metadataVersion": "1",
+                                        "subject": "eventgridtrigger"
+                                    }
+                                ]
+                            },
+                            "serviceProviderConfiguration": {
+                                "connectionName": "eventGridPublish",
+                                "operationId": "publishEvents",
+                                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+                            }
+                        }
+                    },
+                    "Terminate_Failed": {
+                        "type": "Terminate",
+                        "inputs": {
+                            "runStatus": "Failed",
+                            "runError": {
+                                "code": "500",
+                                "message": "Orchestrator failed"
+                            }
+                        },
+                        "runAfter": {
+                            "Publish_Error_Event": [
+                                "SUCCEEDED",
+                                "FAILED",
+                                "TIMEDOUT"
+                            ]
+                        }
+                    }
                 },
                 "runAfter": {
-                  "Call_Engine_Movu": ["SUCCEEDED"]
+                    "Try": [
+                        "Failed",
+                        "TimedOut"
+                    ]
                 }
-              }
-            },
-            "else": {
-              "actions": {
-                "Terminate_Interface_Not_Found": {
-                  "type": "Terminate",
-                  "inputs": {
-                    "runStatus": "Failed",
-                    "runError": {
-                      "code": "INTERFACE_NOT_FOUND",
-                      "message": "No interface found for domain : @{if(not(empty(triggerBody()?['userProperties']?.RCVPRN)),toLower(triggerBody()?['userProperties']?.RCVPRN),toLower(triggerBody()?['userProperties']?.Domain))}, action : @{toLower(triggerBody()?['userProperties']?.Action)}& service : @{toLower(triggerBody()?['userProperties']?.Service)}"
-                    }
-                  }
-                }
-              }
-            },
-            "runAfter": {
-              "Cosmos_Get_Interface": ["SUCCEEDED"]
             }
-          }
         },
-        "runAfter": {}
-      },
-      "Catch": {
-        "type": "Scope",
-        "actions": {
-          "Publish_Error_Event": {
-            "type": "ServiceProvider",
-            "inputs": {
-              "parameters": {
-                "events": [
-                  {
-                    "data": {
-                      "businessFlow": "@{coalesce(triggerBody()?['businessFlow'], workflow()['name'])}",
-                      "correlationId": "@{coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])}",
-                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
-                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
-                      "runid": "@{workflow()['run']['name']}",
-                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
-                      "workflow": "@{workflow()['name']}"
-                    },
-                    "dataVersion": "1",
-                    "eventType": "Trigger Error",
-                    "id": "@{guid()}",
-                    "metadataVersion": "1",
-                    "subject": "eventgridtrigger"
-                  }
-                ]
-              },
-              "serviceProviderConfiguration": {
-                "connectionName": "eventGridPublish",
-                "operationId": "publishEvents",
-                "serviceProviderId": "/serviceProviders/eventGridPublisher"
-              }
-            }
-          },
-          "Terminate_Failed": {
-            "type": "Terminate",
-            "inputs": {
-              "runStatus": "Failed",
-              "runError": {
-                "code": "500",
-                "message": "Orchestrator failed"
-              }
-            },
-            "runAfter": {
-              "Publish_Error_Event": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
-            }
-          }
-        },
-        "runAfter": {
-          "Try": ["Failed", "TimedOut"]
-        }
-      }
+        "outputs": {}
     },
-    "outputs": {}
-  },
-  "kind": "Stateful"
+    "kind": "Stateful"
 }
