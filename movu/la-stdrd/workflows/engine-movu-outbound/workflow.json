@@ -19,9 +19,6 @@
                             "orchestrationProfileId": {
                                 "type": "string"
                             },
-                            "endpointProfileId": {
-                                "type": "string"
-                            },
                             "correlationId": {
                                 "type": "string"
                             },
@@ -45,21 +42,29 @@
             }
         },
         "actions": {
-            "Initialize_engineState": {
+            "Response": {
+                "type": "Response",
+                "kind": "Http",
+                "inputs": {
+                    "statusCode": 202
+                },
+                "runAfter": {}
+            },
+            "Initialize_variables": {
                 "type": "InitializeVariable",
                 "inputs": {
                     "variables": [
                         {
-                            "name": "engineState",
-                            "type": "object",
-                            "value": {
-                                "status": "started",
-                                "correlationId": "@{triggerBody()?['correlationId']}"
-                            }
+                            "name": "transformationOutput",
+                            "type": "array"
                         }
                     ]
                 },
-                "runAfter": {}
+                "runAfter": {
+                    "Response": [
+                        "SUCCEEDED"
+                    ]
+                }
             },
             "Try": {
                 "type": "Scope",
@@ -82,7 +87,7 @@
                             }
                         }
                     },
-                    "Cosmos_Get_CallModel_Artifact": {
+                    "Cosmos_Get_OrchestrationSendOutput_Artifact": {
                         "type": "Http",
                         "inputs": {
                             "uri": "@appsetting('cosmos_getArtifactCallbackUrl')",
@@ -95,7 +100,7 @@
                             }
                         },
                         "runAfter": {
-                            "Cosmos_Get_Transformation_Artifact": [
+                            "For_Each_Transformation_Step": [
                                 "SUCCEEDED"
                             ]
                         },
@@ -105,25 +110,56 @@
                             }
                         }
                     },
-                    "Set_engineState_Completed": {
-                        "type": "SetVariable",
-                        "inputs": {
-                            "name": "engineState",
-                            "value": {
-                                "status": "enqueued",
-                                "correlationId": "@{triggerBody()?['correlationId']}",
-                                "apiResponse": "TEST"
+                    "For_Each_Transformation_Step": {
+                        "type": "Foreach",
+                        "foreach": "@body('Cosmos_Get_Transformation_Artifact')?.steps",
+                        "actions": {
+                            "Call_transformation_workflow": {
+                                "type": "Workflow",
+                                "inputs": {
+                                    "host": {
+                                        "workflow": {
+                                            "id": "transformator"
+                                        }
+                                    },
+                                    "body": {
+                                        "step": "item()",
+                                        "correlationId": "@triggerBody()?['correlationId']"
+                                    }
+                                }
+                            },
+                            "Append_to_array_variable": {
+                                "type": "AppendToArrayVariable",
+                                "inputs": {
+                                    "name": "transformationOutput",
+                                    "value": "@body('Call_transformation_workflow')"
+                                },
+                                "runAfter": {
+                                    "Call_transformation_workflow": [
+                                        "SUCCEEDED"
+                                    ]
+                                }
                             }
                         },
                         "runAfter": {
-                            "Cosmos_Get_CallModel_Artifact": [
+                            "Cosmos_Get_Transformation_Artifact": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "For_each_OrchestrationSendOutput_step": {
+                        "type": "Foreach",
+                        "foreach": "@body('Cosmos_Get_OrchestrationSendOutput_Artifact')",
+                        "actions": {},
+                        "runAfter": {
+                            "Cosmos_Get_OrchestrationSendOutput_Artifact": [
                                 "SUCCEEDED"
                             ]
                         }
                     }
                 },
                 "runAfter": {
-                    "Initialize_engineState": [
+                    "Initialize_variables": [
                         "SUCCEEDED"
                     ]
                 }
@@ -131,16 +167,6 @@
             "Catch": {
                 "type": "Scope",
                 "actions": {
-                    "Set_engineState_Failed": {
-                        "type": "SetVariable",
-                        "inputs": {
-                            "name": "engineState",
-                            "value": {
-                                "status": "failed",
-                                "correlationId": "@{triggerBody()?['correlationId']}"
-                            }
-                        }
-                    },
                     "Terminate_Failed": {
                         "type": "Terminate",
                         "inputs": {
@@ -149,11 +175,6 @@
                                 "code": "ENGINE_MOVU_OUTBOUND_ERROR",
                                 "message": "Engine movu outbound failed. CorrelationId: @{triggerBody()?['correlationId']}"
                             }
-                        },
-                        "runAfter": {
-                            "Set_engineState_Failed": [
-                                "SUCCEEDED"
-                            ]
                         }
                     }
                 },
@@ -161,19 +182,6 @@
                     "Try": [
                         "Failed",
                         "TimedOut"
-                    ]
-                }
-            },
-            "Response": {
-                "type": "Response",
-                "kind": "Http",
-                "inputs": {
-                    "statusCode": 200,
-                    "body": "@variables('engineState')"
-                },
-                "runAfter": {
-                    "Try": [
-                        "SUCCEEDED"
                     ]
                 }
             }
