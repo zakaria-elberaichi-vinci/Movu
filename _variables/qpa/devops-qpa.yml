@@ -1,0 +1,9 @@
+variables:
+  APPINT_AZURESUBSCRIPTION_NAME: "Puratos Group Integration QPA"
+  APPINT_ENVIRONMENT_SHORTNAME: "qpa"
+  APPINT_LOCATION_NAME: "westeurope"
+  APPINT_SERVICECONNECTION_NAME: "PuratosIntegration-QPA-Pipeline"
+  APPINT_COMMON_RESOURCEGROUP: "rg-appint-qpa-we-common"
+  APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP: "rg-appint-qpa-we-logisticswarehousing"
+  APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME: "func-appint-qpa-we-logisticswarehousing01"
+
