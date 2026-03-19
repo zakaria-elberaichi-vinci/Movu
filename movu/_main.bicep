@@ -98,7 +98,6 @@ module logicApp 'la-stdrd/la-standard-movu.bicep' = {
     cosmosGetArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
     cosmosGetInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
     environmentShortName: catalog.outputs.infra.environment
-    infraResourceGroupName: catalog.outputs.infra.resourceGroup.legacyName
     keyVaultName: catalog.outputs.keyVault.legacy.name
     location: location
     logicAppResources: logicAppResources
@@ -109,6 +108,7 @@ module logicApp 'la-stdrd/la-standard-movu.bicep' = {
     resourceInfix: catalog.outputs.infra.naming.infix
     storageAccountName: storageAccount.outputs.name
     userAssignedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
+    uamiResourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
   }
 }
 

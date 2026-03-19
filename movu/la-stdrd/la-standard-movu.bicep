@@ -3,7 +3,7 @@
 // --- [ Parameters ] ---
 param resourceInfix string
 param environmentShortName string
-param infraResourceGroupName string
+param uamiResourceGroupName string
 param userAssignedIdentityName string
 param keyVaultName string
 param storageAccountName string
@@ -20,7 +20,7 @@ var logicAppName = 'la-${resourceInfix}-standard-${logicAppResources.nameSuffix}
 // --- [ Existing Resources ] ---
 resource userAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
   name: userAssignedIdentityName
-  scope: resourceGroup(subscription().subscriptionId, infraResourceGroupName)
+  scope: resourceGroup(subscription().subscriptionId, uamiResourceGroupName)
 }
 
 resource appInsights 'Microsoft.Insights/components@2020-02-02' existing = {
