@@ -107,7 +107,6 @@ module logicApp 'la-stdrd/la-standard-movu.bicep' = {
       resourceGroup: catalog.outputs.Common.resourceGroupName
     }
     resourceInfix: catalog.outputs.infra.naming.infix
-    serviceBusConnectionString: 'sb://${catalog.outputs.serviceBus.name}.servicebus.windows.net/'
     storageAccountName: storageAccount.outputs.name
     userAssignedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
   }

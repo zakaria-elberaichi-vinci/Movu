@@ -6,7 +6,6 @@ param environmentShortName string
 param infraResourceGroupName string
 param userAssignedIdentityName string
 param keyVaultName string
-param serviceBusConnectionString string
 param storageAccountName string
 param appInsightsName string
 param cosmosGetArtifactCallbackUrl string
@@ -109,8 +108,7 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     WEBSITE_NODE_DEFAULT_VERSION: '~18'
     WEBSITE_LOAD_USER_PROFILE: '1'
     environment: environmentShortName
-    serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/ServiceBusConnectionString)'
-    serviceBus_fullyQualifiedNamespace: serviceBusConnectionString
+    serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'
     cosmos_getArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
     cosmos_getInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
   }
