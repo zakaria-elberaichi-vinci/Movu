@@ -98,7 +98,8 @@ module logicApp 'la-stdrd/la-standard-movu.bicep' = {
     cosmosGetArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
     cosmosGetInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
     environmentShortName: catalog.outputs.infra.environment
-    keyVaultName: catalog.outputs.keyVault.legacy.name
+    legacyKeyVaultName: catalog.outputs.keyVault.legacy.name
+    keyVaultName: catalog.outputs.keyVault.primary.name
     location: location
     logicAppResources: logicAppResources
     appServicePlan: {

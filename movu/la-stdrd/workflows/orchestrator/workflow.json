@@ -24,6 +24,35 @@
       "Try": {
         "type": "Scope",
         "actions": {
+          "Parse_Message": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@json(base64ToString(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData'])))",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "blob-filename": {
+                    "type": "string"
+                  },
+                  "blob-filepath": {
+                    "type": "string"
+                  }
+                }
+              }
+            }
+          },
+          "Compose_Cosmos_Query": {
+            "type": "Compose",
+            "inputs": {
+              "domain": "@{if(not(empty(triggerBody()?['userProperties']?.RCVPRN)),toLower(triggerBody()?['userProperties']?.RCVPRN),toLower(triggerBody()?['userProperties']?.Domain))}",
+              "action": "@{toLower(triggerBody()?['userProperties']?.Action)}",
+              "service": "@{toLower(triggerBody()?['userProperties']?.Service)}",
+              "version": "@{first(split(string(triggerBody()?['userProperties']?.Version), '.'))}"
+            },
+            "runAfter": {
+              "Parse_Message": ["SUCCEEDED"]
+            }
+          },
           "Cosmos_Get_Interface": {
             "type": "Http",
             "inputs": {
@@ -40,9 +69,7 @@
               }
             },
             "runAfter": {
-              "Compose_Cosmos_Query": [
-                "SUCCEEDED"
-              ]
+              "Compose_Cosmos_Query": ["SUCCEEDED"]
             },
             "runtimeConfiguration": {
               "contentTransfer": {
@@ -66,6 +93,52 @@
               ]
             },
             "actions": {
+              "Parse_Interface_Response": {
+                "type": "ParseJson",
+                "inputs": {
+                  "content": "@body('Cosmos_Get_Interface')",
+                  "schema": {
+                    "type": "object",
+                    "properties": {
+                      "found": {
+                        "type": "boolean"
+                      },
+                      "interface": {
+                        "type": "object",
+                        "properties": {
+                          "partnerKey": {
+                            "type": "string"
+                          },
+                          "idocType": {
+                            "type": "string"
+                          },
+                          "direction": {
+                            "type": "string"
+                          },
+                          "vendorKey": {
+                            "type": "string"
+                          },
+                          "transformationProfileId": {
+                            "type": "string"
+                          },
+                          "orchestrationProfileId": {
+                            "type": "string"
+                          },
+                          "endpointProfileId": {
+                            "type": "string"
+                          },
+                          "authProfileId": {
+                            "type": "string"
+                          },
+                          "schemaVersion": {
+                            "type": "string"
+                          }
+                        }
+                      }
+                    }
+                  }
+                }
+              },
               "Call_Engine_Movu": {
                 "type": "Workflow",
                 "inputs": {
@@ -119,52 +192,6 @@
                 "runAfter": {
                   "Call_Engine_Movu": ["SUCCEEDED"]
                 }
-              },
-              "Parse_Interface_Response": {
-                "type": "ParseJson",
-                "inputs": {
-                  "content": "@body('Cosmos_Get_Interface')",
-                  "schema": {
-                    "type": "object",
-                    "properties": {
-                      "found": {
-                        "type": "boolean"
-                      },
-                      "interface": {
-                        "type": "object",
-                        "properties": {
-                          "partnerKey": {
-                            "type": "string"
-                          },
-                          "idocType": {
-                            "type": "string"
-                          },
-                          "direction": {
-                            "type": "string"
-                          },
-                          "vendorKey": {
-                            "type": "string"
-                          },
-                          "transformationProfileId": {
-                            "type": "string"
-                          },
-                          "orchestrationProfileId": {
-                            "type": "string"
-                          },
-                          "endpointProfileId": {
-                            "type": "string"
-                          },
-                          "authProfileId": {
-                            "type": "string"
-                          },
-                          "schemaVersion": {
-                            "type": "string"
-                          }
-                        }
-                      }
-                    }
-                  }
-                }
               }
             },
             "else": {
@@ -183,35 +210,6 @@
             },
             "runAfter": {
               "Cosmos_Get_Interface": ["SUCCEEDED"]
-            }
-          },
-          "Compose_Cosmos_Query": {
-            "type": "Compose",
-            "inputs": {
-              "domain": "@{if(not(empty(triggerBody()?['userProperties']?.RCVPRN)),toLower(triggerBody()?['userProperties']?.RCVPRN),toLower(triggerBody()?['userProperties']?.Domain))}",
-              "action": "@{toLower(triggerBody()?['userProperties']?.Action)}",
-              "service": "@{toLower(triggerBody()?['userProperties']?.Service)}",
-              "version": "@{first(split(string(triggerBody()?['userProperties']?.Version), '.'))}"
-            },
-            "runAfter": {
-              "Parse_Message": ["SUCCEEDED"]
-            }
-          },
-          "Parse_Message": {
-            "type": "ParseJson",
-            "inputs": {
-              "content": "@json(base64ToString(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData'])))",
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "blob-filename": {
-                    "type": "string"
-                  },
-                  "blob-filepath": {
-                    "type": "string"
-                  }
-                }
-              }
             }
           }
         },
@@ -255,7 +253,7 @@
             "inputs": {
               "runStatus": "Failed",
               "runError": {
-                "code": "ORCHESTRATOR_ERROR",
+                "code": "500",
                 "message": "Orchestrator failed"
               }
             },

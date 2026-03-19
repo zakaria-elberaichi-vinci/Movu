@@ -6,6 +6,7 @@ param environmentShortName string
 param uamiResourceGroupName string
 param userAssignedIdentityName string
 param keyVaultName string
+param legacyKeyVaultName string
 param storageAccountName string
 param appInsightsName string
 param cosmosGetArtifactCallbackUrl string
@@ -108,7 +109,7 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     WEBSITE_NODE_DEFAULT_VERSION: '~18'
     WEBSITE_LOAD_USER_PROFILE: '1'
     environment: environmentShortName
-    serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'
+    serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'
     eventGridPublish_topicEndpoint: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/${logicAppResources.eventGridPublish.topicEndpointSecretName})'
     eventGridPublish_accessKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/${logicAppResources.eventGridPublish.accessKeySecretName})'
     cosmos_getArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
