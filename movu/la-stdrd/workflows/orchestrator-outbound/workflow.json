@@ -28,7 +28,7 @@
             {
               "name": "correlationId",
               "type": "string",
-              "value": "@{trigger().clientTrackingId}"
+              "value": "@{coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])}"
             }
           ]
         },
@@ -37,7 +37,7 @@
       "Parse_Service_Bus_Message": {
         "type": "ParseJson",
         "inputs": {
-          "content": "@triggerBody()?['contentData']",
+          "content": "@json(base64ToString(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData'])))",
           "schema": {
             "type": "object",
             "properties": {
@@ -45,7 +45,8 @@
               "partnerKey": { "type": "string" },
               "idocType": { "type": "string" },
               "direction": { "type": "string" }
-            }
+            },
+            "required": ["blobUrl", "partnerKey", "idocType"]
           }
         },
         "runAfter": {
@@ -94,6 +95,7 @@
                       "transformationProfileId": { "type": "string" },
                       "orchestrationProfileId": { "type": "string" },
                       "endpointProfileId": { "type": "string" },
+                      "authProfileId": { "type": "string" },
                       "schemaVersion": { "type": "string" }
                     }
                   }
@@ -104,45 +106,67 @@
               "Cosmos_Get_Interface": ["SUCCEEDED"]
             }
           },
-          "Switch_Vendor": {
-            "type": "Switch",
-            "expression": "@body('Parse_Interface_Response')?['interface']?['vendorKey']",
-            "cases": {
-              "movu": {
-                "case": "movu",
-                "actions": {
-                  "Call_Engine_Movu_Outbound": {
-                    "type": "Workflow",
-                    "inputs": {
-                      "host": {
-                        "workflow": {
-                          "id": "engine-movu-outbound"
-                        }
-                      },
-                      "body": {
-                        "blobUrl": "@body('Parse_Service_Bus_Message')?['blobUrl']",
-                        "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
-                        "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
-                        "endpointProfileId": "@body('Parse_Interface_Response')?['interface']?['endpointProfileId']",
-                        "correlationId": "@variables('correlationId')",
-                        "partnerKey": "@body('Parse_Interface_Response')?['interface']?['partnerKey']",
-                        "idocType": "@body('Parse_Interface_Response')?['interface']?['idocType']"
+          "Interface_Found": {
+            "type": "If",
+            "expression": "@equals(body('Parse_Interface_Response')?['found'], true)",
+            "actions": {
+              "Switch_Vendor": {
+                "type": "Switch",
+                "expression": "@body('Parse_Interface_Response')?['interface']?['vendorKey']",
+                "cases": {
+                  "movu": {
+                    "case": "movu",
+                    "actions": {
+                      "Call_Engine_Movu_Outbound": {
+                        "type": "Workflow",
+                        "inputs": {
+                          "host": {
+                            "workflow": {
+                              "id": "engine-movu-outbound"
+                            }
+                          },
+                          "body": {
+                            "blobUrl": "@body('Parse_Service_Bus_Message')?['blobUrl']",
+                            "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
+                            "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
+                            "endpointProfileId": "@body('Parse_Interface_Response')?['interface']?['endpointProfileId']",
+                            "authProfileId": "@body('Parse_Interface_Response')?['interface']?['authProfileId']",
+                            "correlationId": "@variables('correlationId')",
+                            "partnerKey": "@body('Parse_Interface_Response')?['interface']?['partnerKey']",
+                            "idocType": "@body('Parse_Interface_Response')?['interface']?['idocType']"
+                          }
+                        },
+                        "runAfter": {}
                       }
-                    },
-                    "runAfter": {}
+                    }
                   }
-                }
+                },
+                "default": {
+                  "actions": {
+                    "Terminate_Unknown_Vendor": {
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Failed",
+                        "runError": {
+                          "code": "UNKNOWN_VENDOR",
+                          "message": "No engine found for vendor: @{body('Parse_Interface_Response')?['interface']?['vendorKey']}"
+                        }
+                      }
+                    }
+                  }
+                },
+                "runAfter": {}
               }
             },
-            "default": {
+            "else": {
               "actions": {
-                "Terminate_Unknown_Vendor": {
+                "Terminate_Interface_Not_Found": {
                   "type": "Terminate",
                   "inputs": {
                     "runStatus": "Failed",
                     "runError": {
-                      "code": "UNKNOWN_VENDOR",
-                      "message": "No engine found for vendor: @{body('Parse_Interface_Response')?['interface']?['vendorKey']}"
+                      "code": "INTERFACE_NOT_FOUND",
+                      "message": "No outbound interface found for partnerKey @{body('Parse_Service_Bus_Message')?['partnerKey']} and idocType @{body('Parse_Service_Bus_Message')?['idocType']}"
                     }
                   }
                 }

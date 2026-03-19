@@ -76,78 +76,6 @@ resource logicApp 'Microsoft.Web/sites@2023-01-01' = {
       http20Enabled: true
       functionAppScaleLimit: 0
       minimumElasticInstanceCount: 1
-      appSettings: [
-        {
-          name: 'APPINSIGHTS_INSTRUMENTATIONKEY'
-          value: appInsights.properties.InstrumentationKey
-        }
-        {
-          name: 'APPLICATIONINSIGHTS_CONNECTION_STRING'
-          value: appInsights.properties.ConnectionString
-        }
-        {
-          name: 'APP_KIND'
-          value: 'workflowApp'
-        }
-        {
-          name: 'AzureFunctionsJobHost__extensionBundle__id'
-          value: 'Microsoft.Azure.Functions.ExtensionBundle.Workflows'
-        }
-        {
-          name: 'AzureFunctionsJobHost__extensionBundle__version'
-          value: '[1.*, 2.0.0)'
-        }
-        {
-          name: 'AzureWebJobsStorage'
-          value: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
-        }
-        {
-          name: 'FUNCTIONS_EXTENSION_VERSION'
-          value: '~4'
-        }
-        {
-          name: 'AzureFunctionsWebHost__hostid'
-          value: replace(guid(logicAppName), '-', '')
-        }
-        {
-          name: 'FUNCTIONS_WORKER_RUNTIME'
-          value: 'node'
-        }
-        {
-          name: 'WEBSITE_CONTENTAZUREFILECONNECTIONSTRING'
-          value: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
-        }
-        {
-          name: 'WEBSITE_NODE_DEFAULT_VERSION'
-          value: '~18'
-        }
-        {
-          name: 'WEBSITE_LOAD_USER_PROFILE'
-          value: '1'
-        }
-        {
-          name: 'environment'
-          value: environmentShortName
-        }
-        // --- Service Bus connection (built-in connector) ---
-        {
-          name: 'serviceBus_connectionString'
-          value: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/ServiceBusConnectionString)'
-        }
-        {
-          name: 'serviceBus_fullyQualifiedNamespace'
-          value: serviceBusConnectionString
-        }
-        // --- Cosmos Mesh Logic App callback URLs ---
-        {
-          name: 'cosmos_getArtifactCallbackUrl'
-          value: cosmosGetArtifactCallbackUrl
-        }
-        {
-          name: 'cosmos_getInterfaceCallbackUrl'
-          value: cosmosGetInterfaceCallbackUrl
-        }
-      ]
     }
     scmSiteAlsoStopped: false
     clientAffinityEnabled: false
@@ -159,7 +87,32 @@ resource logicApp 'Microsoft.Web/sites@2023-01-01' = {
     httpsOnly: true
     redundancyMode: 'None'
     storageAccountRequired: false
+    // Use the attached user-assigned identity for all Key Vault-backed app settings.
     keyVaultReferenceIdentity: userAssignedIdentity.id
+  }
+}
+
+resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
+  name: 'appsettings'
+  parent: logicApp
+  properties: {
+    APPINSIGHTS_INSTRUMENTATIONKEY: appInsights.properties.InstrumentationKey
+    APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.properties.ConnectionString
+    APP_KIND: 'workflowApp'
+    AzureFunctionsJobHost__extensionBundle__id: 'Microsoft.Azure.Functions.ExtensionBundle.Workflows'
+    AzureFunctionsJobHost__extensionBundle__version: '[1.*, 2.0.0)'
+    AzureWebJobsStorage: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
+    FUNCTIONS_EXTENSION_VERSION: '~4'
+    AzureFunctionsWebHost__hostid: replace(guid(logicAppName), '-', '')
+    FUNCTIONS_WORKER_RUNTIME: 'node'
+    WEBSITE_CONTENTAZUREFILECONNECTIONSTRING: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
+    WEBSITE_NODE_DEFAULT_VERSION: '~18'
+    WEBSITE_LOAD_USER_PROFILE: '1'
+    environment: environmentShortName
+    serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/ServiceBusConnectionString)'
+    serviceBus_fullyQualifiedNamespace: serviceBusConnectionString
+    cosmos_getArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
+    cosmos_getInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
   }
 }
 
