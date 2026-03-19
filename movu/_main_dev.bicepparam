@@ -15,4 +15,8 @@ param logicAppResources = {
   serviceBus: {
     sapForwardTopicName: 'sbst-pubsub-app-integration-BEMOVU1120-dev01'
   }
+  eventGridPublish: {
+    topicEndpointSecretName: 'eventgrid-publisher-topic-endpoint'
+    accessKeySecretName: 'eventgrid-publisher-access-key'
+  }
 }

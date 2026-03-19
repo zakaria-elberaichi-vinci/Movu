@@ -1,6 +1,17 @@
 {
   "managedApiConnections": {},
   "serviceProviderConnections": {
+    "eventGridPublish": {
+      "parameterValues": {
+        "topicEndpoint": "@appsetting('eventGridPublish_topicEndpoint')",
+        "accessKey": "@appsetting('eventGridPublish_accessKey')"
+      },
+      "parameterSetName": "accessKey",
+      "serviceProvider": {
+        "id": "/serviceProviders/eventGridPublisher"
+      },
+      "displayName": "eventGridPublish"
+    },
     "serviceBus": {
       "parameterValues": {
         "connectionString": "@appsetting('serviceBus_connectionString')"

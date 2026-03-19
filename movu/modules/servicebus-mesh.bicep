@@ -25,8 +25,8 @@ module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
   params: {
     ServiceBus: serviceBusSettings
     SbSubscription: {
-      topicName: 'sbst-mesh-warehousing-outbound'
-      subscriptionName: 'orchestrator-outbound'
+      topicName: 'sbst-mesh-warehousing'
+      subscriptionName: 'orchestrator'
       subscriptionforwardTo: ''
       rules: [
         {
@@ -39,24 +39,24 @@ module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
 }
 
 // --- Subscription on inbound topic ---
-module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
-  name: '${deployment().name}_sub_oi'
-  scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
-  params: {
-    ServiceBus: serviceBusSettings
-    SbSubscription: {
-      topicName: 'sbst-mesh-warehousing-inbound'
-      subscriptionName: 'orchestrator-inbound'
-      subscriptionforwardTo: ''
-      rules: [
-        {
-          name: 'default-filter'
-          sqlFilter: '1=1'
-        }
-      ]
-    }
-  }
-}
+// module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
+//   name: '${deployment().name}_sub_oi'
+//   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
+//   params: {
+//     ServiceBus: serviceBusSettings
+//     SbSubscription: {
+//       topicName: 'sbst-mesh-warehousing-inbound'
+//       subscriptionName: 'orchestrator-inbound'
+//       subscriptionforwardTo: ''
+//       rules: [
+//         {
+//           name: 'default-filter'
+//           sqlFilter: '1=1'
+//         }
+//       ]
+//     }
+//   }
+// }
 
 // --- Forwarding subscription: SAP topic → mesh outbound topic ---
 module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
@@ -66,8 +66,8 @@ module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
     ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: sapForwardTopicName
-      subscriptionName: 'forward-to-mesh-warehousing-outbound'
-      subscriptionforwardTo: 'sbst-mesh-warehousing-outbound'
+      subscriptionName: 'forward-to-mesh-warehousing'
+      subscriptionforwardTo: 'sbst-mesh-warehousing'
       rules: [
         {
           name: 'default-filter'
