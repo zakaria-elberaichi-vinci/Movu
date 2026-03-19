@@ -13,7 +13,7 @@ param logicAppResources = {
     resourceGroupName: 'rg-appint-dev-we-common'
   }
   serviceBus: {
-    sapForwardTopicName: 'sbst-pubsub-app-integration-BEMOVU1120-dev01'
+    sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-dev01'
   }
   eventGridPublish: {
     topicEndpointSecretName: 'eventgrid-publisher-topic-endpoint'
