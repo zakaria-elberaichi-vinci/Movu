@@ -11,7 +11,7 @@ import {
   IntegrationAccount
   SapLogicApp
   FunctionApps
-} from 'types/types.bicep'
+} from 'types.bicep'
 
 @description('Target environment: dev | qpa | prd')
 @allowed([
