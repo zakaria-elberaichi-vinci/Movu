@@ -1,10 +1,49 @@
 {
-  "definition": {
-    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
-    "contentVersion": "1.0.0.0",
-    "actions": {},
-    "outputs": {},
-    "triggers": {}
-  },
-  "kind": "Stateful"
+    "definition": {
+        "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+        "contentVersion": "1.0.0.0",
+        "actions": {
+            "Try": {
+                "type": "Scope",
+                "actions": {
+                    "Transform_using_Data_Mapper_XSLT": {
+                        "type": "Xslt",
+                        "kind": "DataMapper",
+                        "inputs": {
+                            "content": "@triggerBody()",
+                            "map": {
+                                "source": "LogicApp",
+                                "name": "DataMapWebhook.xslt"
+                            }
+                        }
+                    }
+                },
+                "runAfter": {}
+            },
+            "catch": {
+                "type": "Scope",
+                "actions": {
+                    "Terminate": {
+                        "type": "Terminate",
+                        "inputs": {
+                            "runStatus": "Failed"
+                        }
+                    }
+                },
+                "runAfter": {
+                    "Try": [
+                        "SUCCEEDED"
+                    ]
+                }
+            }
+        },
+        "outputs": {},
+        "triggers": {
+            "When_an_HTTP_request_is_received": {
+                "type": "Request",
+                "kind": "Http"
+            }
+        }
+    },
+    "kind": "Stateful"
 }

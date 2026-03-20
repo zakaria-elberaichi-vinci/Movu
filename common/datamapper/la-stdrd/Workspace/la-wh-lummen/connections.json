@@ -34,7 +34,7 @@
       },
       "displayName": "GridEventFinal"
     },
-     "eventGridPublisher-3": {
+    "eventGridPublisher-3": {
       "parameterValues": {
         "topicEndpoint": "@appsetting('eventGridPublisher_13_topicEndpoint')",
         "accessKey": "@appsetting('eventGridPublisher_13_accessKey')"
