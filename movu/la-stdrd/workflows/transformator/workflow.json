@@ -26,18 +26,6 @@
       "Try": {
         "type": "Scope",
         "actions": {
-          "Initialize_variables": {
-            "type": "InitializeVariable",
-            "inputs": {
-              "variables": [
-                {
-                  "name": "response",
-                  "type": "object"
-                }
-              ]
-            },
-            "runAfter": {}
-          },
           "Switch": {
             "type": "Switch",
             "expression": "@triggerBody()?['step']?.type",
@@ -110,9 +98,6 @@
                 },
                 "case": "function"
               }
-            },
-            "runAfter": {
-              "Initialize_variables": ["SUCCEEDED"]
             }
           },
           "Response": {
@@ -215,14 +200,6 @@
           "Try": ["Failed", "TimedOut"]
         }
       },
-      "Response": {
-        "type": "Response",
-        "kind": "Http",
-        "inputs": {
-          "statusCode": 202
-        },
-        "runAfter": {}
-      },
       "Initialize_variables": {
         "type": "InitializeVariable",
         "inputs": {
@@ -232,9 +209,6 @@
               "type": "array"
             }
           ]
-        },
-        "runAfter": {
-          "Response": ["SUCCEEDED"]
         }
       }
     },
