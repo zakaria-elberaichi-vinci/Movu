@@ -1,0 +1,5 @@
+<Solution>
+  <Project Path="AppInt.LogisticsWarehousing.Mapper.FunctionApp/AppInt.LogisticsWarehousing.Mapper.FunctionApp.csproj" />
+  <Project Path="AppInt.LogisticsWarehousing.Mapper.Resources/AppInt.LogisticsWarehousing.Mapper.Resources.csproj" />
+  <Project Path="AppInt.LogisticsWarehousing.Mapper.Tests/AppInt.LogisticsWarehousing.Mapper.Tests.csproj" />
+</Solution>
