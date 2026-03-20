@@ -83,14 +83,16 @@ public sealed class RequestContractParserAndResponseFactoryTests
                 {
                     AccountName = "testaccount",
                     Container = "output",
-                    BlobName = "result.json"
+                    FolderPath = "normalized/results",
+                    FileName = "result.json"
                 }),
             new RequestExecutionMetadata("corr-success", "trace-success"));
 
         response.Status.Should().Be(ResponseStatuses.Succeeded);
         response.Output.AccountName.Should().Be("testaccount");
         response.Output.Container.Should().Be("output");
-        response.Output.BlobName.Should().Be("result.json");
+        response.Output.FolderPath.Should().Be("normalized/results");
+        response.Output.FileName.Should().Be("result.json");
         response.Formats.Target.Should().Be(FormatNames.Json);
     }
 }

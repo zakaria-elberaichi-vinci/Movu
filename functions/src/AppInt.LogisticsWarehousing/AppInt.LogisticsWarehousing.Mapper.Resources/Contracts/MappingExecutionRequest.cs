@@ -10,7 +10,7 @@ public sealed class MappingExecutionRequest
 
     public BlobStorageReference? Input { get; init; }
 
-    public BlobStorageOutputTarget? Output { get; init; }
+    public BlobStorageReference? Output { get; init; }
 
     public Dictionary<string, string>? Options { get; init; }
 
@@ -23,16 +23,7 @@ public sealed class BlobStorageReference
 
     public string? Container { get; init; }
 
-    public string? BlobName { get; init; }
-}
-
-public sealed class BlobStorageOutputTarget
-{
-    public string? AccountName { get; init; }
-
-    public string? Container { get; init; }
-
     public string? FolderPath { get; init; }
 
-    public string? TargetFileName { get; init; }
+    public string? FileName { get; init; }
 }

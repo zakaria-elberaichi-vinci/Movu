@@ -37,9 +37,13 @@ public sealed class MappingExecutionRequestValidator : AbstractValidator<Mapping
                 .NotEmpty()
                 .WithMessage("The input.container field is required.");
 
-            RuleFor(request => request.Input!.BlobName)
+            RuleFor(request => request.Input!.FileName)
                 .NotEmpty()
-                .WithMessage("The input.blobName field is required.");
+                .WithMessage("The input.fileName field is required.")
+                .Must(fileName => !ContainsPathSeparator(fileName))
+                .WithMessage("The input.fileName field cannot contain path separators.")
+                .Must(fileName => !string.IsNullOrWhiteSpace(fileName))
+                .WithMessage("The input.fileName field must contain a file name.");
         });
 
         When(request => request.Output is not null, () =>
@@ -52,13 +56,13 @@ public sealed class MappingExecutionRequestValidator : AbstractValidator<Mapping
                 .NotEmpty()
                 .WithMessage("The output.container field is required.");
 
-            RuleFor(request => request.Output!.TargetFileName)
+            RuleFor(request => request.Output!.FileName)
                 .NotEmpty()
-                .WithMessage("The output.targetFileName field is required.")
-                .Must(targetFileName => !ContainsPathSeparator(targetFileName))
-                .WithMessage("The output.targetFileName field cannot contain path separators.")
-                .Must(targetFileName => !string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(targetFileName)))
-                .WithMessage("The output.targetFileName field must contain a file name.");
+                .WithMessage("The output.fileName field is required.")
+                .Must(fileName => !ContainsPathSeparator(fileName))
+                .WithMessage("The output.fileName field cannot contain path separators.")
+                .Must(fileName => !string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(fileName)))
+                .WithMessage("The output.fileName field must contain a file name.");
         });
     }
 

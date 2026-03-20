@@ -71,7 +71,7 @@ public interface IBlobStorageGateway
     Task<string> ReadTextAsync(BlobStorageReference reference, CancellationToken cancellationToken);
 
     Task<BlobStorageReference> WriteTextAsync(
-        BlobStorageOutputTarget target,
+        BlobStorageReference target,
         string fileExtension,
         string content,
         string contentType,

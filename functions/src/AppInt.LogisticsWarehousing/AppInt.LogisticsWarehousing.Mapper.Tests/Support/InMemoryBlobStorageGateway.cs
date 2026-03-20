@@ -9,19 +9,21 @@ internal sealed class InMemoryBlobStorageGateway : IBlobStorageGateway
 {
     private readonly Dictionary<string, string> _blobs = new(StringComparer.OrdinalIgnoreCase);
 
-    public void SeedText(string accountName, string container, string blobName, string content)
+    public void SeedText(string accountName, string container, string? folderPath, string fileName, string content)
     {
+        var blobName = BuildBlobName(folderPath, fileName);
         _blobs[BuildKey(accountName, container, blobName)] = content;
     }
 
     public string GetText(BlobStorageReference reference)
     {
-        if (_blobs.TryGetValue(BuildKey(reference.AccountName!, reference.Container!, reference.BlobName!), out var content))
+        var blobName = BlobStoragePathBuilder.BuildInputBlobName(reference);
+        if (_blobs.TryGetValue(BuildKey(reference.AccountName!, reference.Container!, blobName), out var content))
         {
             return content;
         }
 
-        throw new InputBlobNotFoundException(reference.AccountName!, reference.Container!, reference.BlobName!);
+        throw new InputBlobNotFoundException(reference.AccountName!, reference.Container!, blobName);
     }
 
     public Task<string> ReadTextAsync(BlobStorageReference reference, CancellationToken cancellationToken)
@@ -30,21 +32,29 @@ internal sealed class InMemoryBlobStorageGateway : IBlobStorageGateway
     }
 
     public Task<BlobStorageReference> WriteTextAsync(
-        BlobStorageOutputTarget target,
+        BlobStorageReference target,
         string fileExtension,
         string content,
         string contentType,
         CancellationToken cancellationToken)
     {
-        var blobName = BlobStoragePathBuilder.BuildOutputBlobName(target.FolderPath, target.TargetFileName!, fileExtension);
+        var blobName = BlobStoragePathBuilder.BuildOutputBlobName(target, fileExtension);
         _blobs[BuildKey(target.AccountName!, target.Container!, blobName)] = content;
 
         return Task.FromResult(new BlobStorageReference
         {
             AccountName = target.AccountName,
             Container = target.Container,
-            BlobName = blobName
+            FolderPath = BlobStoragePathBuilder.NormalizeFolderPath(target.FolderPath),
+            FileName = Path.GetFileName(blobName)
         });
+    }
+
+    private static string BuildBlobName(string? folderPath, string fileName)
+    {
+        return string.IsNullOrWhiteSpace(folderPath)
+            ? fileName
+            : $"{BlobStoragePathBuilder.NormalizeFolderPath(folderPath)}/{fileName}";
     }
 
     private static string BuildKey(string accountName, string container, string blobName)

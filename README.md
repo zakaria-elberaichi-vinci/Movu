@@ -54,13 +54,14 @@ To add a new mapping:
   "input": {
     "accountName": "cdbs-appint-dev-we-common",
     "container": "mapper-input",
-    "blobName": "incoming/orders/source.json"
+    "folderPath": "incoming/orders",
+    "fileName": "source.json"
   },
   "output": {
     "accountName": "cdbs-appint-dev-we-common",
     "container": "mapper-output",
     "folderPath": "normalized/orders",
-    "targetFileName": "order-123"
+    "fileName": "order-123"
   },
   "options": {
     "sampleOption": "value"
@@ -94,7 +95,8 @@ To add a new mapping:
   "output": {
     "accountName": "cdbs-appint-dev-we-common",
     "container": "mapper-output",
-    "blobName": "normalized/orders/order-123.json"
+    "folderPath": "normalized/orders",
+    "fileName": "order-123.json"
   }
 }
 ```
@@ -166,13 +168,14 @@ Sample request:
   "input": {
     "accountName": "cdbs-appint-dev-we-common",
     "container": "mapper-input",
-    "blobName": "incoming/orders/source.json"
+    "folderPath": "incoming/orders",
+    "fileName": "source.json"
   },
   "output": {
     "accountName": "cdbs-appint-dev-we-common",
     "container": "mapper-output",
     "folderPath": "normalized/orders",
-    "targetFileName": "order-lines"
+    "fileName": "order-lines"
   }
 }
 ```
@@ -190,13 +193,14 @@ curl -X POST "http://localhost:7071/api/mappings/execute" \
     "input": {
       "accountName": "cdbs-appint-dev-we-common",
       "container": "mapper-input",
-      "blobName": "incoming/xml/source.xml"
+      "folderPath": "incoming/xml",
+      "fileName": "source.xml"
     },
     "output": {
       "accountName": "cdbs-appint-dev-we-common",
       "container": "mapper-output",
       "folderPath": "normalized/xml",
-      "targetFileName": "source"
+      "fileName": "source"
     }
   }'
 ```

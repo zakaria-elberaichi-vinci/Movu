@@ -17,7 +17,8 @@ public sealed class MappingExecutionServiceTests
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/xml/basic.xml",
+            "incoming/xml",
+            "basic.xml",
             FixtureResourceLoader.LoadText("Fixtures/Inputs/xml-to-json-basic/input.xml"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
@@ -28,9 +29,10 @@ public sealed class MappingExecutionServiceTests
             "xml-to-json-basic",
             FormatNames.Xml,
             FormatNames.Json,
-            "incoming/xml/basic.xml",
+            "incoming/xml",
+            "basic.xml",
             folderPath: null,
-            targetFileName: "xml-basic-result");
+            fileName: "xml-basic-result");
 
         var metadata = new RequestExecutionMetadata("corr-xml", "trace-xml");
         var outcome = await executionService.ExecuteAsync(request, metadata, CancellationToken.None);
@@ -38,7 +40,8 @@ public sealed class MappingExecutionServiceTests
 
         response.Output.AccountName.Should().Be("testaccount");
         response.Output.Container.Should().Be("output");
-        response.Output.BlobName.Should().Be("xml-basic-result.json");
+        response.Output.FolderPath.Should().BeNull();
+        response.Output.FileName.Should().Be("xml-basic-result.json");
         response.Formats.Source.Should().Be(FormatNames.Xml);
         response.Formats.Target.Should().Be(FormatNames.Json);
 
@@ -54,7 +57,8 @@ public sealed class MappingExecutionServiceTests
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/json/basic.json",
+            "incoming/json",
+            "basic.json",
             FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
@@ -65,13 +69,15 @@ public sealed class MappingExecutionServiceTests
                 "json-to-json-basic",
                 FormatNames.Json,
                 FormatNames.Json,
-                "incoming/json/basic.json",
+                "incoming/json",
+                "basic.json",
                 "warehouse/outbound",
                 "normalized-output"),
             new RequestExecutionMetadata("corr-json", "trace-json"),
             CancellationToken.None);
 
-        outcome.Output.BlobName.Should().Be("warehouse/outbound/normalized-output.json");
+        outcome.Output.FolderPath.Should().Be("warehouse/outbound");
+        outcome.Output.FileName.Should().Be("normalized-output.json");
 
         var actual = blobStorageGateway.GetText(outcome.Output);
         var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-basic/expected.json");
@@ -85,7 +91,8 @@ public sealed class MappingExecutionServiceTests
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/json/basic.json",
+            "incoming/json",
+            "basic.json",
             FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
@@ -96,13 +103,15 @@ public sealed class MappingExecutionServiceTests
                 "json-to-json-basic",
                 FormatNames.Json,
                 FormatNames.Xml,
-                "incoming/json/basic.json",
+                "incoming/json",
+                "basic.json",
                 "warehouse/outbound",
                 "normalized-output.json"),
             new RequestExecutionMetadata("corr-json-xml", "trace-json-xml"),
             CancellationToken.None);
 
-        outcome.Output.BlobName.Should().Be("warehouse/outbound/normalized-output.xml");
+        outcome.Output.FolderPath.Should().Be("warehouse/outbound");
+        outcome.Output.FileName.Should().Be("normalized-output.xml");
 
         var actual = blobStorageGateway.GetText(outcome.Output);
         var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-basic/expected.xml");
@@ -116,7 +125,8 @@ public sealed class MappingExecutionServiceTests
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/json/basic.json",
+            "incoming/json",
+            "basic.json",
             FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
@@ -127,13 +137,15 @@ public sealed class MappingExecutionServiceTests
                 "json-to-json-basic",
                 FormatNames.Json,
                 FormatNames.Json,
-                "incoming/json/basic.json",
+                "incoming/json",
+                "basic.json",
                 null,
                 "bare-name"),
             new RequestExecutionMetadata("corr-name", "trace-name"),
             CancellationToken.None);
 
-        outcome.Output.BlobName.Should().Be("bare-name.json");
+        outcome.Output.FolderPath.Should().BeNull();
+        outcome.Output.FileName.Should().Be("bare-name.json");
     }
 
     [Fact]
@@ -164,7 +176,8 @@ public sealed class MappingExecutionServiceTests
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/json/basic.json",
+            "incoming/json",
+            "basic.json",
             FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
@@ -175,7 +188,8 @@ public sealed class MappingExecutionServiceTests
                 "missing-mapping",
                 FormatNames.Json,
                 FormatNames.Json,
-                "incoming/json/basic.json",
+                "incoming/json",
+                "basic.json",
                 null,
                 "missing"),
             new RequestExecutionMetadata("corr-missing", "trace-missing"),
@@ -192,7 +206,8 @@ public sealed class MappingExecutionServiceTests
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/xml/broken.xml",
+            "incoming/xml",
+            "broken.xml",
             FixtureResourceLoader.LoadText("Fixtures/Inputs/xml-malformed/input.xml"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
@@ -203,7 +218,8 @@ public sealed class MappingExecutionServiceTests
                 "xml-to-json-basic",
                 FormatNames.Xml,
                 FormatNames.Json,
-                "incoming/xml/broken.xml",
+                "incoming/xml",
+                "broken.xml",
                 null,
                 "broken"),
             new RequestExecutionMetadata("corr-parse", "trace-parse"),
@@ -220,7 +236,8 @@ public sealed class MappingExecutionServiceTests
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/json/basic.json",
+            "incoming/json",
+            "basic.json",
             FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
@@ -231,7 +248,8 @@ public sealed class MappingExecutionServiceTests
                 "json-to-json-basic",
                 FormatNames.Json,
                 "csv",
-                "incoming/json/basic.json",
+                "incoming/json",
+                "basic.json",
                 null,
                 "unsupported"),
             new RequestExecutionMetadata("corr-target", "trace-target"),
@@ -245,9 +263,10 @@ public sealed class MappingExecutionServiceTests
         string mappingKey,
         string sourceFormat,
         string targetFormat,
-        string inputBlobName,
+        string? inputFolderPath,
+        string inputFileName,
         string? folderPath,
-        string targetFileName)
+        string fileName)
     {
         return new MappingExecutionRequest
         {
@@ -258,14 +277,15 @@ public sealed class MappingExecutionServiceTests
             {
                 AccountName = "testaccount",
                 Container = "input",
-                BlobName = inputBlobName
+                FolderPath = inputFolderPath,
+                FileName = inputFileName
             },
-            Output = new BlobStorageOutputTarget
+            Output = new BlobStorageReference
             {
                 AccountName = "testaccount",
                 Container = "output",
                 FolderPath = folderPath,
-                TargetFileName = targetFileName
+                FileName = fileName
             }
         };
     }

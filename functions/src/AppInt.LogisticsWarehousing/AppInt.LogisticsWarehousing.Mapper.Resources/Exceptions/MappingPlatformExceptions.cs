@@ -60,15 +60,15 @@ public sealed class PayloadParsingException : MappingPlatformException
 
 public sealed class InputBlobNotFoundException : MappingPlatformException
 {
-    public InputBlobNotFoundException(string accountName, string container, string blobName)
+    public InputBlobNotFoundException(string accountName, string container, string blobPath)
         : base(
             HttpStatusCode.NotFound,
             "input_blob_not_found",
-            $"The input blob '{blobName}' was not found in container '{container}' on storage account '{accountName}'.",
+            $"The input blob '{blobPath}' was not found in container '{container}' on storage account '{accountName}'.",
             [
                 new ErrorDetail("input.accountName", "Storage account containing the input blob.", accountName),
                 new ErrorDetail("input.container", "Container containing the input blob.", container),
-                new ErrorDetail("input.blobName", "Input blob name.", blobName)
+                new ErrorDetail("input.path", "Input blob path.", blobPath)
             ])
     {
     }
@@ -76,15 +76,15 @@ public sealed class InputBlobNotFoundException : MappingPlatformException
 
 public sealed class StorageReadException : MappingPlatformException
 {
-    public StorageReadException(string accountName, string container, string blobName, Exception innerException)
+    public StorageReadException(string accountName, string container, string blobPath, Exception innerException)
         : base(
             HttpStatusCode.InternalServerError,
             "storage_read_failed",
-            $"Failed to read input blob '{blobName}' from container '{container}' on storage account '{accountName}'.",
+            $"Failed to read input blob '{blobPath}' from container '{container}' on storage account '{accountName}'.",
             [
                 new ErrorDetail("input.accountName", "Storage account containing the input blob.", accountName),
                 new ErrorDetail("input.container", "Container containing the input blob.", container),
-                new ErrorDetail("input.blobName", "Input blob name.", blobName)
+                new ErrorDetail("input.path", "Input blob path.", blobPath)
             ],
             innerException)
     {

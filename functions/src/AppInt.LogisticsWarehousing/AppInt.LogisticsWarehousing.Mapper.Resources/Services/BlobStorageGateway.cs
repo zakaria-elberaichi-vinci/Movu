@@ -29,7 +29,8 @@ public sealed class BlobStorageGateway : IBlobStorageGateway
 
     public async Task<string> ReadTextAsync(BlobStorageReference reference, CancellationToken cancellationToken)
     {
-        var blobClient = GetBlobClient(reference.AccountName!, reference.Container!, reference.BlobName!);
+        var blobName = BlobStoragePathBuilder.BuildInputBlobName(reference);
+        var blobClient = GetBlobClient(reference.AccountName!, reference.Container!, blobName);
 
         try
         {
@@ -38,22 +39,22 @@ public sealed class BlobStorageGateway : IBlobStorageGateway
         }
         catch (RequestFailedException exception) when (exception.Status == 404)
         {
-            throw new InputBlobNotFoundException(reference.AccountName!, reference.Container!, reference.BlobName!);
+            throw new InputBlobNotFoundException(reference.AccountName!, reference.Container!, blobName);
         }
         catch (RequestFailedException exception)
         {
-            throw new StorageReadException(reference.AccountName!, reference.Container!, reference.BlobName!, exception);
+            throw new StorageReadException(reference.AccountName!, reference.Container!, blobName, exception);
         }
     }
 
     public async Task<BlobStorageReference> WriteTextAsync(
-        BlobStorageOutputTarget target,
+        BlobStorageReference target,
         string fileExtension,
         string content,
         string contentType,
         CancellationToken cancellationToken)
     {
-        var blobName = BlobStoragePathBuilder.BuildOutputBlobName(target.FolderPath, target.TargetFileName!, fileExtension);
+        var blobName = BlobStoragePathBuilder.BuildOutputBlobName(target, fileExtension);
         var blobClient = GetBlobClient(target.AccountName!, target.Container!, blobName);
 
         try
@@ -73,7 +74,8 @@ public sealed class BlobStorageGateway : IBlobStorageGateway
             {
                 AccountName = target.AccountName,
                 Container = target.Container,
-                BlobName = blobName
+                FolderPath = BlobStoragePathBuilder.NormalizeFolderPath(target.FolderPath),
+                FileName = Path.GetFileName(blobName)
             };
         }
         catch (RequestFailedException exception)
