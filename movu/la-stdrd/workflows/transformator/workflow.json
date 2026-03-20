@@ -49,11 +49,15 @@
                         "cases": {
                             "Case_datamapper": {
                                 "actions": {
-                                    "HTTP_datamapper": {
-                                        "type": "Http",
+                                    "Transform_using_Data_Mapper_XSLT": {
+                                        "type": "Xslt",
+                                        "kind": "DataMapper",
                                         "inputs": {
-                                            "uri": "https://www.google.com",
-                                            "method": "POST"
+                                            "content": "@string(coalesce(triggerBody()?['step']?['content'], triggerBody()?['step']?['payload'], triggerBody()?['step']?['input'], triggerBody()?['step']?['body']))",
+                                            "map": {
+                                                "source": "LogicApp",
+                                                "name": "@coalesce(triggerBody()?['step']?['xsltMapName'], triggerBody()?['step']?['mapName'], triggerBody()?['step']?['map']?['name'], triggerBody()?['step']?['name'], 'MapIdOrderlines.xslt')"
+                                            }
                                         },
                                         "runtimeConfiguration": {
                                             "contentTransfer": {
@@ -65,10 +69,10 @@
                                         "type": "SetVariable",
                                         "inputs": {
                                             "name": "response",
-                                            "value": "@body('HTTP_datamapper')"
+                                            "value": "@body(json(string(body('Transform_using_Data_Mapper_XSLT'))))"
                                         },
                                         "runAfter": {
-                                            "HTTP_datamapper": [
+                                            "Transform_using_Data_Mapper_XSLT": [
                                                 "SUCCEEDED"
                                             ]
                                         }

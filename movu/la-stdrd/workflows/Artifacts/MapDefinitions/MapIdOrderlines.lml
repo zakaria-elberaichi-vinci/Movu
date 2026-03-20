@@ -1,0 +1,16 @@
+$version: 1
+$input: XML
+$output: JSON
+$sourceSchema: wmtord_orders.xsd
+$targetSchema: id_orderlines.json
+$sourceNamespaces:
+  xs: http://www.w3.org/2001/XMLSchema
+root:
+  orderHeader:
+    id: /ZWMTOID01_EWMS/IDOC/E1LTORH/TANUM
+    type: /ZWMTOID01_EWMS/IDOC/E1LTORH/BETYP
+  type: /ZWMTOID01_EWMS/IDOC/E1LTORH/BETYP
+  orderLines:
+    $for(/ZWMTOID01_EWMS/IDOC/E1LTORH/E1LTORI):
+      gate: NLENR
+      id: /ZWMTOID01_EWMS/IDOC/E1LTORH/TANUM

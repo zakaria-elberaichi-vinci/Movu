@@ -1,0 +1,9 @@
+$version: 1
+$input: XML
+$output: JSON
+$sourceSchema: wmtord_orders.xsd
+$targetSchema: id_orderlines.json
+$sourceNamespaces:
+  xs: http://www.w3.org/2001/XMLSchema
+root:
+  type: /ZWMTOID01_EWMS/IDOC/E1LTORH/BETYP
