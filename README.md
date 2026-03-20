@@ -51,7 +51,17 @@ To add a new mapping:
   "mappingKey": "json-to-json-basic",
   "sourceFormat": "json",
   "targetFormat": "json",
-  "payload": "{ \"sourceName\": \"Generic Example\", \"status\": \"ready for review\", \"lines\": [{ \"sku\": \"ABC-01\", \"quantity\": 2 }] }",
+  "input": {
+    "accountName": "cdbs-appint-dev-we-common",
+    "container": "mapper-input",
+    "blobName": "incoming/orders/source.json"
+  },
+  "output": {
+    "accountName": "cdbs-appint-dev-we-common",
+    "container": "mapper-output",
+    "folderPath": "normalized/orders",
+    "targetFileName": "order-123"
+  },
   "options": {
     "sampleOption": "value"
   },
@@ -81,17 +91,10 @@ To add a new mapping:
   "traceId": "demo-trace-id",
   "version": "1.0.0",
   "warnings": [],
-  "result": {
-    "displayName": "Generic Example",
-    "statusCode": "READY-FOR-REVIEW",
-    "lineCount": 1,
-    "totalQuantity": 2,
-    "lines": [
-      {
-        "sku": "ABC-01",
-        "quantity": 2
-      }
-    ]
+  "output": {
+    "accountName": "cdbs-appint-dev-we-common",
+    "container": "mapper-output",
+    "blobName": "normalized/orders/order-123.json"
   }
 }
 ```
@@ -160,25 +163,17 @@ Sample request:
   "mappingKey": "json-order-to-order-lines",
   "sourceFormat": "json",
   "targetFormat": "json",
-  "payload": "{ \"messageId\": \"MSG-20260319-001\", \"customer\": { \"name\": \"Northwind Retail Europe\" }, \"order\": { \"orderNumber\": \"SO-2026-00421\", \"lines\": [{ \"lineNumber\": 10, \"product\": { \"sku\": \"VEST-001\", \"description\": \"High Visibility Safety Vest\" }, \"quantities\": { \"ordered\": 24, \"uom\": \"ea\" }, \"fulfillment\": { \"warehouse\": \"wh north 01\", \"status\": \"ready to pick\" } }] } }"
-}
-```
-
-Sample projected result:
-
-```json
-{
-  "orderLines": [
-    {
-      "lineNumber": 10,
-      "sku": "VEST-001",
-      "description": "High Visibility Safety Vest",
-      "requestedQuantity": 24,
-      "unitOfMeasure": "EA",
-      "warehouseCode": "WH-NORTH-01",
-      "statusCode": "READY-TO-PICK"
-    }
-  ]
+  "input": {
+    "accountName": "cdbs-appint-dev-we-common",
+    "container": "mapper-input",
+    "blobName": "incoming/orders/source.json"
+  },
+  "output": {
+    "accountName": "cdbs-appint-dev-we-common",
+    "container": "mapper-output",
+    "folderPath": "normalized/orders",
+    "targetFileName": "order-lines"
+  }
 }
 ```
 
@@ -192,7 +187,17 @@ curl -X POST "http://localhost:7071/api/mappings/execute" \
     "mappingKey": "xml-to-json-basic",
     "sourceFormat": "xml",
     "targetFormat": "json",
-    "payload": "<document><name>Generic Example</name><category>priority item</category><items><item sku=\"ABC-01\">2</item></items></document>"
+    "input": {
+      "accountName": "cdbs-appint-dev-we-common",
+      "container": "mapper-input",
+      "blobName": "incoming/xml/source.xml"
+    },
+    "output": {
+      "accountName": "cdbs-appint-dev-we-common",
+      "container": "mapper-output",
+      "folderPath": "normalized/xml",
+      "targetFileName": "source"
+    }
   }'
 ```
 
@@ -205,4 +210,5 @@ curl -X POST "http://localhost:7071/api/mappings/execute" \
 ## Notes
 
 - This implementation prepares Azure deployment assets but does not execute any Azure deployment.
-- The first version supports JSON output only, while the engine abstractions are ready for additional formats.
+- The function reads input from Blob Storage and writes the transformed output back to Blob Storage.
+- The engine currently supports JSON and XML as target output formats.

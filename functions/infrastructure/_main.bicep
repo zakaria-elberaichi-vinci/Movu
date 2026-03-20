@@ -9,6 +9,13 @@ param sharedSettings object
 param baseTime string = utcNow('yyMMddHHmm')
 
 var deploymentName = baseTime
+var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
+var managedIdentityResourceId = extensionResourceId(
+  format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, sharedSettings.managedIdentity.resourceGroupName),
+  'Microsoft.ManagedIdentity/userAssignedIdentities',
+  sharedSettings.managedIdentity.name)
+var managedIdentityClientId = reference(managedIdentityResourceId, '2023-01-31', 'full').clientId
+var managedIdentityPrincipalId = reference(managedIdentityResourceId, '2023-01-31', 'full').principalId
 
 module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.6-preview' = {
   name: 'catalog'
@@ -25,11 +32,6 @@ resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
 resource commonAppServicePlan 'Microsoft.Web/serverfarms@2023-12-01' existing = {
   name: 'asp-${catalog.outputs.infra.naming.infix}-common01'
   scope: resourceGroup(sharedSettings.commonResourceGroupName)
-}
-
-resource managedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
-  name: catalog.outputs.infra.managedIdentity.primary.name
-  scope: resourceGroup(catalog.outputs.infra.managedIdentity.primary.resourceGroupName)
 }
 
 module logisticsWarehousingResourceGroup 'br/public:avm/res/resources/resource-group:0.4.1' = {
@@ -77,6 +79,17 @@ module storageAccount 'br/public:avm/res/storage/storage-account:0.13.2' = {
   }
 }
 
+module commonStorageBlobDataContributorAssignment 'modules/storage-role-assignment.bicep' = {
+  name: take('${deploymentName}-commonsta-role', 58)
+  scope: resourceGroup(sharedSettings.commonResourceGroupName)
+  params: {
+    storageAccountName: sharedSettings.commonStorageAccountName
+    principalId: managedIdentityPrincipalId
+    principalResourceId: managedIdentityResourceId
+    roleDefinitionId: storageBlobDataContributorRoleDefinitionId
+  }
+}
+
 var functionAppName = 'func-${catalog.outputs.infra.naming.infix}-${logisticsWarehousingSettings.resourceGroupNameSuffix}01'
 module functionApp 'br/public:avm/res/web/site:0.15.1' = {
   name: take('${deploymentName}-func', 58)
@@ -96,13 +109,14 @@ module functionApp 'br/public:avm/res/web/site:0.15.1' = {
       AzureWebJobsStorage__accountName: storageAccountName
       AzureWebJobsStorage__credential: 'managedidentity'
       APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.outputs.connectionString
+      MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityClientId
       MapperPlatform__ContractVersion: logisticsWarehousingSettings.contractVersion
-      MapperPlatform__SupportedMappings: 'xml-to-json-basic,json-to-json-basic'
+      MapperPlatform__SupportedMappings: 'xml-to-json-basic,json-to-json-basic,json-order-to-order-lines'
     }, logisticsWarehousingSettings.functionAppEnvVar)
-    keyVaultAccessIdentityResourceId: managedIdentity.id
+    keyVaultAccessIdentityResourceId: managedIdentityResourceId
     managedIdentities: {
       userAssignedResourceIds: [
-        managedIdentity.id
+        managedIdentityResourceId
       ]
     }
   }

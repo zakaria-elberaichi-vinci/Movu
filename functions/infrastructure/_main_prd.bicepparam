@@ -16,9 +16,13 @@ param logisticsWarehousingSettings = {
 
 param sharedSettings = {
   commonResourceGroupName: 'rg-appint-prd-ne-common'
+  commonStorageAccountName: 'cdbs-appint-prd-ne-common'
+  managedIdentity: {
+    name: 'uami-appint-prd-ne-infra'
+    resourceGroupName: 'rg-appint-prd-ne-infra'
+  }
   logAnalytics: {
     workspaceName: 'log-appint-prd-ne'
     resourceGroupName: 'rg-appint-prd-ne-infra'
   }
 }
-

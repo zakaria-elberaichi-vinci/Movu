@@ -10,6 +10,7 @@ namespace AppInt.LogisticsWarehousing.Mapper.Resources.Services;
 
 public sealed class MappingExecutionService : IMappingExecutionService
 {
+    private readonly IBlobStorageGateway _blobStorageGateway;
     private readonly ILogger<MappingExecutionService> _logger;
     private readonly IMappingRegistry _mappingRegistry;
     private readonly IReadOnlyDictionary<string, IFormatReader> _formatReaders;
@@ -19,10 +20,12 @@ public sealed class MappingExecutionService : IMappingExecutionService
     public MappingExecutionService(
         IEnumerable<IFormatReader> formatReaders,
         IEnumerable<IFormatWriter> formatWriters,
+        IBlobStorageGateway blobStorageGateway,
         IMappingRegistry mappingRegistry,
         IValidator<MappingExecutionRequest> requestValidator,
         ILogger<MappingExecutionService> logger)
     {
+        _blobStorageGateway = blobStorageGateway;
         _logger = logger;
         _mappingRegistry = mappingRegistry;
         _requestValidator = requestValidator;
@@ -47,14 +50,12 @@ public sealed class MappingExecutionService : IMappingExecutionService
 
         var registration = _mappingRegistry.Get(request.MappingKey!);
 
-        if (!string.Equals(request.SourceFormat, registration.Definition.SourceFormat, StringComparison.OrdinalIgnoreCase) ||
-            !string.Equals(request.TargetFormat, registration.Definition.TargetFormat, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(request.SourceFormat, registration.Definition.SourceFormat, StringComparison.OrdinalIgnoreCase))
         {
             throw new RequestValidationException(
                 "The requested formats do not match the selected mapping definition.",
                 [
-                    new ErrorDetail("sourceFormat", $"Expected source format '{registration.Definition.SourceFormat}'.", request.SourceFormat),
-                    new ErrorDetail("targetFormat", $"Expected target format '{registration.Definition.TargetFormat}'.", request.TargetFormat)
+                    new ErrorDetail("sourceFormat", $"Expected source format '{registration.Definition.SourceFormat}'.", request.SourceFormat)
                 ]);
         }
 
@@ -66,6 +67,18 @@ public sealed class MappingExecutionService : IMappingExecutionService
         if (!_formatWriters.TryGetValue(request.TargetFormat!, out var formatWriter))
         {
             throw new UnsupportedFormatException(request.TargetFormat!, "target");
+        }
+
+        if (!registration.Definition.SupportedTargetFormats.Contains(request.TargetFormat!, StringComparer.OrdinalIgnoreCase))
+        {
+            throw new RequestValidationException(
+                "The requested target format is not supported for the selected mapping definition.",
+                [
+                    new ErrorDetail(
+                        "targetFormat",
+                        $"Supported target formats are '{string.Join(", ", registration.Definition.SupportedTargetFormats)}'.",
+                        request.TargetFormat)
+                ]);
         }
 
         var stopwatch = Stopwatch.StartNew();
@@ -82,7 +95,8 @@ public sealed class MappingExecutionService : IMappingExecutionService
             request.SourceFormat,
             request.TargetFormat);
 
-        var parsedPayload = await formatReader.ReadAsync(request.Payload!, cancellationToken);
+        var inputPayload = await _blobStorageGateway.ReadTextAsync(request.Input!, cancellationToken);
+        var parsedPayload = await formatReader.ReadAsync(inputPayload, cancellationToken);
         object? mappedPayload;
 
         try
@@ -103,12 +117,20 @@ public sealed class MappingExecutionService : IMappingExecutionService
 
         stopwatch.Stop();
 
+        var serializedPayload = formatWriter.Write(mappedPayload, registration.Handler.TargetType);
+        var outputReference = await _blobStorageGateway.WriteTextAsync(
+            request.Output!,
+            formatWriter.FileExtension,
+            serializedPayload,
+            formatWriter.ContentType,
+            cancellationToken);
+
         return new MappingExecutionOutcome(
             registration.Definition,
+            request.TargetFormat!,
             startedAt,
             stopwatch.Elapsed.TotalMilliseconds,
             executionContext.Warnings,
-            formatWriter.Write(mappedPayload, registration.Definition.TargetType));
+            outputReference);
     }
 }
-

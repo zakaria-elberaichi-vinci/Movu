@@ -25,7 +25,7 @@ public sealed class MappingSuccessResponse : IMappingApiResponse
 
     public IReadOnlyList<string> Warnings { get; init; } = [];
 
-    public object? Result { get; init; }
+    public required BlobStorageReference Output { get; init; }
 }
 
 public sealed class MappingErrorResponse : IMappingApiResponse
@@ -65,4 +65,3 @@ public static class ResponseStatuses
     public const string Succeeded = "Succeeded";
     public const string Failed = "Failed";
 }
-

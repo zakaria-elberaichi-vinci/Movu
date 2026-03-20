@@ -22,4 +22,8 @@
     <ProjectReference Include="..\AppInt.LogisticsWarehousing.Mapper.Resources\AppInt.LogisticsWarehousing.Mapper.Resources.csproj" />
     <ProjectReference Include="..\AppInt.LogisticsWarehousing.Mapper.FunctionApp\AppInt.LogisticsWarehousing.Mapper.FunctionApp.csproj" />
   </ItemGroup>
+
+  <ItemGroup>
+    <EmbeddedResource Include="Fixtures\**\*" />
+  </ItemGroup>
 </Project>

@@ -50,13 +50,13 @@ public sealed class ExecuteMappingFunction
         contentType: "application/json",
         bodyType: typeof(MappingExecutionRequest),
         Required = true,
-        Description = "Mapping request contract containing mappingKey, sourceFormat, targetFormat and payload. Example mapping keys include xml-to-json-basic, json-to-json-basic, and json-order-to-order-lines.")]
+        Description = "Mapping request contract containing mappingKey, sourceFormat, targetFormat, an input blob reference, and an output blob target. Example mapping keys include xml-to-json-basic, json-to-json-basic, and json-order-to-order-lines.")]
     [OpenApiResponseWithBody(
         statusCode: HttpStatusCode.OK,
         contentType: "application/json",
         bodyType: typeof(MappingSuccessResponse),
         Summary = "Mapping executed successfully",
-        Description = "Standardized success envelope including metadata and the transformed result.")]
+        Description = "Standardized success envelope including metadata and the output blob reference for the transformed result.")]
     [OpenApiResponseWithBody(
         statusCode: HttpStatusCode.BadRequest,
         contentType: "application/json",

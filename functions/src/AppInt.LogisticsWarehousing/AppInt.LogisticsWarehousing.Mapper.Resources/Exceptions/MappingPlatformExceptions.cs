@@ -58,6 +58,56 @@ public sealed class PayloadParsingException : MappingPlatformException
     }
 }
 
+public sealed class InputBlobNotFoundException : MappingPlatformException
+{
+    public InputBlobNotFoundException(string accountName, string container, string blobName)
+        : base(
+            HttpStatusCode.NotFound,
+            "input_blob_not_found",
+            $"The input blob '{blobName}' was not found in container '{container}' on storage account '{accountName}'.",
+            [
+                new ErrorDetail("input.accountName", "Storage account containing the input blob.", accountName),
+                new ErrorDetail("input.container", "Container containing the input blob.", container),
+                new ErrorDetail("input.blobName", "Input blob name.", blobName)
+            ])
+    {
+    }
+}
+
+public sealed class StorageReadException : MappingPlatformException
+{
+    public StorageReadException(string accountName, string container, string blobName, Exception innerException)
+        : base(
+            HttpStatusCode.InternalServerError,
+            "storage_read_failed",
+            $"Failed to read input blob '{blobName}' from container '{container}' on storage account '{accountName}'.",
+            [
+                new ErrorDetail("input.accountName", "Storage account containing the input blob.", accountName),
+                new ErrorDetail("input.container", "Container containing the input blob.", container),
+                new ErrorDetail("input.blobName", "Input blob name.", blobName)
+            ],
+            innerException)
+    {
+    }
+}
+
+public sealed class StorageWriteException : MappingPlatformException
+{
+    public StorageWriteException(string accountName, string container, string blobName, Exception innerException)
+        : base(
+            HttpStatusCode.InternalServerError,
+            "storage_write_failed",
+            $"Failed to write output blob '{blobName}' to container '{container}' on storage account '{accountName}'.",
+            [
+                new ErrorDetail("output.accountName", "Storage account receiving the output blob.", accountName),
+                new ErrorDetail("output.container", "Container receiving the output blob.", container),
+                new ErrorDetail("output.blobName", "Output blob name.", blobName)
+            ],
+            innerException)
+    {
+    }
+}
+
 public sealed class MappingNotFoundException : MappingPlatformException
 {
     public MappingNotFoundException(string mappingKey)
@@ -82,4 +132,3 @@ public sealed class MappingExecutionException : MappingPlatformException
     {
     }
 }
-

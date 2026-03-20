@@ -16,7 +16,7 @@ public interface IMappingDefinition
 
     string SourceFormat { get; }
 
-    string TargetFormat { get; }
+    IReadOnlyCollection<string> SupportedTargetFormats { get; }
 
     Type SourceType { get; }
 
@@ -59,7 +59,23 @@ public interface IFormatWriter
 {
     string Format { get; }
 
-    object? Write(object? value, Type declaredType);
+    string FileExtension { get; }
+
+    string ContentType { get; }
+
+    string Write(object? value, Type declaredType);
+}
+
+public interface IBlobStorageGateway
+{
+    Task<string> ReadTextAsync(BlobStorageReference reference, CancellationToken cancellationToken);
+
+    Task<BlobStorageReference> WriteTextAsync(
+        BlobStorageOutputTarget target,
+        string fileExtension,
+        string content,
+        string contentType,
+        CancellationToken cancellationToken);
 }
 
 public interface IMappingExecutionService
@@ -82,4 +98,3 @@ public interface IResponseFactory
         string traceId,
         bool includeExceptionDetails);
 }
-

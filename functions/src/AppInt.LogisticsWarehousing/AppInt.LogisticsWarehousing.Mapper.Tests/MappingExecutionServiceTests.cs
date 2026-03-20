@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Exceptions;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
@@ -12,230 +11,173 @@ namespace AppInt.LogisticsWarehousing.Mapper.Tests;
 public sealed class MappingExecutionServiceTests
 {
     [Fact]
-    public async Task ExecuteAsync_Should_Map_Xml_To_Json_And_Return_Standardized_Response()
+    public async Task ExecuteAsync_Should_Map_Xml_To_Json_And_Write_Output_Blob()
     {
-        await using var serviceProvider = TestServiceProviderFactory.Create();
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText(
+            "testaccount",
+            "input",
+            "incoming/xml/basic.xml",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/xml-to-json-basic/input.xml"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
         var responseFactory = serviceProvider.GetRequiredService<IResponseFactory>();
 
-        var request = new MappingExecutionRequest
-        {
-            MappingKey = "xml-to-json-basic",
-            SourceFormat = "xml",
-            TargetFormat = "json",
-            Payload = """
-                      <document>
-                        <name>  Generic   Example  </name>
-                        <category>priority item</category>
-                        <items>
-                          <item sku="ABC-01">2</item>
-                          <item sku="XYZ-02">5</item>
-                        </items>
-                      </document>
-                      """
-        };
+        var request = CreateRequest(
+            "xml-to-json-basic",
+            FormatNames.Xml,
+            FormatNames.Json,
+            "incoming/xml/basic.xml",
+            folderPath: null,
+            targetFileName: "xml-basic-result");
 
         var metadata = new RequestExecutionMetadata("corr-xml", "trace-xml");
         var outcome = await executionService.ExecuteAsync(request, metadata, CancellationToken.None);
         var response = responseFactory.CreateSuccess(outcome, metadata);
 
-        response.Status.Should().Be(ResponseStatuses.Succeeded);
-        response.Mapping.Key.Should().Be("xml-to-json-basic");
-        response.Formats.Source.Should().Be("xml");
-        response.Formats.Target.Should().Be("json");
-        response.CorrelationId.Should().Be("corr-xml");
-        response.TraceId.Should().Be("trace-xml");
-        response.Version.Should().Be("1.0.0");
-        response.Result.Should().NotBeNull();
+        response.Output.AccountName.Should().Be("testaccount");
+        response.Output.Container.Should().Be("output");
+        response.Output.BlobName.Should().Be("xml-basic-result.json");
+        response.Formats.Source.Should().Be(FormatNames.Xml);
+        response.Formats.Target.Should().Be(FormatNames.Json);
 
-        var result = response.Result!.ToString();
-        result.Should().Contain("Generic Example");
-        result.Should().Contain("PRIORITY-ITEM");
-        result.Should().Contain("ABC-01");
+        var actual = blobStorageGateway.GetText(response.Output);
+        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/xml-to-json-basic/expected.json");
+        FixtureAssertions.AssertJsonEquivalent(expected, actual);
     }
 
     [Fact]
-    public async Task ExecuteAsync_Should_Map_Json_To_Json_Using_Custom_Transformations()
+    public async Task ExecuteAsync_Should_Map_Json_To_Json_And_Write_To_FolderPath()
     {
-        await using var serviceProvider = TestServiceProviderFactory.Create();
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText(
+            "testaccount",
+            "input",
+            "incoming/json/basic.json",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
 
-        var request = new MappingExecutionRequest
-        {
-            MappingKey = "json-to-json-basic",
-            SourceFormat = "json",
-            TargetFormat = "json",
-            Payload = """
-                      {
-                        "sourceName": "  Generic   Example  ",
-                        "status": "ready for review",
-                        "lines": [
-                          { "sku": "ABC-01", "quantity": 2 },
-                          { "sku": "XYZ-02", "quantity": 5 }
-                        ]
-                      }
-                      """
-        };
-
         var outcome = await executionService.ExecuteAsync(
-            request,
+            CreateRequest(
+                "json-to-json-basic",
+                FormatNames.Json,
+                FormatNames.Json,
+                "incoming/json/basic.json",
+                "warehouse/outbound",
+                "normalized-output"),
             new RequestExecutionMetadata("corr-json", "trace-json"),
             CancellationToken.None);
 
-        outcome.Definition.MappingKey.Should().Be("json-to-json-basic");
-        outcome.Result.Should().NotBeNull();
+        outcome.Output.BlobName.Should().Be("warehouse/outbound/normalized-output.json");
 
-        var result = outcome.Result!.ToString();
-        result.Should().Contain("Generic Example");
-        result.Should().Contain("READY-FOR-REVIEW");
-        result.Should().Contain("totalQuantity");
-        result.Should().Contain("7");
+        var actual = blobStorageGateway.GetText(outcome.Output);
+        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-basic/expected.json");
+        FixtureAssertions.AssertJsonEquivalent(expected, actual);
     }
 
     [Fact]
-    public async Task ExecuteAsync_Should_Project_Verbose_Order_Down_To_Order_Lines_Only()
+    public async Task ExecuteAsync_Should_Map_Json_To_Xml_And_Normalize_TargetFileName_Extension()
     {
-        await using var serviceProvider = TestServiceProviderFactory.Create();
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText(
+            "testaccount",
+            "input",
+            "incoming/json/basic.json",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
-        var responseFactory = serviceProvider.GetRequiredService<IResponseFactory>();
 
-        var request = new MappingExecutionRequest
-        {
-            MappingKey = "json-order-to-order-lines",
-            SourceFormat = "json",
-            TargetFormat = "json",
-            Payload = """
-                      {
-                        "messageId": "MSG-20260319-001",
-                        "receivedAtUtc": "2026-03-19T09:15:00Z",
-                        "sourceSystem": "Imaginitive ERP",
-                        "customer": {
-                          "customerNumber": "CUST-1001",
-                          "name": "Northwind Retail Europe",
-                          "priority": "gold"
-                        },
-                        "auditTrail": {
-                          "createdBy": "integration-bot",
-                          "createdAtUtc": "2026-03-19T09:14:58Z"
-                        },
-                        "attachments": [
-                          { "name": "packing-instructions.pdf", "type": "application/pdf" }
-                        ],
-                        "order": {
-                          "orderNumber": "SO-2026-00421",
-                          "currency": "EUR",
-                          "shippingAddress": {
-                            "street": "Dock Lane 4",
-                            "city": "Antwerp",
-                            "country": "BE"
-                          },
-                          "lines": [
-                            {
-                              "lineNumber": 10,
-                              "product": {
-                                "sku": "VEST-001",
-                                "description": "  High   Visibility   Safety Vest "
-                              },
-                              "quantities": {
-                                "ordered": 24,
-                                "allocated": 12,
-                                "uom": "ea"
-                              },
-                              "fulfillment": {
-                                "warehouse": "wh north 01",
-                                "status": "ready to pick"
-                              },
-                              "pricing": {
-                                "unitPrice": 14.95,
-                                "discountCode": "SPRING24"
-                              }
-                            },
-                            {
-                              "lineNumber": 20,
-                              "product": {
-                                "sku": "HELM-002",
-                                "description": "Protective Helmet"
-                              },
-                              "quantities": {
-                                "ordered": "8",
-                                "allocated": 8,
-                                "uom": "ea"
-                              },
-                              "fulfillment": {
-                                "warehouse": "wh south 02",
-                                "status": "awaiting carrier"
-                              },
-                              "notes": [
-                                "Deliver on euro pallet"
-                              ]
-                            }
-                          ]
-                        }
-                      }
-                      """
-        };
+        var outcome = await executionService.ExecuteAsync(
+            CreateRequest(
+                "json-to-json-basic",
+                FormatNames.Json,
+                FormatNames.Xml,
+                "incoming/json/basic.json",
+                "warehouse/outbound",
+                "normalized-output.json"),
+            new RequestExecutionMetadata("corr-json-xml", "trace-json-xml"),
+            CancellationToken.None);
 
-        var metadata = new RequestExecutionMetadata("corr-order-lines", "trace-order-lines");
-        var outcome = await executionService.ExecuteAsync(request, metadata, CancellationToken.None);
-        var response = responseFactory.CreateSuccess(outcome, metadata);
+        outcome.Output.BlobName.Should().Be("warehouse/outbound/normalized-output.xml");
 
-        response.Mapping.Key.Should().Be("json-order-to-order-lines");
-        response.Warnings.Should().BeEmpty();
-        response.Result.Should().BeOfType<JsonElement>();
+        var actual = blobStorageGateway.GetText(outcome.Output);
+        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-basic/expected.xml");
+        FixtureAssertions.AssertXmlEquivalent(expected, actual);
+    }
 
-        var result = (JsonElement)response.Result!;
-        result.TryGetProperty("orderLines", out var orderLinesElement).Should().BeTrue();
-        orderLinesElement.ValueKind.Should().Be(JsonValueKind.Array);
-        orderLinesElement.GetArrayLength().Should().Be(2);
+    [Fact]
+    public async Task ExecuteAsync_Should_Normalize_TargetFileName_When_No_Extension_Is_Present()
+    {
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText(
+            "testaccount",
+            "input",
+            "incoming/json/basic.json",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
 
-        var firstLine = orderLinesElement[0];
-        firstLine.GetProperty("lineNumber").GetInt32().Should().Be(10);
-        firstLine.GetProperty("sku").GetString().Should().Be("VEST-001");
-        firstLine.GetProperty("description").GetString().Should().Be("High Visibility Safety Vest");
-        firstLine.GetProperty("requestedQuantity").GetInt32().Should().Be(24);
-        firstLine.GetProperty("unitOfMeasure").GetString().Should().Be("EA");
-        firstLine.GetProperty("warehouseCode").GetString().Should().Be("WH-NORTH-01");
-        firstLine.GetProperty("statusCode").GetString().Should().Be("READY-TO-PICK");
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
+        var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
 
-        result.ToString().Should().NotContain("customer");
-        result.ToString().Should().NotContain("attachments");
-        result.ToString().Should().NotContain("auditTrail");
+        var outcome = await executionService.ExecuteAsync(
+            CreateRequest(
+                "json-to-json-basic",
+                FormatNames.Json,
+                FormatNames.Json,
+                "incoming/json/basic.json",
+                null,
+                "bare-name"),
+            new RequestExecutionMetadata("corr-name", "trace-name"),
+            CancellationToken.None);
+
+        outcome.Output.BlobName.Should().Be("bare-name.json");
     }
 
     [Fact]
     public async Task ExecuteAsync_Should_Reject_Invalid_Request_Before_Mapping()
     {
-        await using var serviceProvider = TestServiceProviderFactory.Create();
+        await using var serviceProvider = TestServiceProviderFactory.Create(new InMemoryBlobStorageGateway());
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
 
         var action = async () => await executionService.ExecuteAsync(
             new MappingExecutionRequest
             {
-                SourceFormat = "json",
-                TargetFormat = "json",
-                Payload = "{}"
+                SourceFormat = FormatNames.Json,
+                TargetFormat = FormatNames.Json
             },
             new RequestExecutionMetadata("corr-invalid", "trace-invalid"),
             CancellationToken.None);
 
         var exception = await action.Should().ThrowAsync<RequestValidationException>();
         exception.Which.Details.Should().Contain(detail => detail.Target == "MappingKey");
+        exception.Which.Details.Should().Contain(detail => detail.Target == "Input");
+        exception.Which.Details.Should().Contain(detail => detail.Target == "Output");
     }
 
     [Fact]
     public async Task ExecuteAsync_Should_Return_NotFound_For_Unknown_Mapping()
     {
-        await using var serviceProvider = TestServiceProviderFactory.Create();
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText(
+            "testaccount",
+            "input",
+            "incoming/json/basic.json",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
 
         var action = async () => await executionService.ExecuteAsync(
-            new MappingExecutionRequest
-            {
-                MappingKey = "missing-mapping",
-                SourceFormat = "json",
-                TargetFormat = "json",
-                Payload = "{}"
-            },
+            CreateRequest(
+                "missing-mapping",
+                FormatNames.Json,
+                FormatNames.Json,
+                "incoming/json/basic.json",
+                null,
+                "missing"),
             new RequestExecutionMetadata("corr-missing", "trace-missing"),
             CancellationToken.None);
 
@@ -246,21 +188,85 @@ public sealed class MappingExecutionServiceTests
     [Fact]
     public async Task ExecuteAsync_Should_Return_Parse_Error_For_Malformed_Payload()
     {
-        await using var serviceProvider = TestServiceProviderFactory.Create();
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText(
+            "testaccount",
+            "input",
+            "incoming/xml/broken.xml",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/xml-malformed/input.xml"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
 
         var action = async () => await executionService.ExecuteAsync(
-            new MappingExecutionRequest
-            {
-                MappingKey = "xml-to-json-basic",
-                SourceFormat = "xml",
-                TargetFormat = "json",
-                Payload = "<document><name>broken</document>"
-            },
+            CreateRequest(
+                "xml-to-json-basic",
+                FormatNames.Xml,
+                FormatNames.Json,
+                "incoming/xml/broken.xml",
+                null,
+                "broken"),
             new RequestExecutionMetadata("corr-parse", "trace-parse"),
             CancellationToken.None);
 
         var exception = await action.Should().ThrowAsync<PayloadParsingException>();
         exception.Which.ErrorCode.Should().Be("payload_parse_failed");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Return_Unsupported_Format_For_Unknown_Target_Format()
+    {
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText(
+            "testaccount",
+            "input",
+            "incoming/json/basic.json",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
+        var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
+
+        var action = async () => await executionService.ExecuteAsync(
+            CreateRequest(
+                "json-to-json-basic",
+                FormatNames.Json,
+                "csv",
+                "incoming/json/basic.json",
+                null,
+                "unsupported"),
+            new RequestExecutionMetadata("corr-target", "trace-target"),
+            CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<UnsupportedFormatException>();
+        exception.Which.ErrorCode.Should().Be("unsupported_format");
+    }
+
+    private static MappingExecutionRequest CreateRequest(
+        string mappingKey,
+        string sourceFormat,
+        string targetFormat,
+        string inputBlobName,
+        string? folderPath,
+        string targetFileName)
+    {
+        return new MappingExecutionRequest
+        {
+            MappingKey = mappingKey,
+            SourceFormat = sourceFormat,
+            TargetFormat = targetFormat,
+            Input = new BlobStorageReference
+            {
+                AccountName = "testaccount",
+                Container = "input",
+                BlobName = inputBlobName
+            },
+            Output = new BlobStorageOutputTarget
+            {
+                AccountName = "testaccount",
+                Container = "output",
+                FolderPath = folderPath,
+                TargetFileName = targetFileName
+            }
+        };
     }
 }

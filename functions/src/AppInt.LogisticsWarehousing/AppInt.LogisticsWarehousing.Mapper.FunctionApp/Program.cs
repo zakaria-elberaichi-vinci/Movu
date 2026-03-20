@@ -14,14 +14,14 @@ var host = new HostBuilder()
         worker.UseMiddleware<CorrelationMiddleware>();
         worker.UseMiddleware<ExceptionHandlingMiddleware>();
     })
-    .ConfigureServices(services =>
+    .ConfigureServices((context, services) =>
     {
         services
             .AddApplicationInsightsTelemetryWorkerService()
             .ConfigureFunctionsApplicationInsights()
             .AddSingleton<IOpenApiConfigurationOptions, MapperOpenApiConfigurationOptions>()
             .AddSingleton<IExecutionContextAccessor, ExecutionContextAccessor>()
-            .AddGenericMapperPlatform();
+            .AddGenericMapperPlatform(context.Configuration);
     })
     .ConfigureOpenApi()
     .Build();

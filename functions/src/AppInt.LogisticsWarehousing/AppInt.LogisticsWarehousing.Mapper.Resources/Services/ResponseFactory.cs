@@ -19,14 +19,14 @@ public sealed class ResponseFactory : IResponseFactory
                 outcome.Definition.Version),
             Formats = new FormatDescriptor(
                 outcome.Definition.SourceFormat,
-                outcome.Definition.TargetFormat),
+                outcome.TargetFormat),
             ExecutedAtUtc = outcome.ExecutedAtUtc,
             DurationMs = outcome.DurationMs,
             CorrelationId = executionMetadata.CorrelationId,
             TraceId = executionMetadata.TraceId,
             Version = MapperPlatformMetadata.ContractVersion,
             Warnings = outcome.Warnings,
-            Result = outcome.Result
+            Output = outcome.Output
         };
     }
 
@@ -66,4 +66,3 @@ public sealed class ResponseFactory : IResponseFactory
         };
     }
 }
-

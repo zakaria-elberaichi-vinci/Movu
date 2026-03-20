@@ -1,3 +1,4 @@
+using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Resources.Models;
@@ -6,7 +7,7 @@ public sealed record MappingDefinition(
     string MappingKey,
     string DisplayName,
     string SourceFormat,
-    string TargetFormat,
+    IReadOnlyCollection<string> SupportedTargetFormats,
     Type SourceType,
     Type TargetType,
     string Version) : IMappingDefinition;
@@ -58,10 +59,16 @@ public sealed class MappingExecutionContext
 
 public sealed record MappingExecutionOutcome(
     IMappingDefinition Definition,
+    string TargetFormat,
     DateTimeOffset ExecutedAtUtc,
     double DurationMs,
     IReadOnlyList<string> Warnings,
-    object? Result);
+    BlobStorageReference Output);
+
+public sealed class MapperStorageOptions
+{
+    public string? ManagedIdentityClientId { get; init; }
+}
 
 public static class FormatNames
 {
@@ -73,4 +80,3 @@ public static class MapperPlatformMetadata
 {
     public const string ContractVersion = "1.0.0";
 }
-

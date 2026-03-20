@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.38.33.27573",
-      "templateHash": "3420853175494186894"
+      "templateHash": "9138911759130725001"
     }
   },
   "parameters": {
@@ -29,7 +29,9 @@
     }
   },
   "variables": {
-    "deploymentName": "[parameters('baseTime')]"
+    "deploymentName": "[parameters('baseTime')]",
+    "storageBlobDataContributorRoleDefinitionId": "[subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')]",
+    "managedIdentityResourceId": "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('sharedSettings').managedIdentity.resourceGroupName), 'Microsoft.ManagedIdentity/userAssignedIdentities', parameters('sharedSettings').managedIdentity.name)]"
   },
   "resources": [
     {
@@ -8565,6 +8567,70 @@
     {
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
+      "name": "[take(format('{0}-commonsta-role', variables('deploymentName')), 58)]",
+      "resourceGroup": "[parameters('sharedSettings').commonResourceGroupName]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "storageAccountName": {
+            "value": "[parameters('sharedSettings').commonStorageAccountName]"
+          },
+          "principalId": {
+            "value": "[reference(variables('managedIdentityResourceId'), '2023-01-31', 'full').principalId]"
+          },
+          "principalResourceId": {
+            "value": "[variables('managedIdentityResourceId')]"
+          },
+          "roleDefinitionId": {
+            "value": "[variables('storageBlobDataContributorRoleDefinitionId')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.38.33.27573",
+              "templateHash": "9656497400863609558"
+            }
+          },
+          "parameters": {
+            "storageAccountName": {
+              "type": "string"
+            },
+            "principalId": {
+              "type": "string"
+            },
+            "principalResourceId": {
+              "type": "string"
+            },
+            "roleDefinitionId": {
+              "type": "string"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Authorization/roleAssignments",
+              "apiVersion": "2022-04-01",
+              "scope": "[format('Microsoft.Storage/storageAccounts/{0}', parameters('storageAccountName'))]",
+              "name": "[guid(resourceId('Microsoft.Storage/storageAccounts', parameters('storageAccountName')), parameters('principalResourceId'), parameters('roleDefinitionId'))]",
+              "properties": {
+                "principalId": "[parameters('principalId')]",
+                "principalType": "ServicePrincipal",
+                "roleDefinitionId": "[parameters('roleDefinitionId')]"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
       "name": "[take(format('{0}-func', variables('deploymentName')), 58)]",
       "resourceGroup": "[parameters('logisticsWarehousingSettings').resourceGroupName]",
       "properties": {
@@ -8595,15 +8661,15 @@
             "value": false
           },
           "appSettingsKeyValuePairs": {
-            "value": "[union(createObject('FUNCTIONS_EXTENSION_VERSION', '~4', 'FUNCTIONS_WORKER_RUNTIME', 'dotnet-isolated', 'WEBSITES_ENABLE_APP_SERVICE_STORAGE', true(), 'AzureWebJobsStorage__accountName', take(format('sta{0}falwh01', replace(reference(resourceId('Microsoft.Resources/deployments', 'catalog'), '2025-04-01').outputs.infra.value.naming.infix, '-', '')), 24), 'AzureWebJobsStorage__credential', 'managedidentity', 'APPLICATIONINSIGHTS_CONNECTION_STRING', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('logisticsWarehousingSettings').resourceGroupName), 'Microsoft.Resources/deployments', take(format('{0}-appi', variables('deploymentName')), 58)), '2025-04-01').outputs.connectionString.value, 'MapperPlatform__ContractVersion', parameters('logisticsWarehousingSettings').contractVersion, 'MapperPlatform__SupportedMappings', 'xml-to-json-basic,json-to-json-basic'), parameters('logisticsWarehousingSettings').functionAppEnvVar)]"
+            "value": "[union(createObject('FUNCTIONS_EXTENSION_VERSION', '~4', 'FUNCTIONS_WORKER_RUNTIME', 'dotnet-isolated', 'WEBSITES_ENABLE_APP_SERVICE_STORAGE', true(), 'AzureWebJobsStorage__accountName', take(format('sta{0}falwh01', replace(reference(resourceId('Microsoft.Resources/deployments', 'catalog'), '2025-04-01').outputs.infra.value.naming.infix, '-', '')), 24), 'AzureWebJobsStorage__credential', 'managedidentity', 'APPLICATIONINSIGHTS_CONNECTION_STRING', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('logisticsWarehousingSettings').resourceGroupName), 'Microsoft.Resources/deployments', take(format('{0}-appi', variables('deploymentName')), 58)), '2025-04-01').outputs.connectionString.value, 'MapperPlatform__Storage__ManagedIdentityClientId', reference(variables('managedIdentityResourceId'), '2023-01-31', 'full').clientId, 'MapperPlatform__ContractVersion', parameters('logisticsWarehousingSettings').contractVersion, 'MapperPlatform__SupportedMappings', 'xml-to-json-basic,json-to-json-basic,json-order-to-order-lines'), parameters('logisticsWarehousingSettings').functionAppEnvVar)]"
           },
           "keyVaultAccessIdentityResourceId": {
-            "value": "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, reference(resourceId('Microsoft.Resources/deployments', 'catalog'), '2025-04-01').outputs.infra.value.managedIdentity.primary.resourceGroupName), 'Microsoft.ManagedIdentity/userAssignedIdentities', reference(resourceId('Microsoft.Resources/deployments', 'catalog'), '2025-04-01').outputs.infra.value.managedIdentity.primary.name)]"
+            "value": "[variables('managedIdentityResourceId')]"
           },
           "managedIdentities": {
             "value": {
               "userAssignedResourceIds": [
-                "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, reference(resourceId('Microsoft.Resources/deployments', 'catalog'), '2025-04-01').outputs.infra.value.managedIdentity.primary.resourceGroupName), 'Microsoft.ManagedIdentity/userAssignedIdentities', reference(resourceId('Microsoft.Resources/deployments', 'catalog'), '2025-04-01').outputs.infra.value.managedIdentity.primary.name)]"
+                "[variables('managedIdentityResourceId')]"
               ]
             }
           }

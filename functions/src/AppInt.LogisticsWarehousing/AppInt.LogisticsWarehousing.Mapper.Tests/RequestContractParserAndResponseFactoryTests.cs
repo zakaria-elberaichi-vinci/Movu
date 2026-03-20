@@ -58,4 +58,39 @@ public sealed class RequestContractParserAndResponseFactoryTests
         response.Error.Code.Should().Be("unhandled_error");
         response.Error.Details.Should().Contain(detail => detail.Target == "exception");
     }
+
+    [Fact]
+    public void CreateSuccess_Should_Return_Output_Reference_In_Response_Envelope()
+    {
+        using var serviceProvider = TestServiceProviderFactory.Create();
+        var responseFactory = serviceProvider.GetRequiredService<IResponseFactory>();
+
+        var response = responseFactory.CreateSuccess(
+            new MappingExecutionOutcome(
+                new MappingDefinition(
+                    "json-to-json-basic",
+                    "JSON document to normalized JSON payload",
+                    FormatNames.Json,
+                    [FormatNames.Json, FormatNames.Xml],
+                    typeof(object),
+                    typeof(object),
+                    "1.0.0"),
+                FormatNames.Json,
+                DateTimeOffset.UtcNow,
+                3.14,
+                [],
+                new BlobStorageReference
+                {
+                    AccountName = "testaccount",
+                    Container = "output",
+                    BlobName = "result.json"
+                }),
+            new RequestExecutionMetadata("corr-success", "trace-success"));
+
+        response.Status.Should().Be(ResponseStatuses.Succeeded);
+        response.Output.AccountName.Should().Be("testaccount");
+        response.Output.Container.Should().Be("output");
+        response.Output.BlobName.Should().Be("result.json");
+        response.Formats.Target.Should().Be(FormatNames.Json);
+    }
 }
