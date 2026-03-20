@@ -72,7 +72,7 @@ resource logicApp 'Microsoft.Web/sites@2023-01-01' = {
     siteConfig: {
       numberOfWorkers: 1
       acrUseManagedIdentityCreds: false
-      alwaysOn: false
+      alwaysOn: true
       http20Enabled: true
       functionAppScaleLimit: 0
       minimumElasticInstanceCount: 1
@@ -104,15 +104,16 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     AzureWebJobsStorage: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
     FUNCTIONS_EXTENSION_VERSION: '~4'
     AzureFunctionsWebHost__hostid: replace(guid(logicAppName), '-', '')
-    FUNCTIONS_WORKER_RUNTIME: 'node'
+    FUNCTIONS_WORKER_RUNTIME: 'dotnet'
     WEBSITE_CONTENTAZUREFILECONNECTIONSTRING: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
     WEBSITE_CONTENTSHARE: storageAccount.name
     WEBSITE_NODE_DEFAULT_VERSION: '~22'
     WEBSITE_LOAD_USER_PROFILE: '1'
+    WEBSITE_RUN_FROM_PACKAGE: '1'
     environment: environmentShortName
     serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'
-    eventGridPublish_topicEndpoint: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-accesskey)'
-    eventGridPublish_accessKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-topicendpoint)'
+    eventGridPublish_topicEndpoint: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-topicendpoint)'
+    eventGridPublish_accessKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-accesskey)'
     cosmos_getArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
     cosmos_getInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
   }
