@@ -106,7 +106,8 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     AzureFunctionsWebHost__hostid: replace(guid(logicAppName), '-', '')
     FUNCTIONS_WORKER_RUNTIME: 'node'
     WEBSITE_CONTENTAZUREFILECONNECTIONSTRING: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
-    WEBSITE_NODE_DEFAULT_VERSION: '~18'
+    WEBSITE_CONTENTSHARE: storageAccount.name
+    WEBSITE_NODE_DEFAULT_VERSION: '~22'
     WEBSITE_LOAD_USER_PROFILE: '1'
     environment: environmentShortName
     serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'
