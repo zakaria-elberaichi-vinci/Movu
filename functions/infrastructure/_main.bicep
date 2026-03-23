@@ -10,12 +10,6 @@ param baseTime string = utcNow('yyMMddHHmm')
 
 var deploymentName = baseTime
 var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
-var managedIdentityResourceId = extensionResourceId(
-  format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, sharedSettings.managedIdentity.resourceGroupName),
-  'Microsoft.ManagedIdentity/userAssignedIdentities',
-  sharedSettings.managedIdentity.name)
-var managedIdentityClientId = reference(managedIdentityResourceId, '2023-01-31', 'full').clientId
-var managedIdentityPrincipalId = reference(managedIdentityResourceId, '2023-01-31', 'full').principalId
 
 module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.7-preview' = {
   name: 'catalog'
@@ -32,6 +26,15 @@ resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
 resource commonAppServicePlan 'Microsoft.Web/serverfarms@2023-12-01' existing = {
   name: catalog.outputs.Common.appServicePlans.functions03.name
   scope: resourceGroup(catalog.outputs.Common.resourceGroupName)
+}
+
+module managedIdentityDetails 'modules/managed-identity-details.bicep' = {
+  name: take('${deploymentName}-uami-details', 58)
+  scope: subscription()
+  params: {
+    managedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
+    managedIdentityResourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
+  }
 }
 
 module logisticsWarehousingResourceGroup 'br/public:avm/res/resources/resource-group:0.4.1' = {
@@ -81,11 +84,12 @@ module storageAccount 'br/public:avm/res/storage/storage-account:0.13.2' = {
 
 module commonStorageBlobDataContributorAssignment 'modules/storage-role-assignment.bicep' = {
   name: take('${deploymentName}-commonsta-role', 58)
-  scope: resourceGroup(sharedSettings.commonResourceGroupName)
+  scope: subscription()
   params: {
+    resourceGroupName: catalog.outputs.Common.resourceGroupName
     storageAccountName: sharedSettings.commonStorageAccountName
-    principalId: managedIdentityPrincipalId
-    principalResourceId: managedIdentityResourceId
+    principalId: managedIdentityDetails.outputs.principalId
+    principalResourceId: managedIdentityDetails.outputs.resourceId
     roleDefinitionId: storageBlobDataContributorRoleDefinitionId
   }
 }
@@ -114,14 +118,14 @@ module functionApp 'br/public:avm/res/web/site:0.15.1' = {
       OpenApi__HideDocument: false
       OpenApi__HideSwaggerUI: false
       OpenApi__ForceHttps: true
-      MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityClientId
+      MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityDetails.outputs.clientId
       MapperPlatform__ContractVersion: logisticsWarehousingSettings.contractVersion
       MapperPlatform__SupportedMappings: 'xml-to-json-basic,json-to-json-basic,json-order-to-order-lines'
     }, logisticsWarehousingSettings.functionAppEnvVar)
-    keyVaultAccessIdentityResourceId: managedIdentityResourceId
+    keyVaultAccessIdentityResourceId: managedIdentityDetails.outputs.resourceId
     managedIdentities: {
       userAssignedResourceIds: [
-        managedIdentityResourceId
+        managedIdentityDetails.outputs.resourceId
       ]
     }
   }
