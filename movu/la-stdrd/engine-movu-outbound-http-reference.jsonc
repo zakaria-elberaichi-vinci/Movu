@@ -1,0 +1,70 @@
+{
+  // Reference only. JSON comments are intentionally allowed here via .jsonc.
+  // This file is not part of the deployed workflow package.
+  // Purpose: keep the previous HTTP-based engine entry pattern available
+  // in case engine-movu-outbound moves back from Service Bus to Request/Response.
+
+  "triggers": {
+    "manual": {
+      "type": "Request",
+      "kind": "Http",
+      "inputs": {
+        "schema": {
+          "type": "object",
+          "properties": {
+            "blobUrl": {
+              "type": "string"
+            },
+            "transformationProfileId": {
+              "type": "string"
+            },
+            "orchestrationProfileId": {
+              "type": "string"
+            },
+            "correlationId": {
+              "type": "string"
+            },
+            "partnerKey": {
+              "type": "string"
+            },
+            "idocType": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "blobUrl",
+            "transformationProfileId",
+            "orchestrationProfileId",
+            "correlationId",
+            "partnerKey",
+            "idocType"
+          ]
+        }
+      }
+    }
+  },
+
+  "actions_to_restore": {
+    "Response": {
+      "type": "Response",
+      "kind": "Http",
+      "inputs": {
+        "statusCode": 202
+      },
+      "runAfter": {}
+    },
+    "Initialize_variables_runAfter_when_using_http": {
+      "Response": [
+        "SUCCEEDED"
+      ]
+    }
+  },
+
+  "expressions_to_restore": {
+    "Cosmos_Get_Transformation_Artifact.body.artifactId": "@triggerBody()?['transformationProfileId']",
+    "Cosmos_Get_OrchestrationSendOutput_Artifact.body.artifactId": "@triggerBody()?['orchestrationProfileId']",
+    "Call_transformation_workflow.body.correlationId": "@triggerBody()?['correlationId']",
+    "Call_transformation_workflow.body.blobUrl": "@triggerBody()?['blobUrl']",
+    "Terminate_Failed.inputs.runError.message": "Engine movu outbound failed. CorrelationId: @{triggerBody()?['correlationId']}"
+  }
+}

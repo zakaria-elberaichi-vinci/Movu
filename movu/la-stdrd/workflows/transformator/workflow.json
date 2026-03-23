@@ -39,11 +39,38 @@
                         "type": "Compose",
                         "inputs": "@coalesce(triggerBody()?['previousStepOutput']?['output'], triggerBody()?['step']?['input'])"
                     },
-                    "Compose_Output_File_Extension": {
+                    "Compose_Input_Full_File_Path": {
                         "type": "Compose",
-                        "inputs": "@toLower(coalesce(triggerBody()?['step']?['output']?['fileExtension'], triggerBody()?['step']?['targetFormat'], if(contains(coalesce(outputs('Compose_Effective_Input')?['fileName'], ''), '.'), last(split(outputs('Compose_Effective_Input')?['fileName'], '.')), 'dat')))",
+                        "inputs": "@outputs('Compose_Effective_Input')?['fullFilePath']",
                         "runAfter": {
                             "Compose_Effective_Input": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Compose_Input_Container": {
+                        "type": "Compose",
+                        "inputs": "@first(split(outputs('Compose_Input_Full_File_Path'), '/'))",
+                        "runAfter": {
+                            "Compose_Input_Full_File_Path": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Compose_Input_Blob_Name": {
+                        "type": "Compose",
+                        "inputs": "@join(skip(split(outputs('Compose_Input_Full_File_Path'), '/'), 1), '/')",
+                        "runAfter": {
+                            "Compose_Input_Container": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Compose_Output_File_Extension": {
+                        "type": "Compose",
+                        "inputs": "@toLower(coalesce(triggerBody()?['step']?['output']?['fileExtension'], triggerBody()?['step']?['targetFormat'], if(contains(coalesce(outputs('Compose_Input_Full_File_Path'), ''), '.'), last(split(outputs('Compose_Input_Full_File_Path'), '.')), 'dat')))",
+                        "runAfter": {
+                            "Compose_Input_Blob_Name": [
                                 "SUCCEEDED"
                             ]
                         }
@@ -66,11 +93,20 @@
                             ]
                         }
                     },
-                    "Compose_Effective_Output": {
+                    "Compose_Output_Full_File_Path": {
                         "type": "Compose",
-                        "inputs": "@setProperty(setProperty(triggerBody()?['step']?['output'], 'fileName', outputs('Compose_Output_File_Name')), 'blobName', outputs('Compose_Output_Blob_Name'))",
+                        "inputs": "@concat(triggerBody()?['step']?['output']?['container'], '/', outputs('Compose_Output_Blob_Name'))",
                         "runAfter": {
                             "Compose_Output_Blob_Name": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Compose_Effective_Output": {
+                        "type": "Compose",
+                        "inputs": "@setProperty(setProperty(setProperty(triggerBody()?['step']?['output'], 'fileName', outputs('Compose_Output_File_Name')), 'blobName', outputs('Compose_Output_Blob_Name')), 'fullFilePath', outputs('Compose_Output_Full_File_Path'))",
+                        "runAfter": {
+                            "Compose_Output_Full_File_Path": [
                                 "SUCCEEDED"
                             ]
                         }
@@ -100,15 +136,11 @@
                         "cases": {
                             "Case_datamapper": {
                                 "actions": {
-                                    "Compose_Input_Blob_Name": {
-                                        "type": "Compose",
-                                        "inputs": "@if(or(equals(outputs('Compose_Effective_Input')?['folderPath'], null), equals(outputs('Compose_Effective_Input')?['folderPath'], '')), outputs('Compose_Effective_Input')?['fileName'], concat(outputs('Compose_Effective_Input')?['folderPath'], '/', outputs('Compose_Effective_Input')?['fileName']))"
-                                    },
                                     "Read_Input_Blob": {
                                         "type": "ServiceProvider",
                                         "inputs": {
                                             "parameters": {
-                                                "containerName": "@outputs('Compose_Effective_Input')?['container']",
+                                                "containerName": "@outputs('Compose_Input_Container')",
                                                 "blobName": "@outputs('Compose_Input_Blob_Name')",
                                                 "inferContentType": "true"
                                             },
@@ -165,7 +197,7 @@
                                         "type": "SetVariable",
                                         "inputs": {
                                             "name": "response",
-                                            "value": "@createArray(json(concat('{', '\"status\":\"Succeeded\",', '\"stepId\":\"', replace(string(triggerBody()?['step']?['id']), '\"', '\\\\\"'), '\",', '\"stepType\":\"', replace(string(triggerBody()?['step']?['type']), '\"', '\\\\\"'), '\",', '\"mappingKey\":', if(equals(triggerBody()?['step']?['mappingKey'], null), 'null', concat('\"', replace(string(triggerBody()?['step']?['mappingKey']), '\"', '\\\\\"'), '\"')), ',', '\"mapName\":', '\"', replace(string(coalesce(triggerBody()?['step']?['xsltMapName'], triggerBody()?['step']?['mapName'], triggerBody()?['step']?['map']?['name'], if(endsWith(coalesce(triggerBody()?['step']?['mappingKey'], ''), '.xslt'), triggerBody()?['step']?['mappingKey'], null), triggerBody()?['step']?['name'], 'MapIdOrderlines.xslt')), '\"', '\\\\\"'), '\"', ',', '\"input\":', string(outputs('Compose_Effective_Input')), ',', '\"output\":', string(outputs('Compose_Effective_Output')), '}')))"
+                                            "value": "@createArray(json(concat('{', '\"status\":\"Succeeded\",', '\"stepId\":\"', replace(string(triggerBody()?['step']?['id']), '\"', '\\\\\"'), '\",', '\"stepType\":\"', replace(string(triggerBody()?['step']?['type']), '\"', '\\\\\"'), '\",', '\"mappingKey\":', if(equals(triggerBody()?['step']?['mappingKey'], null), 'null', concat('\"', replace(string(triggerBody()?['step']?['mappingKey']), '\"', '\\\\\"'), '\"')), ',', '\"mapName\":', '\"', replace(string(coalesce(triggerBody()?['step']?['xsltMapName'], triggerBody()?['step']?['mapName'], triggerBody()?['step']?['map']?['name'], if(endsWith(coalesce(triggerBody()?['step']?['mappingKey'], ''), '.xslt'), triggerBody()?['step']?['mappingKey'], null), triggerBody()?['step']?['name'], 'MapIdOrderlines.xslt')), '\"', '\\\\\"'), '\"', ',', '\"input\":', string(createObject('fullFilePath', outputs('Compose_Input_Full_File_Path'))), ',', '\"output\":', string(outputs('Compose_Effective_Output')), '}')))"
                                         },
                                         "runAfter": {
                                             "Upload_Output_Blob": [
@@ -185,7 +217,9 @@
                                             "sourceFormat": "@triggerBody()?['step']?['sourceFormat']",
                                             "targetFormat": "@triggerBody()?['step']?['targetFormat']",
                                             "correlationId": "@triggerBody()?['correlationId']",
-                                            "input": "@outputs('Compose_Effective_Input')",
+                                            "input": {
+                                                "fullFilePath": "@outputs('Compose_Input_Full_File_Path')"
+                                            },
                                             "output": "@outputs('Compose_Effective_Output')",
                                             "options": "@triggerBody()?['step']?['options']",
                                             "metadata": "@triggerBody()?['step']?['metadata']"
@@ -216,7 +250,7 @@
                                         "type": "SetVariable",
                                         "inputs": {
                                             "name": "response",
-                                            "value": "@createArray(json(concat('{', '\"status\":\"Succeeded\",', '\"stepId\":\"', replace(string(triggerBody()?['step']?['id']), '\"', '\\\\\"'), '\",', '\"stepType\":\"', replace(string(triggerBody()?['step']?['type']), '\"', '\\\\\"'), '\",', '\"functionName\":\"', replace(string(triggerBody()?['step']?['functionName']), '\"', '\\\\\"'), '\",', '\"input\":', string(outputs('Compose_Effective_Input')), ',', '\"output\":', string(coalesce(body('HTTP_execute_function')?['output'], outputs('Compose_Effective_Output'))), ',', '\"functionResponse\":', string(body('HTTP_execute_function')), '}')))"
+                                            "value": "@createArray(json(concat('{', '\"status\":\"Succeeded\",', '\"stepId\":\"', replace(string(triggerBody()?['step']?['id']), '\"', '\\\\\"'), '\",', '\"stepType\":\"', replace(string(triggerBody()?['step']?['type']), '\"', '\\\\\"'), '\",', '\"functionName\":\"', replace(string(triggerBody()?['step']?['functionName']), '\"', '\\\\\"'), '\",', '\"input\":', string(createObject('fullFilePath', outputs('Compose_Input_Full_File_Path'))), ',', '\"output\":', string(coalesce(body('HTTP_execute_function')?['output'], outputs('Compose_Effective_Output'))), ',', '\"functionResponse\":', string(body('HTTP_execute_function')), '}')))"
                                         },
                                         "runAfter": {
                                             "HTTP_execute_function": [

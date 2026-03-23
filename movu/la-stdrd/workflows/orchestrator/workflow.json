@@ -127,24 +127,46 @@
             }
           },
           "Call_Engine_Movu": {
-            "type": "Workflow",
+            "type": "Compose",
             "inputs": {
-              "host": {
-                "workflow": {
-                  "id": "engine-movu-outbound"
-                }
-              },
-              "body": {
-                "blobUrl": "@body('Parse_Message')?['blob-filepath']",
-                "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
-                "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
-                "correlationId": "@coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])",
-                "partnerKey": "@body('Parse_Interface_Response')?['interface']?['domain']",
-                "idocType": "@body('Parse_Interface_Response')?['interface']?['service']"
-              }
+              "blobUrl": "@body('Parse_Message')?['blob-filepath']",
+              "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
+              "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
+              "correlationId": "@coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])",
+              "partnerKey": "@body('Parse_Interface_Response')?['interface']?['domain']",
+              "idocType": "@body('Parse_Interface_Response')?['interface']?['service']"
             },
             "runAfter": {
               "Parse_Interface_Response": ["SUCCEEDED"]
+            }
+          },
+          "Send_Engine_Movu_Message": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "entityName": "sbst-mesh-warehousing-engine-outbound",
+                "message": {
+                  "contentData": "@string(outputs('Call_Engine_Movu'))",
+                  "contentType": "application/json",
+                  "correlationId": "@coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])",
+                  "messageId": "@guid()",
+                  "label": "@concat('engine-movu-outbound.', outputs('Compose_Cosmos_Query')?['domain'], '.', outputs('Compose_Cosmos_Query')?['service'], '.', outputs('Compose_Cosmos_Query')?['action'], '.v', outputs('Compose_Cosmos_Query')?['version'])",
+                  "userProperties": {
+                    "domain": "@outputs('Compose_Cosmos_Query')?['domain']",
+                    "action": "@outputs('Compose_Cosmos_Query')?['action']",
+                    "service": "@outputs('Compose_Cosmos_Query')?['service']",
+                    "version": "@outputs('Compose_Cosmos_Query')?['version']"
+                  }
+                }
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "serviceBus",
+                "operationId": "sendMessage",
+                "serviceProviderId": "/serviceProviders/serviceBus"
+              }
+            },
+            "runAfter": {
+              "Call_Engine_Movu": ["SUCCEEDED"]
             }
           },
           "Publish_Success_Event": {
@@ -177,7 +199,7 @@
               }
             },
             "runAfter": {
-              "Call_Engine_Movu": ["SUCCEEDED"]
+              "Send_Engine_Movu_Message": ["SUCCEEDED"]
             }
           }
         },

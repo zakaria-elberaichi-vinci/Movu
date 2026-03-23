@@ -3,10 +3,28 @@
     "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
     "contentVersion": "1.0.0.0",
     "triggers": {
-      "manual": {
-        "type": "Request",
-        "kind": "Http",
+      "When_messages_are_available_in_a_topic": {
+        "type": "ServiceProvider",
         "inputs": {
+          "parameters": {
+            "topicName": "sbst-mesh-warehousing-engine-outbound",
+            "subscriptionName": "engine-movu-outbound",
+            "isSessionsEnabled": false
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "receiveTopicMessages",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "Parse_Engine_Message": {
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
           "schema": {
             "type": "object",
             "properties": {
@@ -38,15 +56,6 @@
               "idocType"
             ]
           }
-        }
-      }
-    },
-    "actions": {
-      "Response": {
-        "type": "Response",
-        "kind": "Http",
-        "inputs": {
-          "statusCode": 202
         },
         "runAfter": {}
       },
@@ -66,7 +75,7 @@
           ]
         },
         "runAfter": {
-          "Response": ["SUCCEEDED"]
+          "Parse_Engine_Message": ["SUCCEEDED"]
         }
       },
       "Try": {
@@ -81,7 +90,7 @@
                 "Content-Type": "application/json"
               },
               "body": {
-                "artifactId": "@triggerBody()?['transformationProfileId']"
+                "artifactId": "@body('Parse_Engine_Message')?['transformationProfileId']"
               }
             },
             "runtimeConfiguration": {
@@ -99,7 +108,7 @@
                 "Content-Type": "application/json"
               },
               "body": {
-                "artifactId": "@triggerBody()?['orchestrationProfileId']"
+                "artifactId": "@body('Parse_Engine_Message')?['orchestrationProfileId']"
               }
             },
             "runAfter": {
@@ -126,9 +135,9 @@
                   },
                   "body": {
                     "step": "@items('For_Each_Transformation_Step')",
-                    "correlationId": "@triggerBody()?['correlationId']",
+                    "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
                     "previousStepOutput": "@variables('currentTransformationOutput')",
-                    "blobUrl": "@triggerBody()?['blobUrl']"
+                    "blobUrl": "@body('Parse_Engine_Message')?['blobUrl']"
                   }
                 }
               },
@@ -183,7 +192,7 @@
               "runStatus": "Failed",
               "runError": {
                 "code": "ENGINE_MOVU_OUTBOUND_ERROR",
-                "message": "Engine movu outbound failed. CorrelationId: @{triggerBody()?['correlationId']}"
+                "message": "Engine movu outbound failed. CorrelationId: @{body('Parse_Engine_Message')?['correlationId']}"
               }
             }
           }

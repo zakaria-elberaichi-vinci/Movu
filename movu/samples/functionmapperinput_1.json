@@ -3,15 +3,12 @@
   "sourceFormat": "xml",
   "targetFormat": "json",
   "input": {
-    "accountName": "staappintdevwemovu",
-    "container": "mapper-input",
-    "folderPath": null,
-    "fileName": "basic.xml"
+    "fullFilePath": "mapper-input/order.json"
   },
   "output": {
-    "accountName": "staappintdevwemovu",
     "container": "mapper-output",
     "folderPath": "normalized/xml",
-    "fileName": "xml-basic-result"
+    "fileName": "xml-basic-result",
+    "fullFilePath": "mapper-output/normalized/xml/xml-basic-result.xml"
   }
 }

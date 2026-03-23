@@ -18,6 +18,8 @@ var serviceBusSettings = {
   }
 }
 
+var engineOutboundTopicName = 'sbst-mesh-warehousing-engine-outbound'
+
 // --- Subscription on outbound topic ---
 module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
   name: '${deployment().name}_sub_oo'
@@ -79,4 +81,24 @@ module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
   dependsOn: [
     subscriptionOutboundOrchestrator
   ]
+}
+
+// --- Engine outbound subscription ---
+module subscriptionEngineMovuOutbound '../../_modules/subscriptions.bicep' = {
+  name: '${deployment().name}_sub_emo'
+  scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
+  params: {
+    ServiceBus: serviceBusSettings
+    SbSubscription: {
+      topicName: engineOutboundTopicName
+      subscriptionName: 'engine-movu-outbound'
+      subscriptionforwardTo: ''
+      rules: [
+        {
+          name: 'movu-outbound-filter'
+          sqlFilter: 'domain = ''bemovu1120'' AND action = ''receiveidoc'' AND service = ''wmtoid01'' AND version IS NOT NULL'
+        }
+      ]
+    }
+  }
 }
