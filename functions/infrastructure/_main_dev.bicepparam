@@ -15,7 +15,7 @@ param logisticsWarehousingSettings = {
 }
 
 param sharedSettings = {
-  commonStorageAccountName: 'cdbs-appint-dev-we-common'
+  commonStorageAccountName: 'staappintdevwefacommon03'
   logAnalytics: {
     workspaceName: 'log-appint-dev-we'
     resourceGroupName: 'rg-appint-dev-we-infra'
