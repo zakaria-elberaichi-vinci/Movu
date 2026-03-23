@@ -79,7 +79,7 @@ stages:
 
           - task: AzureFunctionApp@1
             inputs:
-              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
+              azureSubscription: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
               appType: "functionApp"
               appName: $(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)
               resourceGroupName: $(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)
@@ -88,7 +88,7 @@ stages:
           - task: AzureCLI@2
             displayName: "Smoke test OpenAPI endpoints"
             inputs:
-              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
+              azureSubscription: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
               scriptType: bash
               scriptLocation: inlineScript
               inlineScript: |
@@ -126,7 +126,7 @@ stages:
 
           - task: AzureFunctionApp@1
             inputs:
-              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
+              azureSubscription: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
               appType: "functionApp"
               appName: $(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)
               resourceGroupName: $(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)
@@ -135,7 +135,7 @@ stages:
           - task: AzureCLI@2
             displayName: "Smoke test OpenAPI endpoints"
             inputs:
-              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
+              azureSubscription: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
               scriptType: bash
               scriptLocation: inlineScript
               inlineScript: |
@@ -173,7 +173,7 @@ stages:
 
           - task: AzureFunctionApp@1
             inputs:
-              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
+              azureSubscription: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
               appType: "functionApp"
               appName: $(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)
               resourceGroupName: $(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)
@@ -182,7 +182,7 @@ stages:
           - task: AzureCLI@2
             displayName: "Smoke test OpenAPI endpoints"
             inputs:
-              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
+              azureSubscription: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
               scriptType: bash
               scriptLocation: inlineScript
               inlineScript: |
