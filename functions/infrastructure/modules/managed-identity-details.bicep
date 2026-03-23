@@ -10,5 +10,5 @@ var managedIdentityResourceId = extensionResourceId(
 var managedIdentity = reference(managedIdentityResourceId, '2023-01-31', 'full')
 
 output resourceId string = managedIdentityResourceId
-output clientId string = managedIdentity.clientId
-output principalId string = managedIdentity.principalId
+output clientId string = managedIdentity.properties.clientId
+output principalId string = managedIdentity.properties.principalId
