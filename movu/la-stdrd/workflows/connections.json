@@ -3,7 +3,7 @@
   "serviceProviderConnections": {
     "azureBlobStorage": {
       "parameterValues": {
-        "connectionString": "@appsetting('azureBlobStorage_connectionString')"
+        "connectionString": "@appsetting('blobStorage_connectionString')"
       },
       "parameterSetName": "connectionString",
       "serviceProvider": {
