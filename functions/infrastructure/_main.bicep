@@ -17,7 +17,7 @@ var managedIdentityResourceId = extensionResourceId(
 var managedIdentityClientId = reference(managedIdentityResourceId, '2023-01-31', 'full').clientId
 var managedIdentityPrincipalId = reference(managedIdentityResourceId, '2023-01-31', 'full').principalId
 
-module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.6-preview' = {
+module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.7-preview' = {
   name: 'catalog'
   params: {
     env: environment
@@ -30,8 +30,8 @@ resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
 }
 
 resource commonAppServicePlan 'Microsoft.Web/serverfarms@2023-12-01' existing = {
-  name: 'asp-${catalog.outputs.infra.naming.infix}-common01'
-  scope: resourceGroup(sharedSettings.commonResourceGroupName)
+  name: catalog.outputs.Common.appServicePlans.functions03.name
+  scope: resourceGroup(catalog.outputs.Common.resourceGroupName)
 }
 
 module logisticsWarehousingResourceGroup 'br/public:avm/res/resources/resource-group:0.4.1' = {

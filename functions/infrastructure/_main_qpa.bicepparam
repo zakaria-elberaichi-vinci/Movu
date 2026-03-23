@@ -3,7 +3,7 @@ using '_main.bicep'
 param environment = 'qpa'
 
 param logisticsWarehousingSettings = {
-  resourceGroupName: 'rg-appint-qpa-we-logisticswarehousing'
+  resourceGroupName: 'rg-appint-qpa-we-lw-common'
   resourceGroupNameSuffix: 'logisticswarehousing'
   contractVersion: '1.0.0'
   functionAppEnvVar: {}
