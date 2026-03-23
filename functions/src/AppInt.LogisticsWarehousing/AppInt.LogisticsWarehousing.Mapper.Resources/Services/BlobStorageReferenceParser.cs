@@ -53,6 +53,31 @@ public static class BlobStorageReferenceParser
 
         return true;
     }
+
+    public static string? GetNormalizedFullFilePath(BlobStorageReference reference)
+    {
+        if (TryParseFullFilePath(reference.FullFilePath, out var parsedPath))
+        {
+            return BuildFullFilePath(parsedPath.Container, parsedPath.FolderPath, parsedPath.FileName);
+        }
+
+        if (string.IsNullOrWhiteSpace(reference.Container) || string.IsNullOrWhiteSpace(reference.FileName))
+        {
+            return null;
+        }
+
+        return BuildFullFilePath(
+            reference.Container.Trim(),
+            BlobStoragePathBuilder.NormalizeFolderPath(reference.FolderPath),
+            reference.FileName.Trim());
+    }
+
+    private static string BuildFullFilePath(string container, string? folderPath, string fileName)
+    {
+        return string.IsNullOrWhiteSpace(folderPath)
+            ? $"{container}/{fileName}"
+            : $"{container}/{folderPath}/{fileName}";
+    }
 }
 
 public sealed record ParsedBlobStoragePath(

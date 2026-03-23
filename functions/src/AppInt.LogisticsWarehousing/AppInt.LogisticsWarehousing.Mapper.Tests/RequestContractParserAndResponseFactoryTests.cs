@@ -121,6 +121,7 @@ public sealed class RequestContractParserAndResponseFactoryTests
         response.Output.Container.Should().Be("output");
         response.Output.FolderPath.Should().Be("normalized/results");
         response.Output.FileName.Should().Be("result.json");
+        response.Output.FullFilePath.Should().Be("output/normalized/results/result.json");
         response.Formats.Target.Should().Be(FormatNames.Json);
     }
 }

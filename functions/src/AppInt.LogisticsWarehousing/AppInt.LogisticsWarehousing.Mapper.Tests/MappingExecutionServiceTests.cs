@@ -42,6 +42,7 @@ public sealed class MappingExecutionServiceTests
         response.Output.Container.Should().Be("output");
         response.Output.FolderPath.Should().BeNull();
         response.Output.FileName.Should().Be("xml-basic-result.json");
+        response.Output.FullFilePath.Should().Be("output/xml-basic-result.json");
         response.Formats.Source.Should().Be(FormatNames.Xml);
         response.Formats.Target.Should().Be(FormatNames.Json);
 
@@ -78,6 +79,7 @@ public sealed class MappingExecutionServiceTests
 
         outcome.Output.FolderPath.Should().Be("warehouse/outbound");
         outcome.Output.FileName.Should().Be("normalized-output.json");
+        outcome.Output.FullFilePath.Should().Be("output/warehouse/outbound/normalized-output.json");
 
         var actual = blobStorageGateway.GetText(outcome.Output);
         var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-basic/expected.json");
@@ -112,6 +114,7 @@ public sealed class MappingExecutionServiceTests
 
         outcome.Output.FolderPath.Should().Be("warehouse/outbound");
         outcome.Output.FileName.Should().Be("normalized-output.xml");
+        outcome.Output.FullFilePath.Should().Be("output/warehouse/outbound/normalized-output.xml");
 
         var actual = blobStorageGateway.GetText(outcome.Output);
         var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-basic/expected.xml");
@@ -146,6 +149,7 @@ public sealed class MappingExecutionServiceTests
 
         outcome.Output.FolderPath.Should().BeNull();
         outcome.Output.FileName.Should().Be("bare-name.json");
+        outcome.Output.FullFilePath.Should().Be("output/bare-name.json");
     }
 
     [Fact]
@@ -176,6 +180,7 @@ public sealed class MappingExecutionServiceTests
         outcome.Output.Container.Should().Be("output");
         outcome.Output.FolderPath.Should().Be("normalized/orders");
         outcome.Output.FileName.Should().Be("order-lines.json");
+        outcome.Output.FullFilePath.Should().Be("output/normalized/orders/order-lines.json");
 
         var actual = blobStorageGateway.GetText(outcome.Output);
         var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-order-to-order-lines/expected.json");
