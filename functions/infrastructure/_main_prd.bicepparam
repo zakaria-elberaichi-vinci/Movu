@@ -15,7 +15,7 @@ param logisticsWarehousingSettings = {
 }
 
 param sharedSettings = {
-  commonStorageAccountName: 'cdbs-appint-prd-ne-common'
+  commonStorageAccountName: 'staappintprdnefacommon03'
   logAnalytics: {
     workspaceName: 'log-appint-prd-ne'
     resourceGroupName: 'rg-appint-prd-ne-infra'

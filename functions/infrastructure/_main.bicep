@@ -24,7 +24,7 @@ resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
 }
 
 resource commonAppServicePlan 'Microsoft.Web/serverfarms@2023-12-01' existing = {
-  name: catalog.outputs.Common.appServicePlans.functions01.name
+  name: catalog.outputs.Common.appServicePlans.functions03.name
   scope: resourceGroup(catalog.outputs.Common.resourceGroupName)
 }
 
