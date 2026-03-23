@@ -138,11 +138,6 @@
                                             "Read_Input_Blob": [
                                                 "SUCCEEDED"
                                             ]
-                                        },
-                                        "runtimeConfiguration": {
-                                            "contentTransfer": {
-                                                "transferMode": "Chunked"
-                                            }
                                         }
                                     },
                                     "Upload_Output_Blob": {
