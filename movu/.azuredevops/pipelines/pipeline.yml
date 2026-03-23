@@ -15,7 +15,7 @@ variables:
 stages:
   # DEV Deployment Stage
   - stage: deployDev
-    displayName: "DEV"
+    displayName: "🦄 DEV 🦄"
     pool:
       name: "Azure Pipelines"
       vmImage: windows-latest
@@ -39,7 +39,7 @@ stages:
 
   # QPA Deployment Stage
   - stage: deployQpa
-    displayName: "QPA"
+    displayName: "🦄 QPA 🦄"
     pool:
       name: "Azure Pipelines"
       vmImage: windows-latest
@@ -64,7 +64,7 @@ stages:
 
   # PRD Deployment Stage
   - stage: deployPrd
-    displayName: "PRD"
+    displayName: "🦄 PRD 🦄"
     pool:
       name: "Azure Pipelines"
       vmImage: windows-latest
