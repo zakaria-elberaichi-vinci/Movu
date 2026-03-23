@@ -138,6 +138,9 @@
                     "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
                     "previousStepOutput": "@variables('currentTransformationOutput')",
                     "blobUrl": "@body('Parse_Engine_Message')?['blobUrl']"
+                  },
+                  "retryPolicy": {
+                    "type": "none"
                   }
                 }
               },
@@ -148,9 +151,7 @@
                   "value": "@first(body('Call_transformation_workflow'))"
                 },
                 "runAfter": {
-                  "Call_transformation_workflow": [
-                    "SUCCEEDED"
-                  ]
+                  "Call_transformation_workflow": ["SUCCEEDED"]
                 }
               },
               "Append_to_array_variable": {
@@ -160,9 +161,7 @@
                   "value": "@variables('currentTransformationOutput')"
                 },
                 "runAfter": {
-                  "Set_current_transformation_output": [
-                    "SUCCEEDED"
-                  ]
+                  "Set_current_transformation_output": ["SUCCEEDED"]
                 }
               }
             },

@@ -149,11 +149,6 @@
                                                 "operationId": "readBlob",
                                                 "serviceProviderId": "/serviceProviders/AzureBlob"
                                             }
-                                        },
-                                        "runAfter": {
-                                            "Compose_Input_Blob_Name": [
-                                                "SUCCEEDED"
-                                            ]
                                         }
                                     },
                                     "Transform_using_Data_Mapper_XSLT": {
