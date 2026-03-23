@@ -1,0 +1,17 @@
+{
+  "mappingKey": "xml-to-json-basic",
+  "sourceFormat": "xml",
+  "targetFormat": "json",
+  "input": {
+    "accountName": "staappintdevwemovu",
+    "container": "mapper-input",
+    "folderPath": null,
+    "fileName": "basic.xml"
+  },
+  "output": {
+    "accountName": "staappintdevwemovu",
+    "container": "mapper-output",
+    "folderPath": "normalized/xml",
+    "fileName": "xml-basic-result"
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "mappingKey": "json-order-to-order-lines",
+  "sourceFormat": "json",
+  "targetFormat": "json",
+  "input": {
+    "accountName": "staappintdevwemovu",
+    "container": "mapper-input",
+    "folderPath": null,
+    "fileName": "order.json"
+  },
+  "output": {
+    "accountName": "staappintdevwemovu",
+    "container": "mapper-output",
+    "folderPath": "normalized/orders",
+    "fileName": "order-lines"
+  }
+}

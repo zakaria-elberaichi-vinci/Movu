@@ -1,7 +1,7 @@
 {
   "managedApiConnections": {},
   "serviceProviderConnections": {
-    "azureBlobStorage": {
+    "blobStorage": {
       "parameterValues": {
         "connectionString": "@appsetting('blobStorage_connectionString')"
       },

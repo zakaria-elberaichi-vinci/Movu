@@ -113,7 +113,7 @@
                                                 "inferContentType": "true"
                                             },
                                             "serviceProviderConfiguration": {
-                                                "connectionName": "azureBlobStorage",
+                                                "connectionName": "blobStorage",
                                                 "operationId": "readBlob",
                                                 "serviceProviderId": "/serviceProviders/AzureBlob"
                                             }
@@ -155,7 +155,7 @@
                                                 "overrideIfExists": "true"
                                             },
                                             "serviceProviderConfiguration": {
-                                                "connectionName": "azureBlobStorage",
+                                                "connectionName": "blobStorage",
                                                 "operationId": "uploadBlob",
                                                 "serviceProviderId": "/serviceProviders/AzureBlob"
                                             }

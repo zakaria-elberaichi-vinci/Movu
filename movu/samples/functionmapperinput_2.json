@@ -1,0 +1,17 @@
+{
+  "mappingKey": "json-to-json-basic",
+  "sourceFormat": "json",
+  "targetFormat": "json",
+  "input": {
+    "accountName": "staappintdevwemovu",
+    "container": "mapper-input",
+    "folderPath": null,
+    "fileName": "basic.json"
+  },
+  "output": {
+    "accountName": "staappintdevwemovu",
+    "container": "mapper-output",
+    "folderPath": "normalized/json",
+    "fileName": "normalized-output"
+  }
+}
