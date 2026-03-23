@@ -96,7 +96,7 @@ module subscriptionEngineMovuOutbound '../../_modules/subscriptions.bicep' = {
       rules: [
         {
           name: 'movu-outbound-filter'
-          sqlFilter: 'domain = \'bemovu1120\' AND action = \'receiveidoc\' AND service = \'wmtoid01\' AND version = \'1.0\''
+          sqlFilter: 'domain = \'bemovu1120\' AND action = \'receiveidoc\' AND service = \'wmtoid01\' AND version = \'1\''
         }
       ]
     }
