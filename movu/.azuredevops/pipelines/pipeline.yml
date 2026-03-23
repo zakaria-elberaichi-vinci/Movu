@@ -2,20 +2,20 @@ trigger:
   branches:
     include:
     - development
+    - feature/*
     - qpa
     - prd
   paths:
     include:
-    - movu/**
-    exclude:
-    - movu/la-stdrd/workflows/**
+    - movu/*
 
 variables:
   - template: ../../../_variables/dev/devops-dev.yml
 
 stages:
+  # DEV Deployment Stage
   - stage: deployDev
-    displayName: "DEV"
+    displayName: "ðŸ§ª DEV"
     pool:
       name: "Azure Pipelines"
       vmImage: windows-latest
@@ -23,7 +23,7 @@ stages:
     - template: ../../../_variables/dev/devops-dev.yml
     jobs:
       - deployment: deployMovuDev
-        displayName: "Deploy Movu to DEV"
+        displayName: "ðŸ§ª Deploy Movu to DEV"
         environment: "DEV"
         strategy:
           runOnce:
@@ -36,11 +36,10 @@ stages:
                     resourceGroupName: 'rg-appint-dev-we-lw-common'
                     environment: 'dev'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
-                    deployInfrastructure: true
-                    deployWorkflows: false
 
+  # QPA Deployment Stage
   - stage: deployQpa
-    displayName: "QPA"
+    displayName: "ðŸŽ¯ QPA"
     pool:
       name: "Azure Pipelines"
       vmImage: windows-latest
@@ -49,7 +48,7 @@ stages:
     - template: ../../../_variables/qpa/devops-qpa.yml
     jobs:
       - deployment: deployMovuQpa
-        displayName: "Deploy Movu to QPA"
+        displayName: "ðŸŽ¯ Deploy Movu to QPA"
         environment: "QPA"
         strategy:
           runOnce:
@@ -62,11 +61,10 @@ stages:
                     resourceGroupName: 'rg-appint-qpa-we-lw-common'
                     environment: 'qpa'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
-                    deployInfrastructure: true
-                    deployWorkflows: false
 
+  # PRD Deployment Stage
   - stage: deployPrd
-    displayName: "PRD"
+    displayName: "ðŸš€ PRD"
     pool:
       name: "Azure Pipelines"
       vmImage: windows-latest
@@ -75,7 +73,7 @@ stages:
     - template: ../../../_variables/prd/devops-prd.yml
     jobs:
       - deployment: deployMovuPrd
-        displayName: "Deploy Movu to PRD"
+        displayName: "ðŸ­ Deploy Movu to PRD"
         environment: "PRD"
         strategy:
           runOnce:
@@ -88,5 +86,3 @@ stages:
                     resourceGroupName: 'rg-appint-prd-ne-lw-common'
                     environment: 'prd'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
-                    deployInfrastructure: true
-                    deployWorkflows: false
