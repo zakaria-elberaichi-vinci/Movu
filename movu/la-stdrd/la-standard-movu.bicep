@@ -109,7 +109,6 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     WEBSITE_CONTENTSHARE: storageAccount.name
     WEBSITE_NODE_DEFAULT_VERSION: '~22'
     WEBSITE_LOAD_USER_PROFILE: '1'
-    blobStorage_connectionString: 'DefaultEndpointsProtocol=https;AccountName=${storageAccount.name};AccountKey=${storageAccount.listKeys().keys[0].value};EndpointSuffix=core.windows.net'
     environment: environmentShortName
     serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'
     eventGridPublish_topicEndpoint: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-topicendpoint)'
