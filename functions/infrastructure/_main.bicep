@@ -109,6 +109,11 @@ module functionApp 'br/public:avm/res/web/site:0.15.1' = {
       AzureWebJobsStorage__accountName: storageAccountName
       AzureWebJobsStorage__credential: 'managedidentity'
       APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.outputs.connectionString
+      OpenApi__AuthLevel__Document: 'Function'
+      OpenApi__AuthLevel__UI: 'Function'
+      OpenApi__HideDocument: false
+      OpenApi__HideSwaggerUI: false
+      OpenApi__ForceHttps: true
       MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityClientId
       MapperPlatform__ContractVersion: logisticsWarehousingSettings.contractVersion
       MapperPlatform__SupportedMappings: 'xml-to-json-basic,json-to-json-basic,json-order-to-order-lines'

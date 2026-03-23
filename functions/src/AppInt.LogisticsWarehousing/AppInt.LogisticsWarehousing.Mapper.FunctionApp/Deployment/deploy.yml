@@ -79,11 +79,37 @@ stages:
 
           - task: AzureFunctionApp@1
             inputs:
-              azureSubscription: "PuratosIntegration-DEV-Pipeline"
+              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
               appType: "functionApp"
               appName: $(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)
               resourceGroupName: $(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)
               package: $(Pipeline.Workspace)/build_LogisticsWarehousingMapper/*.zip
+
+          - task: AzureCLI@2
+            displayName: "Smoke test OpenAPI endpoints"
+            inputs:
+              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                keys_json=$(az functionapp keys list \
+                  --name "$(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)" \
+                  --resource-group "$(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)" \
+                  -o json)
+
+                host_key=$(python -c "import json,sys; data=json.load(sys.stdin); print(((data.get('functionKeys') or {}).get('default')) or data.get('masterKey') or data.get('default') or '')" <<< "$keys_json")
+
+                if [ -z "$host_key" ]; then
+                  echo "Failed to resolve a function app key for OpenAPI smoke testing."
+                  echo "$keys_json"
+                  exit 1
+                fi
+
+                base_url="https://$(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME).azurewebsites.net/api"
+                curl -fsS "${base_url}/openapi/v3.json?code=${host_key}" > /tmp/openapi.json
+                grep -q "\"openapi\"" /tmp/openapi.json
+                curl -fsS "${base_url}/swagger/ui?code=${host_key}" > /tmp/swagger-ui.html
+                grep -qi "swagger" /tmp/swagger-ui.html
 
   - stage: QPA
     displayName: "🎯 QPA"
@@ -100,11 +126,37 @@ stages:
 
           - task: AzureFunctionApp@1
             inputs:
-              azureSubscription: "PuratosIntegration-QPA-Pipeline"
+              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
               appType: "functionApp"
               appName: $(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)
               resourceGroupName: $(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)
               package: $(Pipeline.Workspace)/build_LogisticsWarehousingMapper/*.zip
+
+          - task: AzureCLI@2
+            displayName: "Smoke test OpenAPI endpoints"
+            inputs:
+              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                keys_json=$(az functionapp keys list \
+                  --name "$(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)" \
+                  --resource-group "$(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)" \
+                  -o json)
+
+                host_key=$(python -c "import json,sys; data=json.load(sys.stdin); print(((data.get('functionKeys') or {}).get('default')) or data.get('masterKey') or data.get('default') or '')" <<< "$keys_json")
+
+                if [ -z "$host_key" ]; then
+                  echo "Failed to resolve a function app key for OpenAPI smoke testing."
+                  echo "$keys_json"
+                  exit 1
+                fi
+
+                base_url="https://$(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME).azurewebsites.net/api"
+                curl -fsS "${base_url}/openapi/v3.json?code=${host_key}" > /tmp/openapi.json
+                grep -q "\"openapi\"" /tmp/openapi.json
+                curl -fsS "${base_url}/swagger/ui?code=${host_key}" > /tmp/swagger-ui.html
+                grep -qi "swagger" /tmp/swagger-ui.html
 
   - stage: PRD
     displayName: "🚀 PRD"
@@ -121,9 +173,34 @@ stages:
 
           - task: AzureFunctionApp@1
             inputs:
-              azureSubscription: "PuratosIntegration-PRD-Pipeline"
+              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
               appType: "functionApp"
               appName: $(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)
               resourceGroupName: $(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)
               package: $(Pipeline.Workspace)/build_LogisticsWarehousingMapper/*.zip
 
+          - task: AzureCLI@2
+            displayName: "Smoke test OpenAPI endpoints"
+            inputs:
+              azureSubscription: $(APPINT_SERVICECONNECTION_NAME)
+              scriptType: bash
+              scriptLocation: inlineScript
+              inlineScript: |
+                keys_json=$(az functionapp keys list \
+                  --name "$(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)" \
+                  --resource-group "$(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)" \
+                  -o json)
+
+                host_key=$(python -c "import json,sys; data=json.load(sys.stdin); print(((data.get('functionKeys') or {}).get('default')) or data.get('masterKey') or data.get('default') or '')" <<< "$keys_json")
+
+                if [ -z "$host_key" ]; then
+                  echo "Failed to resolve a function app key for OpenAPI smoke testing."
+                  echo "$keys_json"
+                  exit 1
+                fi
+
+                base_url="https://$(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME).azurewebsites.net/api"
+                curl -fsS "${base_url}/openapi/v3.json?code=${host_key}" > /tmp/openapi.json
+                grep -q "\"openapi\"" /tmp/openapi.json
+                curl -fsS "${base_url}/swagger/ui?code=${host_key}" > /tmp/swagger-ui.html
+                grep -qi "swagger" /tmp/swagger-ui.html

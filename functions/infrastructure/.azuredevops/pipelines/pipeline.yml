@@ -74,7 +74,6 @@ stages:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     environment: ${{ variables['APPINT_ENVIRONMENT_SHORTNAME'] }}
                     azureResourceGroupName: ${{ variables['APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP'] }}
-                    azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
                     date: ${{ variables['Date'] }}
 
@@ -99,7 +98,6 @@ stages:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     environment: ${{ variables['APPINT_ENVIRONMENT_SHORTNAME'] }}
                     azureResourceGroupName: ${{ variables['APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP'] }}
-                    azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
                     date: ${{ variables['Date'] }}
 
@@ -124,7 +122,5 @@ stages:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     environment: ${{ variables['APPINT_ENVIRONMENT_SHORTNAME'] }}
                     azureResourceGroupName: ${{ variables['APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP'] }}
-                    azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
                     date: ${{ variables['Date'] }}
-
