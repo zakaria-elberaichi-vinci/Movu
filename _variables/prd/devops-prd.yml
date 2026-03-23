@@ -1,3 +1,4 @@
+variables:
   APPINT_APIMSERVICE_RESOURCEGROUP: "rg-appint-prd-ne-infra"
   APPINT_AZURESUBSCRIPTION_NAME: "Puratos Group Integration PRD"
   APPINT_ENVIRONMENT_SHORTNAME: "prd"
