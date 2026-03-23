@@ -6,7 +6,9 @@ param logisticsWarehousingSettings = {
   resourceGroupName: 'rg-appint-qpa-we-lw-common'
   resourceGroupNameSuffix: 'logisticswarehousing'
   contractVersion: '1.0.0'
-  functionAppEnvVar: {}
+  functionAppEnvVar: {
+    MapperPlatform__Storage__DefaultAccountName: 'staappintegrationqpa01'
+  }
   tags: {
     CostCenter: '1100X70301'
     Environment: 'qpa'

@@ -6,7 +6,9 @@ param logisticsWarehousingSettings = {
   resourceGroupName: 'rg-appint-dev-we-lw-common'
   resourceGroupNameSuffix: 'logisticswarehousing'
   contractVersion: '1.0.0'
-  functionAppEnvVar: {}
+  functionAppEnvVar: {
+    MapperPlatform__Storage__DefaultAccountName: 'staappintegrationdev01'
+  }
   tags: {
     CostCenter: '1100X70301'
     Environment: 'dev'

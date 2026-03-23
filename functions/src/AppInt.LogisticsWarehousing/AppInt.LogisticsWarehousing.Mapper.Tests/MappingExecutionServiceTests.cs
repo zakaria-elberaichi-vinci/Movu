@@ -149,6 +149,40 @@ public sealed class MappingExecutionServiceTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_Should_Map_Order_Lines_Using_FullFilePath_And_Default_Account()
+    {
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText(
+            "testaccount",
+            "input",
+            null,
+            "order.json",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-order-to-order-lines/input.json"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway, defaultAccountName: "testaccount");
+        var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
+
+        var outcome = await executionService.ExecuteAsync(
+            CreateFullPathRequest(
+                "json-order-to-order-lines",
+                FormatNames.Json,
+                FormatNames.Json,
+                "input/order.json",
+                "output/normalized/orders/order-lines.json"),
+            new RequestExecutionMetadata("corr-order", "trace-order"),
+            CancellationToken.None);
+
+        outcome.Output.AccountName.Should().Be("testaccount");
+        outcome.Output.Container.Should().Be("output");
+        outcome.Output.FolderPath.Should().Be("normalized/orders");
+        outcome.Output.FileName.Should().Be("order-lines.json");
+
+        var actual = blobStorageGateway.GetText(outcome.Output);
+        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-order-to-order-lines/expected.json");
+        FixtureAssertions.AssertJsonEquivalent(expected, actual);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_Should_Reject_Invalid_Request_Before_Mapping()
     {
         await using var serviceProvider = TestServiceProviderFactory.Create(new InMemoryBlobStorageGateway());
@@ -286,6 +320,29 @@ public sealed class MappingExecutionServiceTests
                 Container = "output",
                 FolderPath = folderPath,
                 FileName = fileName
+            }
+        };
+    }
+
+    private static MappingExecutionRequest CreateFullPathRequest(
+        string mappingKey,
+        string sourceFormat,
+        string targetFormat,
+        string inputFullFilePath,
+        string outputFullFilePath)
+    {
+        return new MappingExecutionRequest
+        {
+            MappingKey = mappingKey,
+            SourceFormat = sourceFormat,
+            TargetFormat = targetFormat,
+            Input = new BlobStorageReference
+            {
+                FullFilePath = inputFullFilePath
+            },
+            Output = new BlobStorageReference
+            {
+                FullFilePath = outputFullFilePath
             }
         };
     }

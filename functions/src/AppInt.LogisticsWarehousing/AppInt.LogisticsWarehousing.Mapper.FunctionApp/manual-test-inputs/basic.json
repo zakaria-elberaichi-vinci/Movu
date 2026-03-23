@@ -1,8 +1,0 @@
-{
-  "sourceName": "  Generic   Example  ",
-  "status": "ready for review",
-  "lines": [
-    { "sku": "ABC-01", "quantity": 2 },
-    { "sku": "XYZ-02", "quantity": 5 }
-  ]
-}

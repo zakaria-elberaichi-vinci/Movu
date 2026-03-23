@@ -23,6 +23,34 @@ public sealed class RequestContractParserAndResponseFactoryTests
     }
 
     [Fact]
+    public async Task ParseAsync_Should_Deserialize_FullFilePath_References()
+    {
+        await using var serviceProvider = TestServiceProviderFactory.Create();
+        var parser = serviceProvider.GetRequiredService<IRequestContractParser>();
+
+        var request = await parser.ParseAsync(
+            """
+            {
+              "mappingKey": "json-order-to-order-lines",
+              "sourceFormat": "json",
+              "targetFormat": "json",
+              "input": {
+                "fullFilePath": "mapper-input/order.json"
+              },
+              "output": {
+                "fullFilePath": "mapper-output/normalized/orders/order-lines.json"
+              }
+            }
+            """,
+            CancellationToken.None);
+
+        request.Input!.FullFilePath.Should().Be("mapper-input/order.json");
+        request.Input.AccountName.Should().BeNull();
+        request.Output!.FullFilePath.Should().Be("mapper-output/normalized/orders/order-lines.json");
+        request.Output.Container.Should().BeNull();
+    }
+
+    [Fact]
     public void CreateError_Should_Return_Standardized_Error_Envelope()
     {
         using var serviceProvider = TestServiceProviderFactory.Create();

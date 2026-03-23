@@ -52,16 +52,10 @@ To add a new mapping:
   "sourceFormat": "json",
   "targetFormat": "json",
   "input": {
-    "accountName": "cdbs-appint-dev-we-common",
-    "container": "mapper-input",
-    "folderPath": "incoming/orders",
-    "fileName": "source.json"
+    "fullFilePath": "mapper-input/incoming/orders/source.json"
   },
   "output": {
-    "accountName": "cdbs-appint-dev-we-common",
-    "container": "mapper-output",
-    "folderPath": "normalized/orders",
-    "fileName": "order-123"
+    "fullFilePath": "mapper-output/normalized/orders/order-123"
   },
   "options": {
     "sampleOption": "value"
@@ -71,6 +65,13 @@ To add a new mapping:
   }
 }
 ```
+
+`input` and `output` support two equivalent forms:
+
+- compact: `fullFilePath` formatted as `container[/folder...]/filename.ext`
+- structured: `container`, optional `folderPath`, and `fileName`
+
+`accountName` remains supported on both objects, but it becomes optional when `MapperPlatform__Storage__DefaultAccountName` is configured for the environment.
 
 ### Success Response Example
 
@@ -93,7 +94,7 @@ To add a new mapping:
   "version": "1.0.0",
   "warnings": [],
   "output": {
-    "accountName": "cdbs-appint-dev-we-common",
+    "accountName": "staappintegrationdev01",
     "container": "mapper-output",
     "folderPath": "normalized/orders",
     "fileName": "order-123.json"
@@ -166,16 +167,10 @@ Sample request:
   "sourceFormat": "json",
   "targetFormat": "json",
   "input": {
-    "accountName": "cdbs-appint-dev-we-common",
-    "container": "mapper-input",
-    "folderPath": "incoming/orders",
-    "fileName": "source.json"
+    "fullFilePath": "mapper-input/order.json"
   },
   "output": {
-    "accountName": "cdbs-appint-dev-we-common",
-    "container": "mapper-output",
-    "folderPath": "normalized/orders",
-    "fileName": "order-lines"
+    "fullFilePath": "mapper-output/normalized/orders/order-lines"
   }
 }
 ```
@@ -191,16 +186,12 @@ curl -X POST "http://localhost:7071/api/mappings/execute" \
     "sourceFormat": "xml",
     "targetFormat": "json",
     "input": {
-      "accountName": "cdbs-appint-dev-we-common",
-      "container": "mapper-input",
-      "folderPath": "incoming/xml",
-      "fileName": "source.xml"
+      "accountName": "staappintegrationdev01",
+      "fullFilePath": "mapper-input/source.xml"
     },
     "output": {
-      "accountName": "cdbs-appint-dev-we-common",
-      "container": "mapper-output",
-      "folderPath": "normalized/xml",
-      "fileName": "source"
+      "accountName": "staappintegrationdev01",
+      "fullFilePath": "mapper-output/normalized/xml/source"
     }
   }'
 ```
