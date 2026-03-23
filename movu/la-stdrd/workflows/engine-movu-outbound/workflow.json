@@ -57,6 +57,11 @@
             {
               "name": "transformationOutput",
               "type": "array"
+            },
+            {
+              "name": "currentTransformationOutput",
+              "type": "object",
+              "value": {}
             }
           ]
         },
@@ -109,6 +114,7 @@
           "For_Each_Transformation_Step": {
             "type": "Foreach",
             "foreach": "@body('Cosmos_Get_Transformation_Artifact')?.steps",
+            "operationOptions": "Sequential",
             "actions": {
               "Call_transformation_workflow": {
                 "type": "Workflow",
@@ -120,18 +126,34 @@
                   },
                   "body": {
                     "step": "@items('For_Each_Transformation_Step')",
-                    "correlationId": "@triggerBody()?['correlationId']"
+                    "correlationId": "@triggerBody()?['correlationId']",
+                    "previousStepOutput": "@variables('currentTransformationOutput')",
+                    "blobUrl": "@triggerBody()?['blobUrl']"
                   }
+                }
+              },
+              "Set_current_transformation_output": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "currentTransformationOutput",
+                  "value": "@first(body('Call_transformation_workflow'))"
+                },
+                "runAfter": {
+                  "Call_transformation_workflow": [
+                    "SUCCEEDED"
+                  ]
                 }
               },
               "Append_to_array_variable": {
                 "type": "AppendToArrayVariable",
                 "inputs": {
                   "name": "transformationOutput",
-                  "value": "@body('Call_transformation_workflow')"
+                  "value": "@variables('currentTransformationOutput')"
                 },
                 "runAfter": {
-                  "Call_transformation_workflow": ["SUCCEEDED"]
+                  "Set_current_transformation_output": [
+                    "SUCCEEDED"
+                  ]
                 }
               }
             },

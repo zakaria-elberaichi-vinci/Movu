@@ -1,6 +1,16 @@
 {
   "managedApiConnections": {},
   "serviceProviderConnections": {
+    "azureBlobStorage": {
+      "parameterValues": {
+        "connectionString": "@appsetting('azureBlobStorage_connectionString')"
+      },
+      "parameterSetName": "connectionString",
+      "serviceProvider": {
+        "id": "/serviceProviders/AzureBlob"
+      },
+      "displayName": "Azure Blob Storage"
+    },
     "eventGridPublish": {
       "parameterValues": {
         "topicEndpoint": "@appsetting('eventGridPublish_topicEndpoint')",

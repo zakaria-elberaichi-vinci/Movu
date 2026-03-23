@@ -15,6 +15,12 @@
                             },
                             "correlationId": {
                                 "type": "string"
+                            },
+                            "previousStepOutput": {
+                                "type": "object"
+                            },
+                            "blobUrl": {
+                                "type": "string"
                             }
                         },
                         "required": [
@@ -29,9 +35,54 @@
             "Try": {
                 "type": "Scope",
                 "actions": {
+                    "Compose_Effective_Input": {
+                        "type": "Compose",
+                        "inputs": "@coalesce(triggerBody()?['previousStepOutput']?['output'], triggerBody()?['step']?['input'])"
+                    },
+                    "Compose_Output_File_Extension": {
+                        "type": "Compose",
+                        "inputs": "@toLower(coalesce(triggerBody()?['step']?['output']?['fileExtension'], triggerBody()?['step']?['targetFormat'], if(contains(coalesce(outputs('Compose_Effective_Input')?['fileName'], ''), '.'), last(split(outputs('Compose_Effective_Input')?['fileName'], '.')), 'dat')))",
+                        "runAfter": {
+                            "Compose_Effective_Input": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Compose_Output_File_Name": {
+                        "type": "Compose",
+                        "inputs": "@concat(triggerBody()?['step']?['id'], '_', triggerBody()?['correlationId'], '.', outputs('Compose_Output_File_Extension'))",
+                        "runAfter": {
+                            "Compose_Output_File_Extension": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Compose_Output_Blob_Name": {
+                        "type": "Compose",
+                        "inputs": "@if(or(equals(triggerBody()?['step']?['output']?['folderPath'], null), equals(triggerBody()?['step']?['output']?['folderPath'], '')), outputs('Compose_Output_File_Name'), concat(triggerBody()?['step']?['output']?['folderPath'], '/', outputs('Compose_Output_File_Name')))",
+                        "runAfter": {
+                            "Compose_Output_File_Name": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
+                    "Compose_Effective_Output": {
+                        "type": "Compose",
+                        "inputs": "@setProperty(setProperty(triggerBody()?['step']?['output'], 'fileName', outputs('Compose_Output_File_Name')), 'blobName', outputs('Compose_Output_Blob_Name'))",
+                        "runAfter": {
+                            "Compose_Output_Blob_Name": [
+                                "SUCCEEDED"
+                            ]
+                        }
+                    },
                     "Switch": {
                         "type": "Switch",
                         "expression": "@triggerBody()?['step']?.type",
+                        "runAfter": {
+                            "Compose_Effective_Output": [
+                                "SUCCEEDED"
+                            ]
+                        },
                         "default": {
                             "actions": {
                                 "Terminate": {
@@ -49,15 +100,44 @@
                         "cases": {
                             "Case_datamapper": {
                                 "actions": {
+                                    "Compose_Input_Blob_Name": {
+                                        "type": "Compose",
+                                        "inputs": "@if(or(equals(outputs('Compose_Effective_Input')?['folderPath'], null), equals(outputs('Compose_Effective_Input')?['folderPath'], '')), outputs('Compose_Effective_Input')?['fileName'], concat(outputs('Compose_Effective_Input')?['folderPath'], '/', outputs('Compose_Effective_Input')?['fileName']))"
+                                    },
+                                    "Read_Input_Blob": {
+                                        "type": "ServiceProvider",
+                                        "inputs": {
+                                            "parameters": {
+                                                "containerName": "@outputs('Compose_Effective_Input')?['container']",
+                                                "blobName": "@outputs('Compose_Input_Blob_Name')",
+                                                "inferContentType": "true"
+                                            },
+                                            "serviceProviderConfiguration": {
+                                                "connectionName": "azureBlobStorage",
+                                                "operationId": "readBlob",
+                                                "serviceProviderId": "/serviceProviders/AzureBlob"
+                                            }
+                                        },
+                                        "runAfter": {
+                                            "Compose_Input_Blob_Name": [
+                                                "SUCCEEDED"
+                                            ]
+                                        }
+                                    },
                                     "Transform_using_Data_Mapper_XSLT": {
                                         "type": "Xslt",
                                         "kind": "DataMapper",
                                         "inputs": {
-                                            "content": "@string(coalesce(triggerBody()?['step']?['content'], triggerBody()?['step']?['payload'], triggerBody()?['step']?['input'], triggerBody()?['step']?['body']))",
+                                            "content": "@string(body('Read_Input_Blob')?['content'])",
                                             "map": {
                                                 "source": "LogicApp",
-                                                "name": "@coalesce(triggerBody()?['step']?['xsltMapName'], triggerBody()?['step']?['mapName'], triggerBody()?['step']?['map']?['name'], triggerBody()?['step']?['name'], 'MapIdOrderlines.xslt')"
+                                                "name": "@coalesce(triggerBody()?['step']?['xsltMapName'], triggerBody()?['step']?['mapName'], triggerBody()?['step']?['map']?['name'], if(endsWith(coalesce(triggerBody()?['step']?['mappingKey'], ''), '.xslt'), triggerBody()?['step']?['mappingKey'], null), triggerBody()?['step']?['name'], 'MapIdOrderlines.xslt')"
                                             }
+                                        },
+                                        "runAfter": {
+                                            "Read_Input_Blob": [
+                                                "SUCCEEDED"
+                                            ]
                                         },
                                         "runtimeConfiguration": {
                                             "contentTransfer": {
@@ -65,14 +145,35 @@
                                             }
                                         }
                                     },
+                                    "Upload_Output_Blob": {
+                                        "type": "ServiceProvider",
+                                        "inputs": {
+                                            "parameters": {
+                                                "containerName": "@outputs('Compose_Effective_Output')?['container']",
+                                                "blobName": "@outputs('Compose_Effective_Output')?['blobName']",
+                                                "content": "@string(body('Transform_using_Data_Mapper_XSLT'))",
+                                                "overrideIfExists": "true"
+                                            },
+                                            "serviceProviderConfiguration": {
+                                                "connectionName": "azureBlobStorage",
+                                                "operationId": "uploadBlob",
+                                                "serviceProviderId": "/serviceProviders/AzureBlob"
+                                            }
+                                        },
+                                        "runAfter": {
+                                            "Transform_using_Data_Mapper_XSLT": [
+                                                "SUCCEEDED"
+                                            ]
+                                        }
+                                    },
                                     "Set_variable_response_after_datamapper": {
                                         "type": "SetVariable",
                                         "inputs": {
                                             "name": "response",
-                                            "value": "@body(json(string(body('Transform_using_Data_Mapper_XSLT'))))"
+                                            "value": "@createArray(json(concat('{', '\"status\":\"Succeeded\",', '\"stepId\":\"', replace(string(triggerBody()?['step']?['id']), '\"', '\\\\\"'), '\",', '\"stepType\":\"', replace(string(triggerBody()?['step']?['type']), '\"', '\\\\\"'), '\",', '\"mappingKey\":', if(equals(triggerBody()?['step']?['mappingKey'], null), 'null', concat('\"', replace(string(triggerBody()?['step']?['mappingKey']), '\"', '\\\\\"'), '\"')), ',', '\"mapName\":', '\"', replace(string(coalesce(triggerBody()?['step']?['xsltMapName'], triggerBody()?['step']?['mapName'], triggerBody()?['step']?['map']?['name'], if(endsWith(coalesce(triggerBody()?['step']?['mappingKey'], ''), '.xslt'), triggerBody()?['step']?['mappingKey'], null), triggerBody()?['step']?['name'], 'MapIdOrderlines.xslt')), '\"', '\\\\\"'), '\"', ',', '\"input\":', string(outputs('Compose_Effective_Input')), ',', '\"output\":', string(outputs('Compose_Effective_Output')), '}')))"
                                         },
                                         "runAfter": {
-                                            "Transform_using_Data_Mapper_XSLT": [
+                                            "Upload_Output_Blob": [
                                                 "SUCCEEDED"
                                             ]
                                         }
@@ -82,11 +183,33 @@
                             },
                             "Case_function": {
                                 "actions": {
+                                    "Compose_Function_Request": {
+                                        "type": "Compose",
+                                        "inputs": {
+                                            "functionName": "@triggerBody()?['step']?['functionName']",
+                                            "sourceFormat": "@triggerBody()?['step']?['sourceFormat']",
+                                            "targetFormat": "@triggerBody()?['step']?['targetFormat']",
+                                            "correlationId": "@triggerBody()?['correlationId']",
+                                            "input": "@outputs('Compose_Effective_Input')",
+                                            "output": "@outputs('Compose_Effective_Output')",
+                                            "options": "@triggerBody()?['step']?['options']",
+                                            "metadata": "@triggerBody()?['step']?['metadata']"
+                                        }
+                                    },
                                     "HTTP_execute_function": {
                                         "type": "Http",
                                         "inputs": {
-                                            "uri": "https://www.google.com",
-                                            "method": "POST"
+                                            "uri": "@coalesce(triggerBody()?['step']?['functionCallbackUrl'], triggerBody()?['step']?['functionUrl'])",
+                                            "method": "POST",
+                                            "headers": {
+                                                "Content-Type": "application/json"
+                                            },
+                                            "body": "@outputs('Compose_Function_Request')"
+                                        },
+                                        "runAfter": {
+                                            "Compose_Function_Request": [
+                                                "SUCCEEDED"
+                                            ]
                                         },
                                         "runtimeConfiguration": {
                                             "contentTransfer": {
@@ -98,7 +221,7 @@
                                         "type": "SetVariable",
                                         "inputs": {
                                             "name": "response",
-                                            "value": "@body('HTTP_execute_function')"
+                                            "value": "@createArray(json(concat('{', '\"status\":\"Succeeded\",', '\"stepId\":\"', replace(string(triggerBody()?['step']?['id']), '\"', '\\\\\"'), '\",', '\"stepType\":\"', replace(string(triggerBody()?['step']?['type']), '\"', '\\\\\"'), '\",', '\"functionName\":\"', replace(string(triggerBody()?['step']?['functionName']), '\"', '\\\\\"'), '\",', '\"input\":', string(outputs('Compose_Effective_Input')), ',', '\"output\":', string(coalesce(body('HTTP_execute_function')?['output'], outputs('Compose_Effective_Output'))), ',', '\"functionResponse\":', string(body('HTTP_execute_function')), '}')))"
                                         },
                                         "runAfter": {
                                             "HTTP_execute_function": [
