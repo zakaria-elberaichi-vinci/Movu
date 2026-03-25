@@ -27,7 +27,7 @@
           "Parse_Message": {
             "type": "ParseJson",
             "inputs": {
-              "content": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
+              "content": "@json(triggerBody()?['contentData'])",
               "schema": {
                 "type": "object",
                 "properties": {
@@ -44,7 +44,7 @@
           "Compose_Cosmos_Query": {
             "type": "Compose",
             "inputs": {
-              "domain": "@{if(not(empty(triggerBody()?['userProperties']?.RCVPRN)),toLower(triggerBody()?['userProperties']?.RCVPRN),toLower(triggerBody()?['userProperties']?.Domain))}",
+              "domain": "@{toLower(triggerBody()?['userProperties']?.Domain)}",
               "action": "@{toLower(triggerBody()?['userProperties']?.Action)}",
               "service": "@{toLower(triggerBody()?['userProperties']?.Service)}",
               "version": "@{first(split(string(triggerBody()?['userProperties']?.Version), '.'))}"
@@ -132,7 +132,7 @@
               "blobUrl": "@body('Parse_Message')?['blob-filepath']",
               "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
               "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
-              "correlationId": "@coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])",
+              "correlationId": "@triggerBody()?['correlationId']",
               "partnerKey": "@body('Parse_Interface_Response')?['interface']?['domain']",
               "idocType": "@body('Parse_Interface_Response')?['interface']?['service']"
             },
@@ -148,7 +148,7 @@
                 "message": {
                   "contentData": "@string(outputs('Call_Engine_Movu'))",
                   "contentType": "application/json",
-                  "correlationId": "@coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])",
+                  "correlationId": "@triggerBody()?['correlationId']",
                   "messageId": "@guid()",
                   "label": "@concat('engine-movu-outbound.', outputs('Compose_Cosmos_Query')?['domain'], '.', outputs('Compose_Cosmos_Query')?['service'], '.', outputs('Compose_Cosmos_Query')?['action'], '.v', outputs('Compose_Cosmos_Query')?['version'])",
                   "userProperties": {
@@ -177,7 +177,7 @@
                   {
                     "data": {
                       "businessFlow": "bemovu1120",
-                      "correlationId": "@{coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])}",
+                      "correlationId": "@{triggerBody()?['correlationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -216,7 +216,7 @@
                   {
                     "data": {
                       "businessFlow": "bemovu1120",
-                      "correlationId": "@{coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])}",
+                      "correlationId": "@{triggerBody()?['correlationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",

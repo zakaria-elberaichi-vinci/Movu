@@ -24,7 +24,7 @@
       "Parse_Engine_Message": {
         "type": "ParseJson",
         "inputs": {
-          "content": "@coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData'])",
+          "content": "@triggerBody()?['contentData']",
           "schema": {
             "type": "object",
             "properties": {
@@ -69,6 +69,11 @@
             },
             {
               "name": "currentTransformationOutput",
+              "type": "object",
+              "value": {}
+            },
+            {
+              "name": "transformationOutputByStep",
               "type": "object",
               "value": {}
             }
@@ -124,6 +129,28 @@
             "type": "Foreach",
             "foreach": "@body('Cosmos_Get_Transformation_Artifact')?.transformation?.steps",
             "actions": {
+              "Compose_Transformation_Request": {
+                "type": "Compose",
+                "inputs": {
+                  "step": {
+                    "id": "@items('For_Each_Transformation_Step')?['id']",
+                    "name": "@items('For_Each_Transformation_Step')?['name']",
+                    "type": "@items('For_Each_Transformation_Step')?['type']",
+                    "mappingKey": "@items('For_Each_Transformation_Step')?['mappingKey']",
+                    "sourceFormat": "@items('For_Each_Transformation_Step')?['sourceFormat']",
+                    "targetFormat": "@items('For_Each_Transformation_Step')?['targetFormat']",
+                    "xsltMapName": "@items('For_Each_Transformation_Step')?['xsltMapName']",
+                    "mapName": "@items('For_Each_Transformation_Step')?['mapName']"
+                  },
+                  "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                  "input": {
+                    "fullFilePath": "@if(empty(variables('currentTransformationOutput')?['stepId']), substring(body('Parse_Engine_Message')?['blobUrl'], 1, sub(length(body('Parse_Engine_Message')?['blobUrl']), 1)), variables('currentTransformationOutput')?['output']?['fullFilePath'])"
+                  },
+                  "output": {
+                    "fullFilePath": "@replace(replace(replace(replace(items('For_Each_Transformation_Step')?['output']?['fullFilePath'], '{stepId}', string(items('For_Each_Transformation_Step')?['id'])), '{correlationId}', body('Parse_Engine_Message')?['correlationId']), '{targetFormat}', items('For_Each_Transformation_Step')?['targetFormat']), '{sourceFormat}', items('For_Each_Transformation_Step')?['sourceFormat'])"
+                  }
+                }
+              },
               "Call_transformation_workflow": {
                 "type": "Workflow",
                 "inputs": {
@@ -132,12 +159,13 @@
                       "id": "transformator"
                     }
                   },
-                  "body": {
-                    "step": "@items('For_Each_Transformation_Step')",
-                    "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
-                    "previousStepOutput": "@variables('currentTransformationOutput')",
-                    "blobUrl": "@body('Parse_Engine_Message')?['blobUrl']"
-                  }
+                  "body": "@outputs('Compose_Transformation_Request')"
+                }
+                ,
+                "runAfter": {
+                  "Compose_Transformation_Request": [
+                    "SUCCEEDED"
+                  ]
                 }
               },
               "Set_current_transformation_output": {
@@ -158,6 +186,27 @@
                 },
                 "runAfter": {
                   "Set_current_transformation_output": ["SUCCEEDED"]
+                }
+              },
+              "Compose_transformation_output_by_step": {
+                "type": "Compose",
+                "inputs": "@setProperty(variables('transformationOutputByStep'), string(variables('currentTransformationOutput')?['stepId']), variables('currentTransformationOutput'))",
+                "runAfter": {
+                  "Append_to_array_variable": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Set_transformation_output_by_step": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "transformationOutputByStep",
+                  "value": "@outputs('Compose_transformation_output_by_step')"
+                },
+                "runAfter": {
+                  "Compose_transformation_output_by_step": [
+                    "SUCCEEDED"
+                  ]
                 }
               }
             },
