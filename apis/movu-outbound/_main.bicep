@@ -9,7 +9,7 @@ param backendUrl string = 'http://172.28.2.22:5000'
 param openApiSpec string
 
 module backends './modules/backends.bicep' = {
-  name: 'backends'
+  name: '${apiName}-backends'
   params: {
     apimServiceName: apimServiceName
     backendName: backendName
@@ -18,7 +18,7 @@ module backends './modules/backends.bicep' = {
 }
 
 module api './modules/api.bicep' = {
-  name: 'api'
+  name: '${apiName}-api'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
@@ -33,11 +33,11 @@ module api './modules/api.bicep' = {
 }
 
 module opGetOrders './modules/operations/Generic.bicep' = {
-  name: 'opGetOrders'
+  name: '${apiName}-opGetOrders'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
-    operationName: 'get-order'
+    operationName: 'GetOrders'
     displayName: 'Get Orders'
     method: 'GET'
     urlTemplate: '/api/v3/orders'
@@ -57,11 +57,11 @@ module opGetOrders './modules/operations/Generic.bicep' = {
 }
 
 module opGetOrderById './modules/operations/Generic.bicep' = {
-  name: 'opGetOrderById'
+  name: '${apiName}-opGetOrderById'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
-    operationName: 'get-orders'
+    operationName: 'GetOrderById'
     displayName: 'Get Order By Id'
     method: 'GET'
     urlTemplate: '/api/v3/orders/{id}'
@@ -92,11 +92,11 @@ module opGetOrderById './modules/operations/Generic.bicep' = {
 }
 
 module opPatchOrder './modules/operations/Generic.bicep' = {
-  name: 'opPatchOrder'
+  name: '${apiName}-opPatchOrder'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
-    operationName: 'patch-order'
+    operationName: 'PatchOrder'
     displayName: 'Patch Order'
     method: 'PATCH'
     urlTemplate: '/api/v3/orders/{id}'
@@ -127,11 +127,11 @@ module opPatchOrder './modules/operations/Generic.bicep' = {
 }
 
 module opPostOrders './modules/operations/Generic.bicep' = {
-  name: 'opPostOrders'
+  name: '${apiName}-opPostOrders'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
-    operationName: 'post-orders'
+    operationName: 'UpsertOrder'
     displayName: 'Post Orders'
     method: 'POST'
     urlTemplate: '/api/v3/orders'
@@ -155,11 +155,11 @@ module opPostOrders './modules/operations/Generic.bicep' = {
 }
 
 module opPostOrderLines './modules/operations/Generic.bicep' = {
-  name: 'opPostOrderLines'
+  name: '${apiName}-opPostOrderLines'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
-    operationName: 'post-orderlines'
+    operationName: 'PostOrderLines'
     displayName: 'Post OrderLines'
     method: 'POST'
     urlTemplate: '/api/v3/orders/{id}/orderlines'

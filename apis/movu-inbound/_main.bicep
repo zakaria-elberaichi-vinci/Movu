@@ -10,10 +10,10 @@ param webhookLogicAppName string
 param webhookLogicAppResourceGroupName string
 param openApiSpec string
 
-var webhookCallbackUrl = listCallbackUrl(resourceId(webhookLogicAppResourceGroupName, 'Microsoft.Logic/workflows/triggers', webhookLogicAppName, 'manual'), '2019-05-01').value
+var webhookCallbackUrl = replace(listCallbackUrl(resourceId(webhookLogicAppResourceGroupName, 'Microsoft.Logic/workflows/triggers', webhookLogicAppName, 'manual'), '2019-05-01').value, '&', '&amp;')
 
 module backends './modules/backends.bicep' = {
-  name: 'backends'
+  name: '${apiName}-backends'
   params: {
     apimServiceName: apimServiceName
     backendName: backendName
@@ -22,7 +22,7 @@ module backends './modules/backends.bicep' = {
 }
 
 module api './modules/api.bicep' = {
-  name: 'api'
+  name: '${apiName}-api'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
@@ -37,11 +37,11 @@ module api './modules/api.bicep' = {
 }
 
 module opGetOrderById './modules/operations/Generic.bicep' = {
-  name: 'opGetOrderById'
+  name: '${apiName}-opGetOrderById'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
-    operationName: 'get-orders'
+    operationName: 'GetOrderById'
     displayName: 'Get Order By Id'
     method: 'GET'
     urlTemplate: '/api/v3/orders/{id}'
@@ -72,11 +72,11 @@ module opGetOrderById './modules/operations/Generic.bicep' = {
 }
 
 module opWebhook './modules/operations/Generic.bicep' = {
-  name: 'opWebhook'
+  name: '${apiName}-opWebhook'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
-    operationName: 'webhook'
+    operationName: 'Webhook'
     displayName: 'Webhook'
     method: 'POST'
     urlTemplate: '/Webhook'
