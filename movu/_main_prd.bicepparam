@@ -17,10 +17,13 @@ param logicAppResources = {
     resourceGroupName: 'rg-appint-prd-ne-lw-common'
     route: 'mappings/execute'
   }
-  apim: {
-    subscriptionKey: 'e14c0251e576478b91b93ccea2f6cf1f'
-  }
   serviceBus: {
     sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-prd01'
+  }
+  rawStorage: {
+    accountName: 'staappintegrationprd01'
+    resourceGroupName: 'rg-app-integration-prd-infra'
+    notificationContainerName: 'movu-inbound-notifications'
+    orderContainerName: 'movu-inbound-orders'
   }
 }

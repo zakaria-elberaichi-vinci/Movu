@@ -4,6 +4,8 @@
 param logicAppResources object
 param location string = resourceGroup().location
 
+var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
+
 var cosmosGetArtifactCallbackUrl = listCallbackUrl(
   resourceId(
     logicAppResources.cosmosLogicApp.resourceGroupName,
@@ -98,6 +100,39 @@ module appInsightsBilling 'modules/appinsights-billing.bicep' = {
   ]
 }
 
+module rawStorageContainers '../_modules/storage-containers.bicep' = {
+  name: '${deployment().name}_rawstorage'
+  scope: resourceGroup(logicAppResources.rawStorage.resourceGroupName)
+  params: {
+    storageSettings: {
+      information: {
+        name: logicAppResources.rawStorage.accountName
+        BlobContainers: [
+          {
+            Name: logicAppResources.rawStorage.notificationContainerName
+            Access: 'None'
+          }
+          {
+            Name: logicAppResources.rawStorage.orderContainerName
+            Access: 'None'
+          }
+        ]
+      }
+    }
+  }
+}
+
+module rawStorageBlobDataContributor 'modules/storage-blob-role-assignment.bicep' = {
+  name: '${deployment().name}_rawstorage_role'
+  scope: resourceGroup(logicAppResources.rawStorage.resourceGroupName)
+  params: {
+    storageAccountName: logicAppResources.rawStorage.accountName
+    userAssignedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
+    userAssignedIdentityResourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
+    roleDefinitionId: storageBlobDataContributorRoleDefinitionId
+  }
+}
+
 // ============================================================================
 // Logic App Standard
 // ============================================================================
@@ -126,6 +161,24 @@ module logicApp 'la-stdrd/la-standard-movu.bicep' = {
   }
 }
 
+module inboundConsumption 'la-consumption/logicapp-consumption-movu-inbound.bicep' = {
+  name: '${deployment().name}_movu_inbound'
+  params: {
+    inboundTopicName: 'sbst-mesh-warehousing-inbound'
+    location: location
+    notificationContainerName: logicAppResources.rawStorage.notificationContainerName
+    rawStorageAccountName: logicAppResources.rawStorage.accountName
+    resourceInfix: catalog.outputs.infra.naming.infix
+    serviceBusNamespaceName: catalog.outputs.serviceBus.name
+    uamiResourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
+    userAssignedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
+  }
+  dependsOn: [
+    rawStorageContainers
+    rawStorageBlobDataContributor
+  ]
+}
+
 module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
   name: '${deployment().name}_sbmesh'
   params: {
@@ -139,3 +192,4 @@ module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
 }
 
 output logicAppName string = logicApp.outputs.logicAppName
+output inboundWebhookLogicAppName string = inboundConsumption.outputs.logicAppName

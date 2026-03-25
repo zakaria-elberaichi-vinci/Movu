@@ -3,42 +3,103 @@
     "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
     "contentVersion": "1.0.0.0",
     "triggers": {
-      "manual": {
-        "type": "Request",
-        "kind": "Http",
+      "When_messages_are_available_in_a_topic": {
+        "type": "ServiceProvider",
         "inputs": {
-          "schema": {
-            "type": "object",
-            "properties": {
-              "blobUrl": { "type": "string" },
-              "transformationProfileId": { "type": "string" },
-              "orchestrationProfileId": { "type": "string" },
-              "endpointProfileId": { "type": "string" },
-              "correlationId": { "type": "string" },
-              "partnerKey": { "type": "string" },
-              "idocType": { "type": "string" }
-            },
-            "required": ["blobUrl", "transformationProfileId", "orchestrationProfileId", "correlationId", "partnerKey", "idocType"]
+          "parameters": {
+            "topicName": "sbst-mesh-warehousing-engine-inbound",
+            "subscriptionName": "engine-movu-inbound",
+            "isSessionsEnabled": false
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "receiveTopicMessages",
+            "serviceProviderId": "/serviceProviders/serviceBus"
           }
-        }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
       }
     },
     "actions": {
-      "Initialize_engineState": {
+      "Parse_Engine_Message": {
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "notificationBlobUrl": {
+                "type": "string"
+              },
+              "orderId": {
+                "type": "string"
+              },
+              "notificationType": {
+                "type": "string"
+              },
+              "notificationId": {
+                "type": "string"
+              },
+              "transformationProfileId": {
+                "type": "string"
+              },
+              "orchestrationProfileId": {
+                "type": "string"
+              },
+              "endpointProfileId": {
+                "type": "string"
+              },
+              "correlationId": {
+                "type": "string"
+              },
+              "partnerKey": {
+                "type": "string"
+              },
+              "idocType": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "orderId",
+              "transformationProfileId",
+              "orchestrationProfileId",
+              "correlationId",
+              "partnerKey",
+              "idocType"
+            ]
+          }
+        },
+        "runAfter": {}
+      },
+      "Initialize_variables": {
         "type": "InitializeVariable",
         "inputs": {
           "variables": [
+            {
+              "name": "transformationOutput",
+              "type": "array"
+            },
+            {
+              "name": "currentTransformationOutput",
+              "type": "object",
+              "value": {}
+            },
             {
               "name": "engineState",
               "type": "object",
               "value": {
                 "status": "started",
-                "correlationId": "@{triggerBody()?['correlationId']}"
+                "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                "orderId": "@{body('Parse_Engine_Message')?['orderId']}"
               }
             }
           ]
         },
-        "runAfter": {}
+        "runAfter": {
+          "Parse_Engine_Message": [
+            "SUCCEEDED"
+          ]
+        }
       },
       "Try": {
         "type": "Scope",
@@ -46,17 +107,15 @@
           "Cosmos_Get_Transformation_Artifact": {
             "type": "Http",
             "inputs": {
-              "method": "POST",
               "uri": "@appsetting('cosmos_getArtifactCallbackUrl')",
+              "method": "POST",
               "headers": {
                 "Content-Type": "application/json"
               },
               "body": {
-                "transformationProfileId": "@triggerBody()?['transformationProfileId']",
-                "ownerKey": "@triggerBody()?['partnerKey']"
+                "artifactId": "@body('Parse_Engine_Message')?['transformationProfileId']"
               }
             },
-            "runAfter": {},
             "runtimeConfiguration": {
               "contentTransfer": {
                 "transferMode": "Chunked"
@@ -66,18 +125,19 @@
           "Cosmos_Get_CallModel_Artifact": {
             "type": "Http",
             "inputs": {
-              "method": "POST",
               "uri": "@appsetting('cosmos_getArtifactCallbackUrl')",
+              "method": "POST",
               "headers": {
                 "Content-Type": "application/json"
               },
               "body": {
-                "orchestrationProfileId": "@triggerBody()?['orchestrationProfileId']",
-                "ownerKey": "@triggerBody()?['partnerKey']"
+                "artifactId": "@body('Parse_Engine_Message')?['orchestrationProfileId']"
               }
             },
             "runAfter": {
-              "Cosmos_Get_Transformation_Artifact": ["SUCCEEDED"]
+              "Cosmos_Get_Transformation_Artifact": [
+                "SUCCEEDED"
+              ]
             },
             "runtimeConfiguration": {
               "contentTransfer": {
@@ -85,27 +145,136 @@
               }
             }
           },
-          "Process_Inbound_Payload": {
+          "Get_Movu_Order": {
             "type": "Http",
             "inputs": {
-              "method": "POST",
-              "uri": "TODO_PROCESS_INBOUND_URL",
+              "method": "GET",
+              "uri": "@concat(appsetting('movuApimGatewayUrl'), '/movu-inbound/api/v3/orders/', encodeUriComponent(body('Parse_Engine_Message')?['orderId']))",
               "headers": {
-                "Content-Type": "application/json"
-              },
-              "body": {
-                "callModel": "@body('Cosmos_Get_CallModel_Artifact')",
-                "transformedPayload": "@body('Cosmos_Get_Transformation_Artifact')",
-                "correlationId": "@triggerBody()?['correlationId']"
+                "Accept": "application/json",
+                "Ocp-Apim-Subscription-Key": "@appsetting('movuApimSubscriptionKey')"
               }
             },
             "runAfter": {
-              "Cosmos_Get_CallModel_Artifact": ["SUCCEEDED"]
+              "Cosmos_Get_CallModel_Artifact": [
+                "SUCCEEDED"
+              ]
             },
             "runtimeConfiguration": {
               "contentTransfer": {
                 "transferMode": "Chunked"
               }
+            }
+          },
+          "Compose_Order_Blob_Name": {
+            "type": "Compose",
+            "inputs": "@concat('orders/raw/', body('Parse_Engine_Message')?['orderId'], '_', body('Parse_Engine_Message')?['correlationId'], '.json')",
+            "runAfter": {
+              "Get_Movu_Order": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Upload_Order_Blob": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "containerName": "movu-inbound-orders",
+                "blobName": "@outputs('Compose_Order_Blob_Name')",
+                "content": "@string(body('Get_Movu_Order'))",
+                "overrideIfExists": "true"
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "blobStorage",
+                "operationId": "uploadBlob",
+                "serviceProviderId": "/serviceProviders/AzureBlob"
+              }
+            },
+            "runAfter": {
+              "Compose_Order_Blob_Name": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Compose_Order_Full_File_Path": {
+            "type": "Compose",
+            "inputs": "@concat('movu-inbound-orders/', outputs('Compose_Order_Blob_Name'))",
+            "runAfter": {
+              "Upload_Order_Blob": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "For_Each_Transformation_Step": {
+            "type": "Foreach",
+            "foreach": "@body('Cosmos_Get_Transformation_Artifact')?.transformation?.steps",
+            "runAfter": {
+              "Compose_Order_Full_File_Path": [
+                "SUCCEEDED"
+              ]
+            },
+            "operationOptions": "Sequential",
+            "actions": {
+              "Call_transformation_workflow": {
+                "type": "Workflow",
+                "inputs": {
+                  "host": {
+                    "workflow": {
+                      "id": "transformator"
+                    }
+                  },
+                  "body": {
+                    "step": "@items('For_Each_Transformation_Step')",
+                    "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                    "input": {
+                      "fullFilePath": "@outputs('Compose_Order_Full_File_Path')"
+                    },
+                    "output": {
+                      "fullFilePath": "@replace(replace(replace(replace(items('For_Each_Transformation_Step')?['output']?['fullFilePath'], '{stepId}', string(items('For_Each_Transformation_Step')?['id'])), '{correlationId}', body('Parse_Engine_Message')?['correlationId']), '{targetFormat}', items('For_Each_Transformation_Step')?['targetFormat']), '{sourceFormat}', items('For_Each_Transformation_Step')?['sourceFormat'])"
+                    }
+                  }
+                }
+              },
+              "Set_current_transformation_output": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "currentTransformationOutput",
+                  "value": "@first(body('Call_transformation_workflow'))"
+                },
+                "runAfter": {
+                  "Call_transformation_workflow": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Append_to_array_variable": {
+                "type": "AppendToArrayVariable",
+                "inputs": {
+                  "name": "transformationOutput",
+                  "value": "@variables('currentTransformationOutput')"
+                },
+                "runAfter": {
+                  "Set_current_transformation_output": [
+                    "SUCCEEDED"
+                  ]
+                }
+              }
+            }
+          },
+          "Compose_Placeholder_Sap_Send": {
+            "type": "Compose",
+            "inputs": {
+              "status": "placeholder",
+              "endpointProfileId": "@body('Parse_Engine_Message')?['endpointProfileId']",
+              "callModel": "@body('Cosmos_Get_CallModel_Artifact')?['callModel']",
+              "notificationType": "@body('Parse_Engine_Message')?['notificationType']",
+              "orderId": "@body('Parse_Engine_Message')?['orderId']",
+              "payload": "@variables('currentTransformationOutput')"
+            },
+            "runAfter": {
+              "For_Each_Transformation_Step": [
+                "SUCCEEDED"
+              ]
             }
           },
           "Set_engineState_Completed": {
@@ -114,17 +283,24 @@
               "name": "engineState",
               "value": {
                 "status": "completed",
-                "correlationId": "@{triggerBody()?['correlationId']}",
-                "processResult": "@body('Process_Inbound_Payload')"
+                "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                "orderId": "@{body('Parse_Engine_Message')?['orderId']}",
+                "orderBlobPath": "@outputs('Compose_Order_Full_File_Path')",
+                "placeholderSapResult": "@outputs('Compose_Placeholder_Sap_Send')",
+                "transformationOutput": "@variables('transformationOutput')"
               }
             },
             "runAfter": {
-              "Process_Inbound_Payload": ["SUCCEEDED"]
+              "Compose_Placeholder_Sap_Send": [
+                "SUCCEEDED"
+              ]
             }
           }
         },
         "runAfter": {
-          "Initialize_engineState": ["SUCCEEDED"]
+          "Initialize_variables": [
+            "SUCCEEDED"
+          ]
         }
       },
       "Catch": {
@@ -136,7 +312,8 @@
               "name": "engineState",
               "value": {
                 "status": "failed",
-                "correlationId": "@{triggerBody()?['correlationId']}"
+                "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                "orderId": "@{body('Parse_Engine_Message')?['orderId']}"
               }
             }
           },
@@ -146,27 +323,21 @@
               "runStatus": "Failed",
               "runError": {
                 "code": "ENGINE_MOVU_INBOUND_ERROR",
-                "message": "Engine movu inbound failed. CorrelationId: @{triggerBody()?['correlationId']}"
+                "message": "Engine movu inbound failed. CorrelationId: @{body('Parse_Engine_Message')?['correlationId']}"
               }
             },
             "runAfter": {
-              "Set_engineState_Failed": ["SUCCEEDED"]
+              "Set_engineState_Failed": [
+                "SUCCEEDED"
+              ]
             }
           }
         },
         "runAfter": {
-          "Try": ["Failed", "TimedOut"]
-        }
-      },
-      "Response": {
-        "type": "Response",
-        "kind": "Http",
-        "inputs": {
-          "statusCode": 200,
-          "body": "@variables('engineState')"
-        },
-        "runAfter": {
-          "Try": ["SUCCEEDED"]
+          "Try": [
+            "Failed",
+            "TimedOut"
+          ]
         }
       }
     },

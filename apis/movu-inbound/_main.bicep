@@ -1,18 +1,16 @@
 targetScope = 'resourceGroup'
 
 param apimServiceName string
-param apiName string = 'movu-temp'
-param apiDisplayName string = 'Movu-Temp'
-
-param apiPath string = 'movu-temp'
-
-
+param apiName string = 'movu-inbound'
+param apiDisplayName string = 'Movu-Inbound'
+param apiPath string = 'movu-inbound'
 param backendName string = '${apiName}-backend'
-
 param backendUrl string = 'http://172.28.2.22:5000'
-
-
+param webhookLogicAppName string
+param webhookLogicAppResourceGroupName string
 param openApiSpec string
+
+var webhookCallbackUrl = listCallbackUrl(resourceId(webhookLogicAppResourceGroupName, 'Microsoft.Logic/workflows/triggers', webhookLogicAppName, 'manual'), '2019-05-01').value
 
 module backends './modules/backends.bicep' = {
   name: 'backends'
@@ -38,3 +36,58 @@ module api './modules/api.bicep' = {
   ]
 }
 
+module opGetOrderById './modules/operations/Generic.bicep' = {
+  name: 'opGetOrderById'
+  params: {
+    apimServiceName: apimServiceName
+    apiName: apiName
+    operationName: 'get-orders'
+    displayName: 'Get Order By Id'
+    method: 'GET'
+    urlTemplate: '/api/v3/orders/{id}'
+    policyXml: loadTextContent('./configs/policies/GetOrder.xml')
+    templateParameters: [
+      {
+        name: 'id'
+        required: true
+        type: 'string'
+      }
+    ]
+    responses: [
+      {
+        statusCode: 200
+        description: 'OK'
+      }
+      {
+        statusCode: 400
+        description: 'Bad Request'
+      }
+      {
+        statusCode: 404
+        description: 'Not Found'
+      }
+    ]
+  }
+  dependsOn: [ api ]
+}
+
+module opWebhook './modules/operations/Generic.bicep' = {
+  name: 'opWebhook'
+  params: {
+    apimServiceName: apimServiceName
+    apiName: apiName
+    operationName: 'webhook'
+    displayName: 'Webhook'
+    method: 'POST'
+    urlTemplate: '/Webhook'
+    policyXml: replace(loadTextContent('./configs/policies/Webhook.xml'), '__WEBHOOK_CALLBACK_URL__', webhookCallbackUrl)
+    templateParameters: []
+    responses: [
+      {
+        statusCode: 202
+        description: 'Accepted'
+      }
+    ]
+  }
+  dependsOn: [ api ]
+}

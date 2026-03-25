@@ -2,11 +2,12 @@ trigger:
   branches:
     include:
     - development
+    - feature/*
     - qpa
     - prd
   paths:
     include:
-    - common/datamapper/*
+    - apis/movu-inbound/**
 
 variables:
   - template: ../../../_variables/dev/devops-dev.yml
@@ -21,8 +22,8 @@ stages:
     variables:
     - template: ../../../_variables/dev/devops-dev.yml
     jobs:
-      - deployment: deployDatamapperDev
-        displayName: "🚀 DEV Deploy "
+      - deployment: deployMovuInboundDev
+        displayName: "🚀 DEV Deploy Movu Inbound"
         environment: "DEV"
         strategy:
           runOnce:
@@ -32,7 +33,7 @@ stages:
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
-                    resourceGroupName: 'rg-appint-dev-we-lw-common'
+                    resourceGroupName: 'rg-appint-dev-we-infra'
                     environment: 'dev'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
 
@@ -46,8 +47,8 @@ stages:
     variables:
     - template: ../../../_variables/qpa/devops-qpa.yml
     jobs:
-      - deployment: deployDatamapperQpa
-        displayName: "🚀 QPA Deploy Datamapper"
+      - deployment: deployMovuInboundQpa
+        displayName: "🚀 QPA Deploy Movu Inbound"
         environment: "QPA"
         strategy:
           runOnce:
@@ -57,7 +58,7 @@ stages:
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
-                    resourceGroupName: 'rg-appint-qpa-we-lw-common'
+                    resourceGroupName: 'rg-appint-qpa-we-infra'
                     environment: 'qpa'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
 
@@ -71,8 +72,8 @@ stages:
     variables:
     - template: ../../../_variables/prd/devops-prd.yml
     jobs:
-      - deployment: deployDatamapperPrd
-        displayName: "🚀 PRD Deploy Datamapper"
+      - deployment: deployMovuInboundPrd
+        displayName: "🚀 PRD Deploy Movu Inbound"
         environment: "PRD"
         strategy:
           runOnce:
@@ -82,6 +83,6 @@ stages:
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
-                    resourceGroupName: 'rg-appint-prd-ne-lw-common'
+                    resourceGroupName: 'rg-appint-prd-ne-infra'
                     environment: 'prd'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}

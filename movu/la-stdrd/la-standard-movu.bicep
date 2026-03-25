@@ -120,7 +120,7 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     cosmos_getInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
     mappingExecuteFunctionUrl: mappingExecuteFunctionUrl
     movuApimGatewayUrl: movuApimGatewayUrl
-    movuApimSubscriptionKey: logicAppResources.apim.subscriptionKey
+    movuApimSubscriptionKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/movu-apim-subscription-key)'
   }
 }
 

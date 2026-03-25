@@ -7,7 +7,7 @@ trigger:
     - prd
   paths:
     include:
-    - movu/*
+    - movu/**
 
 variables:
   - template: ../../../_variables/dev/devops-dev.yml

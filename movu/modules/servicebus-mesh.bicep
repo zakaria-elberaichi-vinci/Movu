@@ -18,8 +18,10 @@ var serviceBusSettings = {
   }
 }
 
+var inboundTopicName = 'sbst-mesh-warehousing-inbound'
 var engineOutboundTopicName = 'sbst-mesh-warehousing-engine-outbound'
 var sendMovuTopicName = 'sbst-mesh-warehousing-send-movu'
+var engineInboundTopicName = 'sbst-mesh-warehousing-engine-inbound'
 
 // --- Subscription on outbound topic ---
 module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
@@ -41,25 +43,24 @@ module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
   }
 }
 
-// --- Subscription on inbound topic ---
-// module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
-//   name: '${deployment().name}_sub_oi'
-//   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
-//   params: {
-//     ServiceBus: serviceBusSettings
-//     SbSubscription: {
-//       topicName: 'sbst-mesh-warehousing-inbound'
-//       subscriptionName: 'orchestrator-inbound'
-//       subscriptionforwardTo: ''
-//       rules: [
-//         {
-//           name: 'default-filter'
-//           sqlFilter: '1=1'
-//         }
-//       ]
-//     }
-//   }
-// }
+module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
+  name: '${deployment().name}_sub_oi'
+  scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
+  params: {
+    ServiceBus: serviceBusSettings
+    SbSubscription: {
+      topicName: inboundTopicName
+      subscriptionName: 'orchestrator-inbound'
+      subscriptionforwardTo: ''
+      rules: [
+        {
+          name: 'default-filter'
+          sqlFilter: '1=1'
+        }
+      ]
+    }
+  }
+}
 
 // --- Forwarding subscription: SAP topic → mesh outbound topic ---
 module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
@@ -98,6 +99,25 @@ module subscriptionEngineMovuOutbound '../../_modules/subscriptions.bicep' = {
         {
           name: 'movu-outbound-filter'
           sqlFilter: 'domain = \'bemovu1120\' AND action = \'receiveidoc\' AND service = \'wmtoid01\' AND version = \'1\''
+        }
+      ]
+    }
+  }
+}
+
+module subscriptionEngineMovuInbound '../../_modules/subscriptions.bicep' = {
+  name: '${deployment().name}_sub_emi'
+  scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
+  params: {
+    ServiceBus: serviceBusSettings
+    SbSubscription: {
+      topicName: engineInboundTopicName
+      subscriptionName: 'engine-movu-inbound'
+      subscriptionforwardTo: ''
+      rules: [
+        {
+          name: 'movu-inbound-filter'
+          sqlFilter: 'domain = \'movu\' AND action = \'inbound\' AND service = \'wmtord\' AND version = \'1\''
         }
       ]
     }
