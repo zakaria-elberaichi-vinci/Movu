@@ -114,6 +114,11 @@ var workflowDefinition = {
         If_supported_notification: {
           type: 'If'
           expression: '@and(or(equals(items(\'For_each_notification\')?[\'notificationType\'], \'OrderCreated\'), equals(items(\'For_each_notification\')?[\'notificationType\'], \'OrderLineCreated\')), not(empty(outputs(\'Compose_orderId\'))))'
+          runAfter: {
+            Compose_orderId: [
+              'SUCCEEDED'
+            ]
+          }
           actions: {
             'Create_blob_(V2)': {
               type: 'ApiConnection'
