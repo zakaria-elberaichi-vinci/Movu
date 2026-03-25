@@ -122,7 +122,7 @@
           },
           "For_Each_Transformation_Step": {
             "type": "Foreach",
-            "foreach": "@body('Cosmos_Get_Transformation_Artifact')?.callFlow?.steps",
+            "foreach": "@body('Cosmos_Get_Transformation_Artifact')?.callModel?.steps",
             "actions": {
               "Call_transformation_workflow": {
                 "type": "Workflow",
@@ -168,7 +168,7 @@
           },
           "For_each_OrchestrationSendOutput_step": {
             "type": "Foreach",
-            "foreach": "@body('Cosmos_Get_OrchestrationSendOutput_Artifact')?.callFlow?.steps",
+            "foreach": "@body('Cosmos_Get_OrchestrationSendOutput_Artifact')?.callModel?.steps",
             "actions": {},
             "runAfter": {
               "Cosmos_Get_OrchestrationSendOutput_Artifact": ["SUCCEEDED"]
