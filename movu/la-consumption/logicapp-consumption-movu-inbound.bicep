@@ -162,8 +162,11 @@ var workflowDefinition = {
                 }
                 method: 'post'
                 path: '/@{encodeURIComponent(encodeURIComponent(parameters(\'inboundTopicName\')))}/messages'
+                queries: {
+                  systemProperties: 'None'
+                }
                 body: {
-                  ContentData: '@{base64(string(createObject(\'notificationType\', items(\'For_each_notification\')?[\'notificationType\'], \'notificationId\', items(\'For_each_notification\')?[\'notificationId\'], \'timeStamp\', items(\'For_each_notification\')?[\'timeStamp\'], \'contextType\', items(\'For_each_notification\')?[\'contextType\'], \'orderId\', outputs(\'Compose_orderId\'), \'blob-filename\', body(\'Create_blob_(V2)\')?[\'Name\'], \'blob-filepath\', body(\'Create_blob_(V2)\')?[\'Path\'], \'correlationId\', variables(\'correlationId\'))))}'
+                  ContentData: '@{base64(concat(\'{\',\'\n\',\'"notificationType":"\',items(\'For_each_notification\')?[\'notificationType\'],\'",\',\'\n\',\'"notificationId":"\',items(\'For_each_notification\')?[\'notificationId\'],\'",\',\'\n\',\'"timeStamp":"\',items(\'For_each_notification\')?[\'timeStamp\'],\'",\',\'\n\',\'"contextType":"\',items(\'For_each_notification\')?[\'contextType\'],\'",\',\'\n\',\'"orderId":"\',outputs(\'Compose_orderId\'),\'",\',\'\n\',\'"blob-filename":"\',body(\'Create_blob_(V2)\')?[\'Name\'],\'",\',\'\n\',\'"blob-filepath":"\',body(\'Create_blob_(V2)\')?[\'Path\'],\'",\',\'\n\',\'"correlationId":"\',variables(\'correlationId\'),\'"\',\'\n\',\'}\'))}'
                   Properties: {
                     Domain: '@parameters(\'domain\')'
                     Service: '@parameters(\'service\')'
