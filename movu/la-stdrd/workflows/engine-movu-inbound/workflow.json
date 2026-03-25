@@ -24,7 +24,7 @@
       "Parse_Engine_Message": {
         "type": "ParseJson",
         "inputs": {
-          "content": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
+          "content": "@coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData'])",
           "schema": {
             "type": "object",
             "properties": {
