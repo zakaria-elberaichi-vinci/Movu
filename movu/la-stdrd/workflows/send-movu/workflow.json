@@ -24,7 +24,7 @@
       "Parse_Send_Movu_Message": {
         "type": "ParseJson",
         "inputs": {
-          "content": "@json(triggerBody()?['contentData'])",
+          "content": "@triggerBody()?['contentData']",
           "schema": {
             "type": "object",
             "properties": {
@@ -51,9 +51,6 @@
                   },
                   "contentType": {
                     "type": "string"
-                  },
-                  "bodyType": {
-                    "type": "string"
                   }
                 },
                 "required": [
@@ -63,8 +60,7 @@
                   "apiName",
                   "operationPath",
                   "payloadMappingKey",
-                  "contentType",
-                  "bodyType"
+                  "contentType"
                 ]
               },
               "correlationId": {
@@ -140,14 +136,12 @@
               "method": "@body('Parse_Send_Movu_Message')?['step']?['method']",
               "headers": {
                 "Content-Type": "@body('Parse_Send_Movu_Message')?['step']?['contentType']",
-                "Ocp-Apim-Subscription-Key": "@appsetting('movuApimSubscriptionKey')"
+                "Ocp-Apim-Subscription-Key": "e14c0251e576478b91b93ccea2f6cf1f"
               },
-              "body": "@if(equals(body('Parse_Send_Movu_Message')?['step']?['bodyType'], 'json'), json(string(body('Read_Payload_Blob')?['content'])), string(body('Read_Payload_Blob')?['content']))"
+              "body": "@if(equals(body('Parse_Send_Movu_Message')?['step']?['contentType'], 'application/json'), json(string(body('Read_Payload_Blob')?['content'])), if(equals(body('Parse_Send_Movu_Message')?['step']?['contentType'], 'application/xml'), xml(string(body('Read_Payload_Blob')?['content'])), string(body('Read_Payload_Blob')?['content'])))"
             },
             "runAfter": {
-              "Read_Payload_Blob": [
-                "SUCCEEDED"
-              ]
+              "Read_Payload_Blob": ["SUCCEEDED"]
             },
             "runtimeConfiguration": {
               "contentTransfer": {
@@ -157,9 +151,7 @@
           }
         },
         "runAfter": {
-          "Parse_Send_Movu_Message": [
-            "SUCCEEDED"
-          ]
+          "Parse_Send_Movu_Message": ["SUCCEEDED"]
         }
       },
       "Catch": {
@@ -177,10 +169,7 @@
           }
         },
         "runAfter": {
-          "Try": [
-            "Failed",
-            "TimedOut"
-          ]
+          "Try": ["Failed", "TimedOut"]
         }
       }
     },

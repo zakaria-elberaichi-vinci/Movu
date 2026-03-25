@@ -132,7 +132,7 @@
               "blobUrl": "@body('Parse_Message')?['blob-filepath']",
               "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
               "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
-              "correlationId": "@triggerBody()?['correlationId']",
+              "correlationId": "triggerBody()?['userProperties']?.correlationId",
               "partnerKey": "@body('Parse_Interface_Response')?['interface']?['domain']",
               "idocType": "@body('Parse_Interface_Response')?['interface']?['service']"
             },
@@ -148,7 +148,7 @@
                 "message": {
                   "contentData": "@string(outputs('Call_Engine_Movu'))",
                   "contentType": "application/json",
-                  "correlationId": "@triggerBody()?['correlationId']",
+                  "correlationId": "@triggerBody()?['userProperties']?.correlationId",
                   "messageId": "@guid()",
                   "label": "@concat('engine-movu-outbound.', outputs('Compose_Cosmos_Query')?['domain'], '.', outputs('Compose_Cosmos_Query')?['service'], '.', outputs('Compose_Cosmos_Query')?['action'], '.v', outputs('Compose_Cosmos_Query')?['version'])",
                   "userProperties": {

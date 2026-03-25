@@ -255,8 +255,7 @@
                     "apiName": "@items('For_each_OrchestrationSendOutput_step')?['apiName']",
                     "operationPath": "@items('For_each_OrchestrationSendOutput_step')?['operationPath']",
                     "payloadMappingKey": "@items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']",
-                    "contentType": "@items('For_each_OrchestrationSendOutput_step')?['contentType']",
-                    "bodyType": "@items('For_each_OrchestrationSendOutput_step')?['bodyType']"
+                    "contentType": "@items('For_each_OrchestrationSendOutput_step')?['contentType']"
                   },
                   "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
                   "partnerKey": "@body('Parse_Engine_Message')?['partnerKey']",
