@@ -46,6 +46,14 @@ steps:
           --query "[?name=='movuApimSubscriptionKey'].value | [0]" \
           --output tsv 2>/dev/null || true)"
 
+        if [[ "$current_key" =~ ^@Microsoft\.KeyVault\(SecretUri=https://([^/]+)\.vault\.azure\.net/secrets/([^/\)]+) ]]; then
+          current_key="$(az keyvault secret show \
+            --vault-name "${BASH_REMATCH[1]}" \
+            --name "${BASH_REMATCH[2]}" \
+            --query value \
+            --output tsv 2>/dev/null || true)"
+        fi
+
         if [ -z "$current_key" ] || [ "$current_key" = "null" ]; then
           current_key="$(az keyvault secret show \
             --vault-name "$keyvault_name" \

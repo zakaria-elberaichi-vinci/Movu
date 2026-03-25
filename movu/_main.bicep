@@ -194,6 +194,7 @@ module inboundConsumption 'la-consumption/logicapp-consumption-movu-inbound.bice
     rawStorageAccountName: logicAppResources.rawStorage.accountName
     resourceInfix: catalog.outputs.infra.naming.infix
     serviceBusNamespaceName: logicAppResources.serviceBus.namespaceName
+    serviceBusResourceGroupName: logicAppResources.serviceBus.resourceGroupName
     uamiResourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
     userAssignedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
   }

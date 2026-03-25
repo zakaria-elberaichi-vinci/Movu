@@ -1,9 +1,20 @@
 param serviceBusNamespaceName string
+param serviceBusResourceGroupName string
 param logicAppName string
 param location string = resourceGroup().location
 
 var serviceBusConnectionName = '${logicAppName}-con-sb'
 var blobConnectionName = '${logicAppName}-con-blob'
+
+resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2024-01-01' existing = {
+  name: serviceBusNamespaceName
+  scope: resourceGroup(subscription().subscriptionId, serviceBusResourceGroupName)
+}
+
+resource serviceBusRootManageSharedAccessKey 'Microsoft.ServiceBus/namespaces/AuthorizationRules@2024-01-01' existing = {
+  name: 'RootManageSharedAccessKey'
+  parent: serviceBusNamespace
+}
 
 resource blobConnection 'Microsoft.Web/connections@2016-06-01' = {
   name: blobConnectionName
@@ -28,10 +39,10 @@ resource serviceBusConnection 'Microsoft.Web/connections@2016-06-01' = {
     displayName: serviceBusConnectionName
     customParameterValues: {}
     parameterValueSet: {
-      name: 'managedIdentityAuth'
+      name: 'connectionstringauth'
       values: {
-        namespaceEndpoint: {
-          value: 'sb://${serviceBusNamespaceName}.servicebus.windows.net/'
+        connectionString: {
+          value: serviceBusRootManageSharedAccessKey.listKeys().primaryConnectionString
         }
       }
     }

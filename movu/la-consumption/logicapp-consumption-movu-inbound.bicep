@@ -3,6 +3,7 @@ param resourceInfix string
 param uamiResourceGroupName string
 param userAssignedIdentityName string
 param serviceBusNamespaceName string
+param serviceBusResourceGroupName string
 param rawStorageAccountName string
 param notificationContainerName string
 param inboundTopicName string
@@ -222,6 +223,7 @@ module connections '../modules/consumption-connections.bicep' = {
     logicAppName: logicAppName
     location: location
     serviceBusNamespaceName: serviceBusNamespaceName
+    serviceBusResourceGroupName: serviceBusResourceGroupName
   }
 }
 
@@ -254,12 +256,6 @@ resource workflow 'Microsoft.Logic/workflows@2019-05-01' = {
           servicebus: {
             connectionId: resourceId('Microsoft.Web/connections', connections.outputs.serviceBusConnectionName)
             connectionName: connections.outputs.serviceBusConnectionName
-            connectionProperties: {
-              authentication: {
-                identity: userAssignedIdentity.id
-                type: 'ManagedServiceIdentity'
-              }
-            }
             id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
           }
         }
