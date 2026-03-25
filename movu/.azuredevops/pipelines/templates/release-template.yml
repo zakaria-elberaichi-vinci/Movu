@@ -9,6 +9,8 @@ parameters:
     type: string
   - name: location
     type: string
+  - name: serviceConnectionSpnObjectId
+    type: string
   - name: workflowSourcePath
     type: string
     default: 'movu/la-stdrd/workflows'
@@ -75,7 +77,8 @@ steps:
           --subscription "${{ parameters.azureSubscriptionName }}" \
           --resource-group "${{ parameters.resourceGroupName }}" \
           --template-file "./movu/_main.bicep" \
-          --parameters "./movu/_main_${{ parameters.environment }}.bicepparam"
+          --parameters "./movu/_main_${{ parameters.environment }}.bicepparam" \
+          deployServicePrincipalObjectId="${{ parameters.serviceConnectionSpnObjectId }}"
 
   - task: AzureCLI@2
     displayName: "Persist Movu APIM Subscription Key To Key Vault"

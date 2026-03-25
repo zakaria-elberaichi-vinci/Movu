@@ -2,9 +2,11 @@
 // Deploys the Movu warehousing orchestration Logic App and required Service Bus artifacts.
 
 param logicAppResources object
+param deployServicePrincipalObjectId string
 param location string = resourceGroup().location
 
 var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
+var keyVaultSecretsOfficerRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7')
 
 var cosmosGetArtifactCallbackUrl = listCallbackUrl(
   resourceId(
@@ -133,6 +135,16 @@ module rawStorageBlobDataContributor 'modules/storage-blob-role-assignment.bicep
   }
 }
 
+module keyVaultSecretsOfficer 'modules/keyvault-role-assignment.bicep' = {
+  name: '${deployment().name}_kv_secrets_officer'
+  scope: resourceGroup(logicAppResources.logAnalytics.resourceGroupName)
+  params: {
+    keyVaultName: catalog.outputs.keyVault.primary.name
+    principalId: deployServicePrincipalObjectId
+    roleDefinitionId: keyVaultSecretsOfficerRoleDefinitionId
+  }
+}
+
 // ============================================================================
 // Logic App Standard
 // ============================================================================
@@ -176,6 +188,7 @@ module inboundConsumption 'la-consumption/logicapp-consumption-movu-inbound.bice
   dependsOn: [
     rawStorageContainers
     rawStorageBlobDataContributor
+    keyVaultSecretsOfficer
   ]
 }
 
