@@ -2,7 +2,7 @@
 // Deploys the Movu warehousing orchestration Logic App and required Service Bus artifacts.
 
 param logicAppResources object
-param deployServicePrincipalObjectId string
+param deployServicePrincipalObjectId string = ''
 param location string = resourceGroup().location
 
 var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
@@ -135,7 +135,7 @@ module rawStorageBlobDataContributor 'modules/storage-blob-role-assignment.bicep
   }
 }
 
-module keyVaultSecretsOfficer 'modules/keyvault-role-assignment.bicep' = {
+module keyVaultSecretsOfficer 'modules/keyvault-role-assignment.bicep' = if (!empty(deployServicePrincipalObjectId)) {
   name: '${deployment().name}_kv_secrets_officer'
   scope: resourceGroup(logicAppResources.logAnalytics.resourceGroupName)
   params: {
