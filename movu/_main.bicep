@@ -40,6 +40,7 @@ var mappingExecuteFunctionHostDefaultKey = listKeys(
   '2022-09-01'
 ).functionKeys.default
 var mappingExecuteFunctionUrl = 'https://${logicAppResources.mappingFunction.appName}.azurewebsites.net/api/${logicAppResources.mappingFunction.route}?code=${mappingExecuteFunctionHostDefaultKey}'
+var movuApimGatewayUrl = catalog.outputs.apim.primary.gatewayUrl
 
 module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.6-preview' = {
   name: '${deployment().name}_cat'
@@ -113,6 +114,7 @@ module logicApp 'la-stdrd/la-standard-movu.bicep' = {
     location: location
     logicAppResources: logicAppResources
     mappingExecuteFunctionUrl: mappingExecuteFunctionUrl
+    movuApimGatewayUrl: movuApimGatewayUrl
     appServicePlan: {
       name: catalog.outputs.Common.appServicePlans.laStandard02.name
       resourceGroup: catalog.outputs.Common.resourceGroupName

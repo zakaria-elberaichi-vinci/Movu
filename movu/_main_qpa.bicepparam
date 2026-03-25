@@ -17,6 +17,9 @@ param logicAppResources = {
     resourceGroupName: 'rg-appint-qpa-we-lw-common'
     route: 'mappings/execute'
   }
+  apim: {
+    subscriptionKey: 'e14c0251e576478b91b93ccea2f6cf1f'
+  }
   serviceBus: {
     sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-qpa01'
   }

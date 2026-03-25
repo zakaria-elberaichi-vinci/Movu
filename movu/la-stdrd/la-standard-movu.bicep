@@ -12,6 +12,7 @@ param appInsightsName string
 param cosmosGetArtifactCallbackUrl string
 param cosmosGetInterfaceCallbackUrl string
 param mappingExecuteFunctionUrl string
+param movuApimGatewayUrl string
 param logicAppResources object
 param location string = resourceGroup().location
 param appServicePlan object
@@ -118,6 +119,8 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     cosmos_getArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
     cosmos_getInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
     mappingExecuteFunctionUrl: mappingExecuteFunctionUrl
+    movuApimGatewayUrl: movuApimGatewayUrl
+    movuApimSubscriptionKey: logicAppResources.apim.subscriptionKey
   }
 }
 

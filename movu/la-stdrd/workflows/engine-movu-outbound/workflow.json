@@ -76,6 +76,11 @@
               "name": "transformationOutputByStep",
               "type": "object",
               "value": {}
+            },
+            {
+              "name": "transformationOutputByMappingKey",
+              "type": "object",
+              "value": {}
             }
           ]
         },
@@ -208,6 +213,27 @@
                     "SUCCEEDED"
                   ]
                 }
+              },
+              "Compose_transformation_output_by_mapping_key": {
+                "type": "Compose",
+                "inputs": "@setProperty(variables('transformationOutputByMappingKey'), variables('currentTransformationOutput')?['mappingKey'], variables('currentTransformationOutput'))",
+                "runAfter": {
+                  "Set_transformation_output_by_step": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Set_transformation_output_by_mapping_key": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "transformationOutputByMappingKey",
+                  "value": "@outputs('Compose_transformation_output_by_mapping_key')"
+                },
+                "runAfter": {
+                  "Compose_transformation_output_by_mapping_key": [
+                    "SUCCEEDED"
+                  ]
+                }
               }
             },
             "runAfter": {
@@ -218,10 +244,68 @@
           "For_each_OrchestrationSendOutput_step": {
             "type": "Foreach",
             "foreach": "@body('Cosmos_Get_OrchestrationSendOutput_Artifact')?.callModel?.steps",
-            "actions": {},
+            "actions": {
+              "Compose_Send_Movu_Request": {
+                "type": "Compose",
+                "inputs": {
+                  "step": {
+                    "id": "@items('For_each_OrchestrationSendOutput_step')?['id']",
+                    "name": "@items('For_each_OrchestrationSendOutput_step')?['name']",
+                    "method": "@items('For_each_OrchestrationSendOutput_step')?['method']",
+                    "apiName": "@items('For_each_OrchestrationSendOutput_step')?['apiName']",
+                    "operationPath": "@items('For_each_OrchestrationSendOutput_step')?['operationPath']",
+                    "payloadMappingKey": "@items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']",
+                    "contentType": "@items('For_each_OrchestrationSendOutput_step')?['contentType']",
+                    "bodyType": "@items('For_each_OrchestrationSendOutput_step')?['bodyType']"
+                  },
+                  "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                  "partnerKey": "@body('Parse_Engine_Message')?['partnerKey']",
+                  "idocType": "@body('Parse_Engine_Message')?['idocType']",
+                  "payload": {
+                    "fullFilePath": "@variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath']",
+                    "container": "@first(split(variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath'], '/'))",
+                    "blobName": "@join(skip(split(variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath'], '/'), 1), '/')",
+                    "fileName": "@last(split(variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath'], '/'))"
+                  },
+                  "transformationOutput": "@variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]"
+                }
+              },
+              "Send_Movu_Message": {
+                "type": "ServiceProvider",
+                "inputs": {
+                  "parameters": {
+                    "entityName": "sbst-mesh-warehousing-send-movu",
+                    "message": {
+                      "contentData": "@string(outputs('Compose_Send_Movu_Request'))",
+                      "contentType": "application/json",
+                      "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                      "messageId": "@guid()",
+                      "label": "@concat('send-movu.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_each_OrchestrationSendOutput_step')?['name'])",
+                      "userProperties": {
+                        "domain": "@body('Parse_Engine_Message')?['partnerKey']",
+                        "action": "receiveidoc",
+                        "service": "@body('Parse_Engine_Message')?['idocType']",
+                        "version": "1"
+                      }
+                    }
+                  },
+                  "serviceProviderConfiguration": {
+                    "connectionName": "serviceBus",
+                    "operationId": "sendMessage",
+                    "serviceProviderId": "/serviceProviders/serviceBus"
+                  }
+                },
+                "runAfter": {
+                  "Compose_Send_Movu_Request": [
+                    "SUCCEEDED"
+                  ]
+                }
+              }
+            },
             "runAfter": {
               "Cosmos_Get_OrchestrationSendOutput_Artifact": ["SUCCEEDED"]
-            }
+            },
+            "operationOptions": "Sequential"
           }
         },
         "runAfter": {
