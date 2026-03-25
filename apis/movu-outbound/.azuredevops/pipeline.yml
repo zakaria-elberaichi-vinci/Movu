@@ -29,7 +29,7 @@ stages:
           runOnce:
             deploy:
               steps:
-                - template: templates/release-template.yml
+                - template: pipelines/templates/release-template.yml
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
@@ -54,7 +54,7 @@ stages:
           runOnce:
             deploy:
               steps:
-                - template: templates/release-template.yml
+                - template: pipelines/templates/release-template.yml
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
@@ -79,7 +79,7 @@ stages:
           runOnce:
             deploy:
               steps:
-                - template: templates/release-template.yml
+                - template: pipelines/templates/release-template.yml
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
