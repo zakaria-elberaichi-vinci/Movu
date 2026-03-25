@@ -30,6 +30,16 @@ var cosmosGetInterfaceCallbackUrl = listCallbackUrl(
   ),
   '2023-01-01'
 ).value
+var mappingExecuteFunctionHostDefaultKey = listKeys(
+  resourceId(
+    logicAppResources.mappingFunction.resourceGroupName,
+    'Microsoft.Web/sites/host',
+    logicAppResources.mappingFunction.appName,
+    'default'
+  ),
+  '2022-09-01'
+).functionKeys.default
+var mappingExecuteFunctionUrl = 'https://${logicAppResources.mappingFunction.appName}.azurewebsites.net/api/${logicAppResources.mappingFunction.route}?code=${mappingExecuteFunctionHostDefaultKey}'
 
 module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.6-preview' = {
   name: '${deployment().name}_cat'
@@ -102,6 +112,7 @@ module logicApp 'la-stdrd/la-standard-movu.bicep' = {
     keyVaultName: catalog.outputs.keyVault.primary.name
     location: location
     logicAppResources: logicAppResources
+    mappingExecuteFunctionUrl: mappingExecuteFunctionUrl
     appServicePlan: {
       name: catalog.outputs.Common.appServicePlans.laStandard02.name
       resourceGroup: catalog.outputs.Common.resourceGroupName

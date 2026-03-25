@@ -12,6 +12,11 @@ param logicAppResources = {
     name: 'la-appint-prd-ne-standard-mesh-shared'
     resourceGroupName: 'rg-appint-prd-ne-common'
   }
+  mappingFunction: {
+    appName: 'func-appint-prd-ne-logisticswarehousing01'
+    resourceGroupName: 'rg-appint-prd-ne-lw-common'
+    route: 'mappings/execute'
+  }
   serviceBus: {
     sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-prd01'
   }

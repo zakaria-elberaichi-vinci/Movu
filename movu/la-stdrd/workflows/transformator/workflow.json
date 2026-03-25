@@ -231,7 +231,7 @@
                                     "HTTP_execute_function": {
                                         "type": "Http",
                                         "inputs": {
-                                            "uri": "@coalesce(triggerBody()?['step']?['functionCallbackUrl'], triggerBody()?['step']?['functionUrl'])",
+                                            "uri": "@appsetting('mappingExecuteFunctionUrl')",
                                             "method": "POST",
                                             "headers": {
                                                 "Content-Type": "application/json"

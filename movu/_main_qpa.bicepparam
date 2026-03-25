@@ -12,6 +12,11 @@ param logicAppResources = {
     name: 'la-appint-qpa-we-standard-mesh-shared'
     resourceGroupName: 'rg-appint-qpa-we-common'
   }
+  mappingFunction: {
+    appName: 'func-appint-qpa-we-logisticswarehousing01'
+    resourceGroupName: 'rg-appint-qpa-we-lw-common'
+    route: 'mappings/execute'
+  }
   serviceBus: {
     sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-qpa01'
   }

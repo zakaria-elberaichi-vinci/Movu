@@ -11,6 +11,7 @@ param storageAccountName string
 param appInsightsName string
 param cosmosGetArtifactCallbackUrl string
 param cosmosGetInterfaceCallbackUrl string
+param mappingExecuteFunctionUrl string
 param logicAppResources object
 param location string = resourceGroup().location
 param appServicePlan object
@@ -116,6 +117,7 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     blobStorage_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraStorage)'
     cosmos_getArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
     cosmos_getInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
+    mappingExecuteFunctionUrl: mappingExecuteFunctionUrl
   }
 }
 
