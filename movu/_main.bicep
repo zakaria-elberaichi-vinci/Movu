@@ -7,6 +7,7 @@ param location string = resourceGroup().location
 
 var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
 var keyVaultSecretsOfficerRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7')
+var serviceBusDataSenderRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '69a216fc-b8fb-44d8-bc22-1f3c2cd27a39')
 
 var cosmosGetArtifactCallbackUrl = listCallbackUrl(
   resourceId(
@@ -135,6 +136,17 @@ module rawStorageBlobDataContributor 'modules/storage-blob-role-assignment.bicep
   }
 }
 
+module serviceBusDataSender 'modules/servicebus-role-assignment.bicep' = {
+  name: '${deployment().name}_servicebus_sender'
+  scope: resourceGroup(logicAppResources.serviceBus.resourceGroupName)
+  params: {
+    serviceBusNamespaceName: logicAppResources.serviceBus.namespaceName
+    userAssignedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
+    userAssignedIdentityResourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
+    roleDefinitionId: serviceBusDataSenderRoleDefinitionId
+  }
+}
+
 module keyVaultSecretsOfficer 'modules/keyvault-role-assignment.bicep' = if (!empty(deployServicePrincipalObjectId)) {
   name: '${deployment().name}_kv_secrets_officer'
   scope: resourceGroup(logicAppResources.logAnalytics.resourceGroupName)
@@ -181,13 +193,14 @@ module inboundConsumption 'la-consumption/logicapp-consumption-movu-inbound.bice
     notificationContainerName: logicAppResources.rawStorage.notificationContainerName
     rawStorageAccountName: logicAppResources.rawStorage.accountName
     resourceInfix: catalog.outputs.infra.naming.infix
-    serviceBusNamespaceName: catalog.outputs.serviceBus.name
+    serviceBusNamespaceName: logicAppResources.serviceBus.namespaceName
     uamiResourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
     userAssignedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
   }
   dependsOn: [
     rawStorageContainers
     rawStorageBlobDataContributor
+    serviceBusDataSender
     keyVaultSecretsOfficer
   ]
 }
@@ -195,8 +208,8 @@ module inboundConsumption 'la-consumption/logicapp-consumption-movu-inbound.bice
 module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
   name: '${deployment().name}_sbmesh'
   params: {
-    serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
-    serviceBusNamespaceName: catalog.outputs.serviceBus.name
+    serviceBusResourceGroupName: logicAppResources.serviceBus.resourceGroupName
+    serviceBusNamespaceName: logicAppResources.serviceBus.namespaceName
     sapForwardTopicName: logicAppResources.serviceBus.sapForwardTopicName
   }
   dependsOn: [

@@ -18,6 +18,8 @@ param logicAppResources = {
     route: 'mappings/execute'
   }
   serviceBus: {
+    resourceGroupName: 'rg-app-integration-prd-infra'
+    namespaceName: 'sbs-app-integration-prd01'
     sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-prd01'
   }
   rawStorage: {
