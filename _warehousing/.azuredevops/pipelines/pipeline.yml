@@ -22,7 +22,7 @@ stages:
     variables:
     - template: ../../../_variables/dev/devops-dev.yml
     jobs:
-      - deployment: deployDatamapperDev
+      - deployment: deployGenericDev
         displayName: "🚀 DEV Deploy "
         environment: "DEV"
         strategy:
@@ -47,8 +47,8 @@ stages:
     variables:
     - template: ../../../_variables/qpa/devops-qpa.yml
     jobs:
-      - deployment: deployDatamapperQpa
-        displayName: "🚀 QPA Deploy Datamapper"
+      - deployment: deployGenericQpa
+        displayName: "🚀 QPA Deploy Generic"
         environment: "QPA"
         strategy:
           runOnce:
@@ -72,8 +72,8 @@ stages:
     variables:
     - template: ../../../_variables/prd/devops-prd.yml
     jobs:
-      - deployment: deployDatamapperPrd
-        displayName: "🚀 PRD Deploy Datamapper"
+      - deployment: deployGenericPrd
+        displayName: "🚀 PRD Deploy Generic"
         environment: "PRD"
         strategy:
           runOnce:
