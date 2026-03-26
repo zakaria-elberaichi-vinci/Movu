@@ -6,6 +6,10 @@ param apiDisplayName string
 param apiPath string
 param openApiSpec string
 param defaultPolicyXml string
+param subscriptionKeyVaultName string = ''
+param subscriptionKeySecretName string = 'movu-apim-subscription-key'
+
+var shouldExportSubscriptionKey = !empty(subscriptionKeyVaultName)
 
 resource apim 'Microsoft.ApiManagement/service@2022-08-01' existing = {
   name: apimServiceName
@@ -32,6 +36,26 @@ resource apiPolicy 'Microsoft.ApiManagement/service/apis/policies@2022-08-01' = 
   properties: {
     format: 'rawxml'
     value: defaultPolicyXml
+  }
+}
+
+resource apiSubscription 'Microsoft.ApiManagement/service/subscriptions@2022-08-01' = {
+  parent: apim
+  name: 'movu-subscription'
+  properties: {
+    allowTracing: false
+    displayName: 'Movu Subscription'
+    scope: '/apis'
+    state: 'active'
+  }
+}
+
+module subscriptionKeySecret '../../../_modules/keyVaultSecret.bicep' = if (shouldExportSubscriptionKey) {
+  name: '${apiName}-subscription-key-secret'
+  params: {
+    keyVaultName: subscriptionKeyVaultName
+    secretName: subscriptionKeySecretName
+    secretValue: apiSubscription.listSecrets().primaryKey
   }
 }
 

@@ -3,21 +3,58 @@
     "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
     "contentVersion": "1.0.0.0",
     "triggers": {
-      "When_messages_are_available_in_a_topic": {
-        "type": "ServiceProvider",
+      "manual": {
+        "type": "Request",
+        "kind": "Http",
         "inputs": {
-          "parameters": {
-            "topicName": "sbst-mesh-warehousing-inbound",
-            "subscriptionName": "orchestrator-inbound",
-            "isSessionsEnabled": false
-          },
-          "serviceProviderConfiguration": {
-            "connectionName": "serviceBus",
-            "operationId": "receiveTopicMessages",
-            "serviceProviderId": "/serviceProviders/serviceBus"
+          "schema": {
+            "type": "object",
+            "properties": {
+              "domain": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string"
+              },
+              "service": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "correlationId": {
+                "type": "string"
+              },
+              "notificationType": {
+                "type": "string"
+              },
+              "notificationId": {
+                "type": "string"
+              },
+              "timeStamp": {
+                "type": "string"
+              },
+              "contextType": {
+                "type": "string"
+              },
+              "orderId": {
+                "type": "string"
+              },
+              "payload": {
+                "type": "object"
+              },
+              "notifications": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "required": [
+              "orderId"
+            ]
           }
-        },
-        "splitOn": "@triggerOutputs()?['body']"
+        }
       }
     },
     "actions": {
@@ -27,10 +64,22 @@
           "Parse_Message": {
             "type": "ParseJson",
             "inputs": {
-              "content": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
+              "content": "@triggerBody()",
               "schema": {
                 "type": "object",
                 "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string"
+                  },
+                  "service": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
                   "notificationType": {
                     "type": "string"
                   },
@@ -46,14 +95,17 @@
                   "orderId": {
                     "type": "string"
                   },
-                  "blob-filename": {
-                    "type": "string"
-                  },
-                  "blob-filepath": {
-                    "type": "string"
-                  },
                   "correlationId": {
                     "type": "string"
+                  },
+                  "payload": {
+                    "type": "object"
+                  },
+                  "notifications": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
                   }
                 },
                 "required": [
@@ -65,10 +117,10 @@
           "Compose_Cosmos_Query": {
             "type": "Compose",
             "inputs": {
-              "domain": "movu",
-              "action": "inbound",
-              "service": "wmtord",
-              "version": "1"
+              "domain": "@coalesce(body('Parse_Message')?['domain'], 'movu')",
+              "action": "@coalesce(body('Parse_Message')?['action'], 'inbound')",
+              "service": "@coalesce(body('Parse_Message')?['service'], 'wmtord')",
+              "version": "@coalesce(body('Parse_Message')?['version'], '1')"
             },
             "runAfter": {
               "Parse_Message": [
@@ -150,7 +202,6 @@
           "Call_Engine_Movu_Inbound": {
             "type": "Compose",
             "inputs": {
-              "notificationBlobUrl": "@body('Parse_Message')?['blob-filepath']",
               "orderId": "@body('Parse_Message')?['orderId']",
               "notificationType": "@body('Parse_Message')?['notificationType']",
               "notificationId": "@body('Parse_Message')?['notificationId']",
@@ -199,6 +250,24 @@
                 "SUCCEEDED"
               ]
             }
+          },
+          "Response_Accepted": {
+            "type": "Response",
+            "kind": "Http",
+            "inputs": {
+              "statusCode": 202,
+              "body": {
+                "status": "accepted",
+                "source": "@outputs('Compose_Cosmos_Query')?['domain']",
+                "orderId": "@body('Parse_Message')?['orderId']",
+                "correlationId": "@outputs('Call_Engine_Movu_Inbound')?['correlationId']"
+              }
+            },
+            "runAfter": {
+              "Send_Engine_Movu_Inbound_Message": [
+                "SUCCEEDED"
+              ]
+            }
           }
         },
         "runAfter": {}
@@ -206,12 +275,13 @@
       "Catch": {
         "type": "Scope",
         "actions": {
-          "Terminate_Failed": {
-            "type": "Terminate",
+          "Response_Failed": {
+            "type": "Response",
+            "kind": "Http",
             "inputs": {
-              "runStatus": "Failed",
-              "runError": {
-                "code": "500",
+              "statusCode": 500,
+              "body": {
+                "code": "ORCHESTRATOR_HTTP_FAILED",
                 "message": "Orchestrator inbound failed"
               }
             }

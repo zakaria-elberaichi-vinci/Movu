@@ -6,11 +6,13 @@ param apiDisplayName string = 'Movu-Inbound'
 param apiPath string = 'movu-inbound'
 param backendName string = '${apiName}-backend'
 param backendUrl string = 'http://172.28.2.22:5000'
-param webhookLogicAppName string
-param webhookLogicAppResourceGroupName string
+param orchestratorLogicAppName string
+param orchestratorLogicAppResourceGroupName string
+param orchestratorWorkflowName string = 'orchestrator-http'
+param orchestratorTriggerName string = 'manual'
 param openApiSpec string
 
-var webhookCallbackUrl = replace(listCallbackUrl(resourceId(webhookLogicAppResourceGroupName, 'Microsoft.Logic/workflows/triggers', webhookLogicAppName, 'manual'), '2019-05-01').value, '&', '&amp;')
+var webhookCallbackUrl = replace(listCallbackUrl(resourceId(orchestratorLogicAppResourceGroupName, 'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers', orchestratorLogicAppName, 'runtime', 'workflow', 'management', orchestratorWorkflowName, orchestratorTriggerName), '2023-01-01').value, '&', '&amp;')
 
 module backends './modules/backends.bicep' = {
   name: '${apiName}-backends'

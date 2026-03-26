@@ -6,6 +6,8 @@ param apiDisplayName string = 'Movu-Outbound'
 param apiPath string = 'movu-outbound'
 param backendName string = '${apiName}-backend'
 param backendUrl string = 'http://172.28.2.22:5000'
+param subscriptionKeyVaultName string = ''
+param subscriptionKeySecretName string = 'movu-apim-subscription-key'
 param openApiSpec string
 
 module backends './modules/backends.bicep' = {
@@ -26,6 +28,8 @@ module api './modules/api.bicep' = {
     apiPath: apiPath
     openApiSpec: openApiSpec
     defaultPolicyXml: loadTextContent('./configs/policies/default.xml')
+    subscriptionKeyVaultName: subscriptionKeyVaultName
+    subscriptionKeySecretName: subscriptionKeySecretName
   }
   dependsOn: [
     backends
