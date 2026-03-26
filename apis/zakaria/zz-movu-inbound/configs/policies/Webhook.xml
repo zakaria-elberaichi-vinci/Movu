@@ -3,18 +3,18 @@
         <base />
         <set-method>POST</set-method>
         <set-backend-service base-url="https://la-appint-dev-we-standard-lw.azurewebsites.net" />
-        <rewrite-uri template="/api/WebHook/triggers/When_an_HTTP_request_is_received/invoke" />
+        <rewrite-uri template="/api/WebHook/triggers/manual/invoke" />
         <set-query-parameter name="api-version" exists-action="override">
             <value>2022-05-01</value>
         </set-query-parameter>
         <set-query-parameter name="sp" exists-action="override">
-            <value>/triggers/When_an_HTTP_request_is_received/run</value>
+            <value>/triggers/manual/run</value>
         </set-query-parameter>
         <set-query-parameter name="sv" exists-action="override">
             <value>1.0</value>
         </set-query-parameter>
         <set-query-parameter name="sig" exists-action="override">
-            <value>g96NHlQO-VEFiMSRyPhk65SgC1IrgAzYGn-GjTsjI2U</value>
+            <value>F1Zk_eOMpAuVjRoNIsXdA2HfK2nekPbgT43WM5XxoqM</value>
         </set-query-parameter>
     </inbound>
     <backend>
