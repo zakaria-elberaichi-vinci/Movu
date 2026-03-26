@@ -23,10 +23,4 @@ param logicAppResources = {
     orchestrationProfileId: 'bemovu1120-wmtoid01-receiveidoc-calls'
     sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-dev01'
   }
-  rawStorage: {
-    accountName: 'staappintegrationdev01'
-    resourceGroupName: 'rg-app-integration-dev-infra'
-    notificationContainerName: 'movu-inbound-notifications'
-    orderContainerName: 'movu-inbound-orders'
-  }
 }

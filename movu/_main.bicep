@@ -2,12 +2,7 @@
 // Deploys the Movu warehousing orchestration Logic App and required Service Bus artifacts.
 
 param logicAppResources object
-param deployServicePrincipalObjectId string = ''
 param location string = resourceGroup().location
-
-var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
-var keyVaultSecretsOfficerRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'b86a8fe4-44ce-4948-aee5-eccb2c155cd7')
-var serviceBusDataSenderRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', '69a216fc-b8fb-44d8-bc22-1f3c2cd27a39')
 
 var cosmosGetArtifactCallbackUrl = listCallbackUrl(
   resourceId(
@@ -101,28 +96,6 @@ module appInsightsBilling 'modules/appinsights-billing.bicep' = {
   dependsOn: [
     appInsights
   ]
-}
-
-module rawStorageContainers '../_modules/storage-containers.bicep' = {
-  name: '${deployment().name}_rawstorage'
-  scope: resourceGroup(logicAppResources.rawStorage.resourceGroupName)
-  params: {
-    storageSettings: {
-      information: {
-        name: logicAppResources.rawStorage.accountName
-        BlobContainers: [
-          {
-            Name: logicAppResources.rawStorage.notificationContainerName
-            Access: 'None'
-          }
-          {
-            Name: logicAppResources.rawStorage.orderContainerName
-            Access: 'None'
-          }
-        ]
-      }
-    }
-  }
 }
 
 // ============================================================================

@@ -21,6 +21,18 @@ steps:
     displayName: "Checkout Repository"
 
   - task: AzureCLI@2
+    displayName: "Deploy Resource Group"
+    inputs:
+      azureSubscription: "${{ parameters.azureServiceConnection }}"
+      scriptType: bash
+      scriptLocation: inlineScript
+      useGlobalConfig: false
+      inlineScript: |
+        az group create \
+          --name "${{ parameters.resourceGroupName }}" \
+          --location "${{ parameters.location }}"
+
+  - task: AzureCLI@2
     displayName: "Deploy Bicep Infrastructure"
     inputs:
       azureSubscription: "${{ parameters.azureServiceConnection }}"
