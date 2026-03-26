@@ -8,7 +8,7 @@ param backendName string = '${apiName}-backend'
 param backendUrl string = 'http://172.28.2.22:5000'
 param orchestratorLogicAppName string
 param orchestratorLogicAppResourceGroupName string
-param orchestratorWorkflowName string = 'orchestrator-http'
+param orchestratorWorkflowName string = 'Webhook'
 param orchestratorTriggerName string = 'manual'
 param openApiSpec string
 

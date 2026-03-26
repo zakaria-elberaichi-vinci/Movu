@@ -6,7 +6,7 @@ param apiDisplayName string
 param apiPath string
 param orchestratorLogicAppName string
 param orchestratorLogicAppResourceGroupName string
-param orchestratorWorkflowName string = 'orchestrator-http'
+param orchestratorWorkflowName string = 'Webhook'
 param orchestratorTriggerName string = 'manual'
 param openApiSpec string
 
