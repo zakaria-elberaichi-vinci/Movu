@@ -6,5 +6,5 @@ param apiDisplayName = 'Movu-Inbound'
 param apiPath = 'movu-inbound'
 param backendUrl = 'http://172.28.2.22:5000'
 param webhookLogicAppName = 'la-appint-qpa-we-rcv-movu-inbound'
-param webhookLogicAppResourceGroupName = 'rg-appint-qpa-we-lw-common'
+param webhookLogicAppResourceGroupName = 'rg-appint-qpa-we-lw'
 param openApiSpec = loadTextContent('./configs/_openapi.json')

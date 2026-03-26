@@ -3,7 +3,7 @@ using '_main.bicep'
 param logicAppResources = {
   environment: 'qpa'
   nameSuffix: 'movu'
-  resourceGroup: 'rg-appint-qpa-we-lw-common'
+  resourceGroup: 'rg-appint-qpa-we-lw'
   logAnalytics: {
     workspaceName: 'log-appint-qpa-we'
     resourceGroupName: 'rg-appint-qpa-we-infra'
@@ -14,7 +14,7 @@ param logicAppResources = {
   }
   mappingFunction: {
     appName: 'func-appint-qpa-we-logisticswarehousing01'
-    resourceGroupName: 'rg-appint-qpa-we-lw-common'
+    resourceGroupName: 'rg-appint-qpa-we-lw'
     route: 'mappings/execute'
   }
   serviceBus: {

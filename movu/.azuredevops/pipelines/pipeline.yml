@@ -33,7 +33,7 @@ stages:
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
-                    resourceGroupName: 'rg-appint-dev-we-lw-common'
+                    resourceGroupName: 'rg-appint-dev-we-lw'
                     environment: 'dev'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
                     serviceConnectionSpnObjectId: ${{ variables['APPINT_SERVICECONNECTION_SPN_OBJECTID'] }}
@@ -59,7 +59,7 @@ stages:
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
-                    resourceGroupName: 'rg-appint-qpa-we-lw-common'
+                    resourceGroupName: 'rg-appint-qpa-we-lw'
                     environment: 'qpa'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
                     serviceConnectionSpnObjectId: ${{ variables['APPINT_SERVICECONNECTION_SPN_OBJECTID'] }}
@@ -85,7 +85,7 @@ stages:
                   parameters:
                     azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
                     azureSubscriptionName: ${{ variables['APPINT_AZURESUBSCRIPTION_NAME'] }}
-                    resourceGroupName: 'rg-appint-prd-ne-lw-common'
+                    resourceGroupName: 'rg-appint-prd-ne-lw'
                     environment: 'prd'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
                     serviceConnectionSpnObjectId: ${{ variables['APPINT_SERVICECONNECTION_SPN_OBJECTID'] }}

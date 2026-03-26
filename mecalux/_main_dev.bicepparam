@@ -7,7 +7,7 @@ param logicAppResources = {
     displayName: 'Mecalux'
     businessFlow: 'mecalux'
   }
-  resourceGroup: 'rg-appint-dev-we-lw-common'
+  resourceGroup: 'rg-appint-dev-we-lw'
   logAnalytics: {
     workspaceName: 'log-appint-dev-we'
     resourceGroupName: 'rg-appint-dev-we-infra'
@@ -18,7 +18,7 @@ param logicAppResources = {
   }
   mappingFunction: {
     appName: 'func-appint-dev-we-logisticswarehousing01'
-    resourceGroupName: 'rg-appint-dev-we-lw-common'
+    resourceGroupName: 'rg-appint-dev-we-lw'
     route: 'mappings/execute'
   }
   apim: {

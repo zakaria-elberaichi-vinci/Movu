@@ -3,7 +3,7 @@ using '_main.bicep'
 param logicAppResources = {
   environment: 'prd'
   nameSuffix: 'movu'
-  resourceGroup: 'rg-appint-prd-ne-lw-common'
+  resourceGroup: 'rg-appint-prd-ne-lw'
   logAnalytics: {
     workspaceName: 'log-appint-prd-ne'
     resourceGroupName: 'rg-appint-prd-ne-infra'
@@ -14,7 +14,7 @@ param logicAppResources = {
   }
   mappingFunction: {
     appName: 'func-appint-prd-ne-logisticswarehousing01'
-    resourceGroupName: 'rg-appint-prd-ne-lw-common'
+    resourceGroupName: 'rg-appint-prd-ne-lw'
     route: 'mappings/execute'
   }
   serviceBus: {
