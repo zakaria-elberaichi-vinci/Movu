@@ -8,9 +8,8 @@ param keyVaultName string
 param legacyKeyVaultName string
 param storageAccountName string
 param appInsightsName string
-param cosmosGetArtifactCallbackUrl string
-param cosmosGetInterfaceCallbackUrl string
-param mappingExecuteFunctionUrl string
+param cosmosLogicApp object
+param mappingFunction object
 param customerApimGatewayUrl string
 param customerName string
 param customerDisplayName string
@@ -22,6 +21,42 @@ param location string = resourceGroup().location
 param appServicePlan object
 
 var logicAppName = 'la-${resourceInfix}-standard-${customerName}'
+var cosmosGetArtifactCallbackUrl = listCallbackUrl(
+  resourceId(
+    cosmosLogicApp.resourceGroupName,
+    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
+    cosmosLogicApp.name,
+    'runtime',
+    'workflow',
+    'management',
+    'cosmos-get-artifact',
+    'manual'
+  ),
+  '2023-01-01'
+).value
+var cosmosGetInterfaceCallbackUrl = listCallbackUrl(
+  resourceId(
+    cosmosLogicApp.resourceGroupName,
+    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
+    cosmosLogicApp.name,
+    'runtime',
+    'workflow',
+    'management',
+    'cosmos-get-interface',
+    'manual'
+  ),
+  '2023-01-01'
+).value
+var mappingExecuteFunctionHostDefaultKey = listKeys(
+  resourceId(
+    mappingFunction.resourceGroupName,
+    'Microsoft.Web/sites/host',
+    mappingFunction.appName,
+    'default'
+  ),
+  '2022-09-01'
+).functionKeys.default
+var mappingExecuteFunctionUrl = 'https://${mappingFunction.appName}.azurewebsites.net/api/${mappingFunction.route}?code=${mappingExecuteFunctionHostDefaultKey}'
 
 resource userAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
   name: userAssignedIdentityName

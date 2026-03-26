@@ -8,19 +8,6 @@ param logicAppResources = {
     businessFlow: 'mecalux'
   }
   resourceGroup: 'rg-appint-dev-we-lw'
-  logAnalytics: {
-    workspaceName: 'log-appint-dev-we'
-    resourceGroupName: 'rg-appint-dev-we-infra'
-  }
-  cosmosLogicApp: {
-    name: 'la-appint-dev-we-standard-mesh-shared'
-    resourceGroupName: 'rg-appint-dev-we-common'
-  }
-  mappingFunction: {
-    appName: 'func-appint-dev-we-logisticswarehousing01'
-    resourceGroupName: 'rg-appint-dev-we-lw'
-    route: 'mappings/execute'
-  }
   apim: {
     subscriptionKey: 'e14c0251e576478b91b93ccea2f6cf1f'
   }

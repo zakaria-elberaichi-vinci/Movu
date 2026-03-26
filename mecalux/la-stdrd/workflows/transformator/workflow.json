@@ -185,7 +185,21 @@
                                         "type": "SetVariable",
                                         "inputs": {
                                             "name": "response",
-                                            "value": "@createArray(json(concat('{', '\"status\":\"Succeeded\",', '\"stepId\":\"', replace(string(triggerBody()?['step']?['id']), '\"', '\\\\\"'), '\",', '\"stepType\":\"', replace(string(triggerBody()?['step']?['type']), '\"', '\\\\\"'), '\",', '\"mappingKey\":\"', replace(string(triggerBody()?['step']?['mappingKey']), '\"', '\\\\\"'), '\",', '\"mapName\":\"', replace(string(triggerBody()?['step']?['xsltMapName']), '\"', '\\\\\"'), '\"', ',', '\"input\":', string(triggerBody()?['input']), ',', '\"output\":', string(outputs('Compose_Effective_Output')), '}')))"
+                                            "value": [
+                                                {
+                                                    "stepId": "@string(triggerBody()?['step']?['id'])",
+                                                    "transformationId": "@string(coalesce(triggerBody()?['step']?['transformationId'], triggerBody()?['step']?['mappingKey']))",
+                                                    "output": {
+                                                        "fullFilePath": "@outputs('Compose_Effective_Output')?['fullFilePath']"
+                                                    },
+                                                    "debug": {
+                                                        "name": "@triggerBody()?['step']?['name']",
+                                                        "type": "@triggerBody()?['step']?['type']",
+                                                        "mappingKey": "@triggerBody()?['step']?['mappingKey']",
+                                                        "mapName": "@coalesce(triggerBody()?['step']?['xsltMapName'], triggerBody()?['step']?['mapName'])"
+                                                    }
+                                                }
+                                            ]
                                         },
                                         "runAfter": {
                                             "Upload_Output_Blob": [
@@ -237,7 +251,21 @@
                                         "type": "SetVariable",
                                         "inputs": {
                                             "name": "response",
-                                            "value": "@createArray(json(concat('{', '\"status\":\"Succeeded\",', '\"stepId\":\"', replace(string(triggerBody()?['step']?['id']), '\"', '\\\\\"'), '\",', '\"stepType\":\"', replace(string(triggerBody()?['step']?['type']), '\"', '\\\\\"'), '\",', '\"mappingKey\":\"', replace(string(triggerBody()?['step']?['mappingKey']), '\"', '\\\\\"'), '\",', '\"input\":', string(triggerBody()?['input']), ',', '\"output\":', string(body('HTTP_execute_function')?['output']), ',', '\"functionResponse\":', string(body('HTTP_execute_function')), '}')))"
+                                            "value": [
+                                                {
+                                                    "stepId": "@string(triggerBody()?['step']?['id'])",
+                                                    "transformationId": "@string(coalesce(triggerBody()?['step']?['transformationId'], triggerBody()?['step']?['mappingKey']))",
+                                                    "output": {
+                                                        "fullFilePath": "@triggerBody()?['output']?['fullFilePath']"
+                                                    },
+                                                    "debug": {
+                                                        "name": "@triggerBody()?['step']?['name']",
+                                                        "type": "@triggerBody()?['step']?['type']",
+                                                        "mappingKey": "@triggerBody()?['step']?['mappingKey']",
+                                                        "statusCode": "@outputs('HTTP_execute_function')?['statusCode']"
+                                                    }
+                                                }
+                                            ]
                                         },
                                         "runAfter": {
                                             "HTTP_execute_function": [

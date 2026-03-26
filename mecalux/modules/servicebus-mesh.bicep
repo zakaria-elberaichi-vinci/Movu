@@ -22,7 +22,7 @@ var serviceBusSettings = {
   }
 }
 
-module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
+module subscriptionOutboundOrchestrator '../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_oo'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
@@ -41,7 +41,7 @@ module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
   }
 }
 
-module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
+module subscriptionSapForward '../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_sf'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
@@ -63,7 +63,7 @@ module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
   ]
 }
 
-module subscriptionEngineOutbound '../../_modules/subscriptions.bicep' = {
+module subscriptionEngineOutbound '../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_eo'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
@@ -82,7 +82,7 @@ module subscriptionEngineOutbound '../../_modules/subscriptions.bicep' = {
   }
 }
 
-module subscriptionSendOutbound '../../_modules/subscriptions.bicep' = {
+module subscriptionSendOutbound '../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_so'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {

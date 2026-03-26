@@ -31,12 +31,6 @@
               "step": {
                 "type": "object",
                 "properties": {
-                  "id": {
-                    "type": "string"
-                  },
-                  "name": {
-                    "type": "string"
-                  },
                   "method": {
                     "type": "string"
                   },
@@ -46,20 +40,14 @@
                   "operationPath": {
                     "type": "string"
                   },
-                  "payloadMappingKey": {
-                    "type": "string"
-                  },
                   "contentType": {
                     "type": "string"
                   }
                 },
                 "required": [
-                  "id",
-                  "name",
                   "method",
                   "apiName",
                   "operationPath",
-                  "payloadMappingKey",
                   "contentType"
                 ]
               },
@@ -77,25 +65,13 @@
                 "properties": {
                   "fullFilePath": {
                     "type": "string"
-                  },
-                  "container": {
-                    "type": "string"
-                  },
-                  "blobName": {
-                    "type": "string"
-                  },
-                  "fileName": {
-                    "type": "string"
                   }
                 },
                 "required": [
-                  "fullFilePath",
-                  "container",
-                  "blobName",
-                  "fileName"
+                  "fullFilePath"
                 ]
               },
-              "transformationOutput": {
+              "debug": {
                 "type": "object"
               }
             },
@@ -104,8 +80,7 @@
               "correlationId",
               "partnerKey",
               "idocType",
-              "payload",
-              "transformationOutput"
+              "payload"
             ]
           }
         },
@@ -118,8 +93,8 @@
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
-                "containerName": "@body('Parse_Send_Outbound_Message')?['payload']?['container']",
-                "blobName": "@body('Parse_Send_Outbound_Message')?['payload']?['blobName']",
+                "containerName": "@first(split(body('Parse_Send_Outbound_Message')?['payload']?['fullFilePath'], '/'))",
+                "blobName": "@join(skip(split(body('Parse_Send_Outbound_Message')?['payload']?['fullFilePath'], '/'), 1), '/')",
                 "inferContentType": "true"
               },
               "serviceProviderConfiguration": {

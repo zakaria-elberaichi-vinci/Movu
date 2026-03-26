@@ -8,67 +8,41 @@ var customerName = toLower(logicAppResources.customer.name)
 var customerDisplayName = logicAppResources.customer.displayName
 var customerBusinessFlow = logicAppResources.customer.businessFlow
 
-module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.6-preview' = {
+module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.8-preview' = {
   name: '${deployment().name}_cat'
   params: {
     env: logicAppResources.environment
   }
 }
 
-var cosmosGetArtifactCallbackUrl = listCallbackUrl(
-  resourceId(
-    logicAppResources.cosmosLogicApp.resourceGroupName,
-    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
-    logicAppResources.cosmosLogicApp.name,
-    'runtime',
-    'workflow',
-    'management',
-    'cosmos-get-artifact',
-    'manual'
-  ),
-  '2023-01-01'
-).value
+var cosmosLogicApp = {
+  name: catalog.outputs.cosmosDb.cosmosLogicApp.name
+  resourceGroupName: catalog.outputs.cosmosDb.cosmosLogicApp.resourceGroupName
+}
 
-var cosmosGetInterfaceCallbackUrl = listCallbackUrl(
-  resourceId(
-    logicAppResources.cosmosLogicApp.resourceGroupName,
-    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
-    logicAppResources.cosmosLogicApp.name,
-    'runtime',
-    'workflow',
-    'management',
-    'cosmos-get-interface',
-    'manual'
-  ),
-  '2023-01-01'
-).value
+var mappingFunction = {
+  appName: catalog.outputs.functionApps.logisticsWarehousing01.name
+  resourceGroupName: catalog.outputs.functionApps.logisticsWarehousing01.resourceGroupName
+  route: catalog.outputs.functionApps.logisticsWarehousing01.functions.mappingsExecute
+}
 
-var mappingExecuteFunctionHostDefaultKey = listKeys(
-  resourceId(
-    logicAppResources.mappingFunction.resourceGroupName,
-    'Microsoft.Web/sites/host',
-    logicAppResources.mappingFunction.appName,
-    'default'
-  ),
-  '2022-09-01'
-).functionKeys.default
-
-var mappingExecuteFunctionUrl = 'https://${logicAppResources.mappingFunction.appName}.azurewebsites.net/api/${logicAppResources.mappingFunction.route}?code=${mappingExecuteFunctionHostDefaultKey}'
 var customerApimGatewayUrl = catalog.outputs.apim.primary.gatewayUrl
 var storageAccountName = replace('sta${catalog.outputs.infra.naming.infix}${customerName}', '-', '')
 var appInsightsName = 'appi-${catalog.outputs.infra.naming.infix}-${customerName}'
+var logAnalyticsWorkspaceName = catalog.outputs.logAnalytics.workspaceName
+var logAnalyticsResourceGroupName = catalog.outputs.logAnalytics.resourceGroupName
 
 var serviceBusNames = {
   orchestratorSubscriptionName: 'orchestrator-${customerName}'
-  engineOutboundTopicName: 'sbst-mesh-warehousing-${customerName}-engine-outbound'
+  engineOutboundTopicName: 'sbst-mesh-warehousing-engine'
   engineOutboundSubscriptionName: 'engine-${customerName}-outbound'
-  sendTopicName: 'sbst-mesh-warehousing-${customerName}-send-outbound'
+  sendTopicName: 'sbst-mesh-warehousing-send'
   sendSubscriptionName: 'send-${customerName}-outbound'
 }
 
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
-  name: logicAppResources.logAnalytics.workspaceName
-  scope: resourceGroup(logicAppResources.logAnalytics.resourceGroupName)
+  name: logAnalyticsWorkspaceName
+  scope: resourceGroup(logAnalyticsResourceGroupName)
 }
 
 module storageAccount 'br/public:avm/res/storage/storage-account:0.13.2' = {
@@ -95,7 +69,7 @@ module appInsights 'br/public:avm/res/insights/component:0.4.1' = {
     retentionInDays: 90
     samplingPercentage: 1
     tags: {
-      'hidden-title': '${customerDisplayName} Warehousing (streaming to: ${logicAppResources.logAnalytics.workspaceName})'
+      'hidden-title': '${customerDisplayName} Warehousing (streaming to: ${logAnalyticsWorkspaceName})'
     }
     workspaceResourceId: law.id
   }
@@ -115,8 +89,7 @@ module logicApp 'la-stdrd/la-standard-customer.bicep' = {
   name: '${deployment().name}_la'
   params: {
     appInsightsName: appInsights.outputs.name
-    cosmosGetArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
-    cosmosGetInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
+    cosmosLogicApp: cosmosLogicApp
     customerApimGatewayUrl: customerApimGatewayUrl
     customerBusinessFlow: customerBusinessFlow
     customerDisplayName: customerDisplayName
@@ -126,7 +99,7 @@ module logicApp 'la-stdrd/la-standard-customer.bicep' = {
     legacyKeyVaultName: catalog.outputs.keyVault.legacy.name
     location: location
     logicAppResources: logicAppResources
-    mappingExecuteFunctionUrl: mappingExecuteFunctionUrl
+    mappingFunction: mappingFunction
     messageFilter: logicAppResources.serviceBus.filter
     serviceBusNames: serviceBusNames
     appServicePlan: {
