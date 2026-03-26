@@ -4,57 +4,35 @@
 param logicAppResources object
 param location string = resourceGroup().location
 
-var cosmosGetArtifactCallbackUrl = listCallbackUrl(
-  resourceId(
-    logicAppResources.cosmosLogicApp.resourceGroupName,
-    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
-    logicAppResources.cosmosLogicApp.name,
-    'runtime',
-    'workflow',
-    'management',
-    'cosmos-get-artifact',
-    'manual'
-  ),
-  '2023-01-01'
-).value
-var cosmosGetInterfaceCallbackUrl = listCallbackUrl(
-  resourceId(
-    logicAppResources.cosmosLogicApp.resourceGroupName,
-    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
-    logicAppResources.cosmosLogicApp.name,
-    'runtime',
-    'workflow',
-    'management',
-    'cosmos-get-interface',
-    'manual'
-  ),
-  '2023-01-01'
-).value
-var mappingExecuteFunctionHostDefaultKey = listKeys(
-  resourceId(
-    logicAppResources.mappingFunction.resourceGroupName,
-    'Microsoft.Web/sites/host',
-    logicAppResources.mappingFunction.appName,
-    'default'
-  ),
-  '2022-09-01'
-).functionKeys.default
-var mappingExecuteFunctionUrl = 'https://${logicAppResources.mappingFunction.appName}.azurewebsites.net/api/${logicAppResources.mappingFunction.route}?code=${mappingExecuteFunctionHostDefaultKey}'
-var movuApimGatewayUrl = catalog.outputs.apim.primary.gatewayUrl
-
-module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.6-preview' = {
+module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.8-preview' = {
   name: '${deployment().name}_cat'
   params: {
     env: logicAppResources.environment
   }
 }
 
+var cosmosLogicAppName = catalog.outputs.cosmosDb.cosmosLogicApp.name
+var cosmosLogicAppResourceGroupName = catalog.outputs.cosmosDb.cosmosLogicApp.resourceGroupName
+var cosmosLogicApp = {
+  name: cosmosLogicAppName
+  resourceGroupName: cosmosLogicAppResourceGroupName
+}
+var mappingFunction = {
+  appName: catalog.outputs.functionApps.logisticsWarehousing01.name
+  resourceGroupName: catalog.outputs.functionApps.logisticsWarehousing01.resourceGroupName
+  route: catalog.outputs.functionApps.logisticsWarehousing01.functions.mappingsExecute
+}
+var logAnalyticsWorkspaceName = catalog.outputs.logAnalytics.workspaceName
+var logAnalyticsResourceGroupName = catalog.outputs.logAnalytics.resourceGroupName
+
+var movuApimGatewayUrl = catalog.outputs.apim.primary.gatewayUrl
+
 var storageAccountName = replace('sta${catalog.outputs.infra.naming.infix}${logicAppResources.nameSuffix}', '-', '')
 var appInsightsName = 'appi-${catalog.outputs.infra.naming.infix}-${logicAppResources.nameSuffix}'
 
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
-  name: logicAppResources.logAnalytics.workspaceName
-  scope: resourceGroup(logicAppResources.logAnalytics.resourceGroupName)
+  name: logAnalyticsWorkspaceName
+  scope: resourceGroup(logAnalyticsResourceGroupName)
 }
 
 module storageAccount 'br/public:avm/res/storage/storage-account:0.13.2' = {
@@ -81,7 +59,7 @@ module appInsights 'br/public:avm/res/insights/component:0.4.1' = {
     retentionInDays: 90
     samplingPercentage: 1
     tags: {
-      'hidden-title': 'Movu Warehousing (streaming to: ${logicAppResources.logAnalytics.workspaceName})'
+      'hidden-title': 'Movu Warehousing (streaming to: ${logAnalyticsWorkspaceName})'
     }
     workspaceResourceId: law.id
   }
@@ -106,14 +84,13 @@ module logicApp 'la-stdrd/la-standard-movu.bicep' = {
   name: '${deployment().name}_la'
   params: {
     appInsightsName: appInsights.outputs.name
-    cosmosGetArtifactCallbackUrl: cosmosGetArtifactCallbackUrl
-    cosmosGetInterfaceCallbackUrl: cosmosGetInterfaceCallbackUrl
+    cosmosLogicApp: cosmosLogicApp
     environmentShortName: catalog.outputs.infra.environment
     legacyKeyVaultName: catalog.outputs.keyVault.legacy.name
     keyVaultName: catalog.outputs.keyVault.primary.name
     location: location
     logicAppResources: logicAppResources
-    mappingExecuteFunctionUrl: mappingExecuteFunctionUrl
+    mappingFunction: mappingFunction
     movuApimGatewayUrl: movuApimGatewayUrl
     appServicePlan: {
       name: catalog.outputs.Common.appServicePlans.laStandard02.name
@@ -130,8 +107,8 @@ module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
   name: '${deployment().name}_sbmesh'
   params: {
     orchestrationProfileId: logicAppResources.serviceBus.orchestrationProfileId
-    serviceBusResourceGroupName: logicAppResources.serviceBus.resourceGroupName
-    serviceBusNamespaceName: logicAppResources.serviceBus.namespaceName
+    serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
+    serviceBusNamespaceName: catalog.outputs.serviceBus.name
     sapForwardTopicName: logicAppResources.serviceBus.sapForwardTopicName
   }
   dependsOn: [
