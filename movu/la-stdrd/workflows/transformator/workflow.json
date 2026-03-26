@@ -431,6 +431,15 @@
             "runAfter": {
               "Compose_input_for_transformation": ["SUCCEEDED"]
             }
+          },
+          "Terminate": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Succeeded"
+            },
+            "runAfter": {
+              "Switch": ["SUCCEEDED", "TIMEDOUT", "SKIPPED", "FAILED"]
+            }
           }
         },
         "runAfter": {
