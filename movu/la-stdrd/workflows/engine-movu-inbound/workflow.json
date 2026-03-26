@@ -7,7 +7,7 @@
         "type": "ServiceProvider",
         "inputs": {
           "parameters": {
-            "topicName": "sbst-mesh-warehousing-engine-inbound",
+            "topicName": "sbst-mesh-warehousing-engine",
             "subscriptionName": "engine-movu-inbound",
             "isSessionsEnabled": false
           },
