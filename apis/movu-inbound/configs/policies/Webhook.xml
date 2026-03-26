@@ -1,54 +1,71 @@
 <policies>
   <inbound>
     <base />
-    <send-request mode="new" response-variable-name="webhookResponse" timeout="30" ignore-error="false">
-      <set-url>__WEBHOOK_CALLBACK_URL__</set-url>
-      <set-method>POST</set-method>
-      <set-header name="Content-Type" exists-action="override">
-        <value>application/json</value>
-      </set-header>
-      <set-body>@{
-        var requestBody = context.Request.Body.As&lt;JObject&gt;(preserveContent: true);
-        var notification = requestBody?["notifications"]?[0] as JObject;
-        var payload = notification?["payload"] as JObject;
-        var correlationId = context.Request.Headers.GetValueOrDefault("x-correlation-id", context.RequestId.ToString());
-        var orderId = (string)(payload?["order"] ?? payload?["id"]);
+    <set-variable name="webhookCallbackUri" value='@{
+      return new Uri("__WEBHOOK_CALLBACK_URL__");
+    }' />
+    <set-variable name="webhookCallbackQueryParameters" value='@{
+      var callbackUri = (Uri)context.Variables["webhookCallbackUri"];
+      var queryParameters = new JObject();
 
-        var orchestratorRequest = new JObject
+      foreach (var queryPart in callbackUri.Query.TrimStart((char)63).Split((char)38))
+      {
+        if (string.IsNullOrWhiteSpace(queryPart))
         {
-          ["domain"] = "movu",
-          ["action"] = "inbound",
-          ["service"] = "wmtord",
-          ["version"] = "1",
-          ["correlationId"] = correlationId,
-          ["orderId"] = orderId,
-          ["notificationType"] = (string)notification?["notificationType"],
-          ["notificationId"] = (string)notification?["notificationId"],
-          ["timeStamp"] = (string)notification?["timeStamp"],
-          ["contextType"] = (string)notification?["contextType"],
-          ["payload"] = payload,
-          ["notifications"] = requestBody?["notifications"]
-        };
-
-        return orchestratorRequest.ToString();
-      }</set-body>
-    </send-request>
-    <return-response>
-      <set-status code="202" reason="Accepted" />
-      <set-header name="Content-Type" exists-action="override">
-        <value>application/json</value>
-      </set-header>
-      <set-body>@{
-        var response = (IResponse)context.Variables["webhookResponse"];
-        if (response == null)
-        {
-          return "{\"status\":\"accepted\"}";
+          continue;
         }
 
-        var body = response.Body.As&lt;string&gt;(preserveContent: true);
-        return string.IsNullOrWhiteSpace(body) ? "{\"status\":\"accepted\"}" : body;
-      }</set-body>
-    </return-response>
+        var parts = queryPart.Split(new[] { (char)61 }, 2);
+        var key = Uri.UnescapeDataString(parts[0]);
+        var value = parts.Length > 1 ? Uri.UnescapeDataString(parts[1]) : string.Empty;
+        queryParameters[key] = value;
+      }
+
+      return queryParameters;
+    }' />
+    <set-backend-service base-url='@(((Uri)context.Variables["webhookCallbackUri"]).GetLeftPart(UriPartial.Authority))' />
+    <set-method>POST</set-method>
+    <rewrite-uri template='@(((Uri)context.Variables["webhookCallbackUri"]).AbsolutePath)' copy-unmatched-params="false" />
+    <set-query-parameter name="api-version" exists-action="override">
+      <value>@(((JObject)context.Variables["webhookCallbackQueryParameters"])["api-version"]?.ToString())</value>
+    </set-query-parameter>
+    <set-query-parameter name="sp" exists-action="override">
+      <value>@(((JObject)context.Variables["webhookCallbackQueryParameters"])["sp"]?.ToString())</value>
+    </set-query-parameter>
+    <set-query-parameter name="sv" exists-action="override">
+      <value>@(((JObject)context.Variables["webhookCallbackQueryParameters"])["sv"]?.ToString())</value>
+    </set-query-parameter>
+    <set-query-parameter name="sig" exists-action="override">
+      <value>@(((JObject)context.Variables["webhookCallbackQueryParameters"])["sig"]?.ToString())</value>
+    </set-query-parameter>
+    <set-header name="Content-Type" exists-action="override">
+      <value>application/json</value>
+    </set-header>
+    <set-body>@{
+      var requestBody = context.Request.Body.As&lt;JObject&gt;(preserveContent: true);
+      var notification = requestBody?["notifications"]?[0] as JObject;
+      var payload = notification?["payload"] as JObject;
+      var correlationId = context.Request.Headers.GetValueOrDefault("x-correlation-id", context.RequestId.ToString());
+      var orderId = (string)(payload?["order"] ?? payload?["id"]);
+
+      var orchestratorRequest = new JObject
+      {
+        ["domain"] = "movu",
+        ["action"] = "inbound",
+        ["service"] = "wmtord",
+        ["version"] = "1",
+        ["correlationId"] = correlationId,
+        ["orderId"] = orderId,
+        ["notificationType"] = (string)notification?["notificationType"],
+        ["notificationId"] = (string)notification?["notificationId"],
+        ["timeStamp"] = (string)notification?["timeStamp"],
+        ["contextType"] = (string)notification?["contextType"],
+        ["payload"] = payload,
+        ["notifications"] = requestBody?["notifications"]
+      };
+
+      return orchestratorRequest.ToString();
+    }</set-body>
   </inbound>
   <backend>
     <base />
