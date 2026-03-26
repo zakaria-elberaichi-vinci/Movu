@@ -3,7 +3,7 @@ using '_main.bicep'
 param environment = 'dev'
 
 param logisticsWarehousingSettings = {
-  resourceGroupName: 'rg-appint-dev-we-lw-common'
+  resourceGroupName: 'rg-appint-dev-we-lw'
   resourceGroupNameSuffix: 'logisticswarehousing'
   contractVersion: '1.0.0'
   functionAppEnvVar: {
