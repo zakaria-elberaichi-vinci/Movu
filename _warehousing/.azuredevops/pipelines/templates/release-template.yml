@@ -11,7 +11,7 @@ parameters:
     type: string
   - name: workflowSourcePath
     type: string
-    default: '_warehousing/datamapper/la-stdrd/Workspace/la-wh-lummen'
+    default: '_warehousing/la-stdrd/Workspace/la-wh-lummen'
     
     
 steps:
@@ -42,5 +42,5 @@ steps:
           --mode "Incremental" \
           --subscription "${{ parameters.azureSubscriptionName }}" \
           --resource-group "${{ parameters.resourceGroupName }}" \
-          --template-file "./_warehousing/datamapper/_main.bicep" \
-          --parameters "./_warehousing/datamapper/_main_${{ parameters.environment }}.bicepparam"
+          --template-file "./_warehousing/_main.bicep" \
+          --parameters "./_warehousing/_main_${{ parameters.environment }}.bicepparam"
