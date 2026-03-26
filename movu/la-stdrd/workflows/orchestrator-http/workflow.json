@@ -234,6 +234,7 @@
                     "action": "@outputs('Compose_Cosmos_Query')?['action']",
                     "service": "@outputs('Compose_Cosmos_Query')?['service']",
                     "version": "@outputs('Compose_Cosmos_Query')?['version']",
+                    "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
                     "notificationType": "@body('Parse_Message')?['notificationType']",
                     "orderId": "@body('Parse_Message')?['orderId']"
                   }

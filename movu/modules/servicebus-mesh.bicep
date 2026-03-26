@@ -11,8 +11,11 @@ param serviceBusNamespaceName string
 @description('Name of the SAP forwarding topic to subscribe to')
 param sapForwardTopicName string
 
-@description('Orchestration profile identifier used for the shared engine/send topics')
-param orchestrationProfileId string
+@description('Orchestration profile identifier used by outbound engine/send topics')
+param outboundOrchestrationProfileId string
+
+@description('Orchestration profile identifier used by the inbound engine subscription')
+param inboundOrchestrationProfileId string
 
 var serviceBusSettings = {
   information: {
@@ -81,7 +84,7 @@ module subscriptionEngineMovuOutbound '../../_modules/subscriptions-existing-top
       rules: [
         {
           name: 'movu-outbound-filter'
-          sqlFilter: 'domain = \'bemovu1120\' AND action = \'${orchestrationProfileId}\' AND service = \'wmtoid01\' AND version = \'1\''
+          sqlFilter: 'domain = \'bemovu1120\' AND action = \'${outboundOrchestrationProfileId}\' AND service = \'wmtoid01\' AND version = \'1\''
         }
       ]
     }
@@ -100,7 +103,7 @@ module subscriptionEngineMovuInbound '../../_modules/subscriptions.bicep' = {
       rules: [
         {
           name: 'movu-inbound-filter'
-          sqlFilter: 'domain = \'movu\' AND action = \'inbound\' AND service = \'wmtord\' AND version = \'1\' AND orchestrationProfileId = \'${orchestrationProfileId}\''
+          sqlFilter: 'domain = \'movu\' AND action = \'inbound\' AND service = \'wmtord\' AND version = \'1\' AND orchestrationProfileId = \'${inboundOrchestrationProfileId}\''
         }
       ]
     }
@@ -119,7 +122,7 @@ module subscriptionSendMovu '../../_modules/subscriptions-existing-topic.bicep' 
       rules: [
         {
           name: 'send-movu-filter'
-          sqlFilter: 'domain = \'bemovu1120\' AND action = \'${orchestrationProfileId}\' AND service = \'wmtoid01\' AND version = \'1\''
+          sqlFilter: 'domain = \'bemovu1120\' AND action = \'${outboundOrchestrationProfileId}\' AND service = \'wmtoid01\' AND version = \'1\''
         }
       ]
     }

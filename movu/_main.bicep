@@ -107,7 +107,8 @@ module logicApp 'la-stdrd/la-standard-movu.bicep' = {
 module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
   name: '${deployment().name}_sbmesh'
   params: {
-    orchestrationProfileId: logicAppResources.serviceBus.orchestrationProfileId
+    inboundOrchestrationProfileId: logicAppResources.serviceBus.inboundOrchestrationProfileId
+    outboundOrchestrationProfileId: logicAppResources.serviceBus.outboundOrchestrationProfileId
     serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
     serviceBusNamespaceName: catalog.outputs.serviceBus.name
     sapForwardTopicName: logicAppResources.serviceBus.sapForwardTopicName
