@@ -48,7 +48,6 @@ steps:
           --resource-group "${{ parameters.resourceGroupName }}" \
           --template-file "./movu/_main.bicep" \
           --parameters "./movu/_main_${{ parameters.environment }}.bicepparam" \
-          deployServicePrincipalObjectId="${{ parameters.serviceConnectionSpnObjectId }}"
 
   - task: AzureCLI@2
     displayName: "Parse Bicep Outputs"
