@@ -1,8 +1,0 @@
-12440 : 2026-03-26 11:18:58,675 : INFO : telemetry.main : Attempt start. Configuration directory [C:\Work\Puratos\AppInt-LogisticsWarehousing\.azure-tmp]. Cache directory [C:\Work\Puratos\AppInt-LogisticsWarehousing\.azure-tmp\telemetry\20260326111858198].
-12440 : 2026-03-26 11:18:58,675 : INFO : telemetry.records : 1 cache files to upload.
-12440 : 2026-03-26 11:18:58,688 : INFO : telemetry.records : Processed file C:\Work\Puratos\AppInt-LogisticsWarehousing\.azure-tmp\telemetry\20260326111858198\cache into 1 records.
-12440 : 2026-03-26 11:18:58,691 : INFO : telemetry.records : Remove directory C:\Work\Puratos\AppInt-LogisticsWarehousing\.azure-tmp\telemetry\20260326111858198
-12440 : 2026-03-26 11:18:58,794 : INFO : telemetry.client : Accumulated 1 events. Flush the clients.
-12440 : 2026-03-26 11:18:58,794 : INFO : telemetry.client : Flush client c4395b75-49cc-422c-bc95-c7d51aef5d46.
-12440 : 2026-03-26 11:18:58,869 : ERROR : telemetry.sender : Upload failed. OSError: <urlopen error [WinError 10013] An attempt was made to access a socket in a way forbidden by its access permissions>
-12440 : 2026-03-26 11:18:58,871 : INFO : telemetry.sender : Finish uploading in 0.074500 seconds.
