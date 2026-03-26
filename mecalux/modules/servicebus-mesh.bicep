@@ -34,7 +34,7 @@ module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
       rules: [
         {
           name: '${messageFilter.domain}-orchestrator-filter'
-          sqlFilter: 'domain = ''${messageFilter.domain}'' AND action = ''${messageFilter.action}'' AND service = ''${messageFilter.service}'' AND version = ''${messageFilter.version}'''
+          sqlFilter: 'domain = \'${messageFilter.domain}\' AND action = \'${messageFilter.action}\' AND service = \'${messageFilter.service}\' AND version = \'${messageFilter.version}\''
         }
       ]
     }
@@ -53,7 +53,7 @@ module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
       rules: [
         {
           name: '${messageFilter.domain}-forward-filter'
-          sqlFilter: 'domain = ''${messageFilter.domain}'' AND action = ''${messageFilter.action}'' AND service = ''${messageFilter.service}'' AND version = ''${messageFilter.version}'''
+          sqlFilter: 'domain = \'${messageFilter.domain}\' AND action = \'${messageFilter.action}\' AND service = \'${messageFilter.service}\' AND version = \'${messageFilter.version}\''
         }
       ]
     }
@@ -75,7 +75,7 @@ module subscriptionEngineOutbound '../../_modules/subscriptions.bicep' = {
       rules: [
         {
           name: '${messageFilter.domain}-engine-outbound-filter'
-          sqlFilter: 'domain = ''${messageFilter.domain}'' AND action = ''${messageFilter.action}'' AND service = ''${messageFilter.service}'' AND version = ''${messageFilter.version}'''
+          sqlFilter: 'domain = \'${messageFilter.domain}\' AND action = \'${messageFilter.action}\' AND service = \'${messageFilter.service}\' AND version = \'${messageFilter.version}\''
         }
       ]
     }
@@ -94,7 +94,7 @@ module subscriptionSendOutbound '../../_modules/subscriptions.bicep' = {
       rules: [
         {
           name: '${messageFilter.domain}-send-outbound-filter'
-          sqlFilter: 'domain = ''${messageFilter.domain}'' AND action = ''${messageFilter.action}'' AND service = ''${messageFilter.service}'' AND version = ''${messageFilter.version}'''
+          sqlFilter: 'domain = \'${messageFilter.domain}\' AND action = \'${messageFilter.action}\' AND service = \'${messageFilter.service}\' AND version = \'${messageFilter.version}\''
         }
       ]
     }

@@ -209,6 +209,7 @@ module inboundConsumption 'la-consumption/logicapp-consumption-movu-inbound.bice
 module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
   name: '${deployment().name}_sbmesh'
   params: {
+    orchestrationProfileId: logicAppResources.serviceBus.orchestrationProfileId
     serviceBusResourceGroupName: logicAppResources.serviceBus.resourceGroupName
     serviceBusNamespaceName: logicAppResources.serviceBus.namespaceName
     sapForwardTopicName: logicAppResources.serviceBus.sapForwardTopicName

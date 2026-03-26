@@ -9,6 +9,21 @@ module sharedInfra 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:2.4
   }
 }
 
+module catalog '../../catalog.bicep' = {
+  name: '${deployment().name}_catalog'
+  params: {
+    env: logicAppResources.environment
+  }
+}
+
+module serviceBusTopics 'modules/servicebus-topics.bicep' = {
+  name: '${deployment().name}_sbtopics'
+  params: {
+    serviceBusNamespaceName: catalog.outputs.serviceBus.name
+    serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
+  }
+}
+
 // --- [ App Service Plan ] ---
 module appServicePlan 'br/public:avm/res/web/serverfarm:0.2.2' = {
   name: '${deployment().name}_asp'

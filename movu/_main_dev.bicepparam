@@ -20,6 +20,7 @@ param logicAppResources = {
   serviceBus: {
     resourceGroupName: 'rg-app-integration-dev-infra'
     namespaceName: 'sbs-app-integration-dev01'
+    orchestrationProfileId: 'bemovu1120-wmtoid01-receiveidoc-calls'
     sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-dev01'
   }
   rawStorage: {

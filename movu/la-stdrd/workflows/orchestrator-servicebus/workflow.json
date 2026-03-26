@@ -44,7 +44,7 @@
           "Compose_Cosmos_Query": {
             "type": "Compose",
             "inputs": {
-              "domain": "@{toLower(triggerBody()?['userProperties']?.Domain)}",
+              "domain": "@{if(empty(coalesce(triggerBody()?['userProperties']?['RCVPRN'], triggerBody()?['userProperties']?['rcvprn'])), toLower(triggerBody()?['userProperties']?.Domain), toLower(coalesce(triggerBody()?['userProperties']?['RCVPRN'], triggerBody()?['userProperties']?['rcvprn'])))}",
               "action": "@{toLower(triggerBody()?['userProperties']?.Action)}",
               "service": "@{toLower(triggerBody()?['userProperties']?.Service)}",
               "version": "@{first(split(string(triggerBody()?['userProperties']?.Version), '.'))}"
@@ -144,7 +144,7 @@
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
-                "entityName": "sbst-mesh-warehousing-engine-outbound",
+                "entityName": "sbst-mesh-warehousing-engine",
                 "message": {
                   "contentData": "@string(outputs('Call_Engine_Movu'))",
                   "contentType": "application/json",
@@ -155,7 +155,8 @@
                     "domain": "@outputs('Compose_Cosmos_Query')?['domain']",
                     "action": "@outputs('Compose_Cosmos_Query')?['action']",
                     "service": "@outputs('Compose_Cosmos_Query')?['service']",
-                    "version": "@outputs('Compose_Cosmos_Query')?['version']"
+                    "version": "@outputs('Compose_Cosmos_Query')?['version']",
+                    "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']"
                   }
                 }
               },

@@ -11,6 +11,9 @@ param serviceBusNamespaceName string
 @description('Name of the SAP forwarding topic to subscribe to')
 param sapForwardTopicName string
 
+@description('Orchestration profile identifier used for the shared engine/send topics')
+param orchestrationProfileId string
+
 var serviceBusSettings = {
   information: {
     name: serviceBusNamespaceName
@@ -19,12 +22,12 @@ var serviceBusSettings = {
 }
 
 var inboundTopicName = 'sbst-mesh-warehousing-inbound'
-var engineOutboundTopicName = 'sbst-mesh-warehousing-engine-outbound'
-var sendMovuTopicName = 'sbst-mesh-warehousing-send-movu'
+var engineOutboundTopicName = 'sbst-mesh-warehousing-engine'
+var sendMovuTopicName = 'sbst-mesh-warehousing-send'
 var engineInboundTopicName = 'sbst-mesh-warehousing-engine-inbound'
 
 // --- Subscription on outbound topic ---
-module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
+module subscriptionOutboundOrchestrator '../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_oo'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
@@ -43,7 +46,7 @@ module subscriptionOutboundOrchestrator '../../_modules/subscriptions.bicep' = {
   }
 }
 
-module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
+module subscriptionInboundOrchestrator '../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_oi'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
@@ -63,7 +66,7 @@ module subscriptionInboundOrchestrator '../../_modules/subscriptions.bicep' = {
 }
 
 // --- Forwarding subscription: SAP topic → mesh outbound topic ---
-module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
+module subscriptionSapForward '../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_sf'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
@@ -86,7 +89,7 @@ module subscriptionSapForward '../../_modules/subscriptions.bicep' = {
 }
 
 // --- Engine outbound subscription ---
-module subscriptionEngineMovuOutbound '../../_modules/subscriptions.bicep' = {
+module subscriptionEngineMovuOutbound '../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_emo'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
@@ -124,7 +127,26 @@ module subscriptionEngineMovuInbound '../../_modules/subscriptions.bicep' = {
   }
 }
 
-module subscriptionSendMovu '../../_modules/subscriptions.bicep' = {
+module subscriptionEngineByOrchestrationProfile '../../_modules/subscriptions-existing-topic.bicep' = {
+  name: '${deployment().name}_sub_eop'
+  scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
+  params: {
+    ServiceBus: serviceBusSettings
+    SbSubscription: {
+      topicName: engineOutboundTopicName
+      subscriptionName: orchestrationProfileId
+      subscriptionforwardTo: ''
+      rules: [
+        {
+          name: 'orchestration-profile-filter'
+          sqlFilter: 'orchestrationProfileId = \'${orchestrationProfileId}\''
+        }
+      ]
+    }
+  }
+}
+
+module subscriptionSendMovu '../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_sm'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
@@ -137,6 +159,25 @@ module subscriptionSendMovu '../../_modules/subscriptions.bicep' = {
         {
           name: 'send-movu-filter'
           sqlFilter: 'domain = \'bemovu1120\' AND action = \'receiveidoc\' AND service = \'wmtoid01\' AND version = \'1\''
+        }
+      ]
+    }
+  }
+}
+
+module subscriptionSendByOrchestrationProfile '../../_modules/subscriptions-existing-topic.bicep' = {
+  name: '${deployment().name}_sub_sop'
+  scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
+  params: {
+    ServiceBus: serviceBusSettings
+    SbSubscription: {
+      topicName: sendMovuTopicName
+      subscriptionName: orchestrationProfileId
+      subscriptionforwardTo: ''
+      rules: [
+        {
+          name: 'orchestration-profile-filter'
+          sqlFilter: 'orchestrationProfileId = \'${orchestrationProfileId}\''
         }
       ]
     }

@@ -7,7 +7,7 @@
         "type": "ServiceProvider",
         "inputs": {
           "parameters": {
-            "topicName": "sbst-mesh-warehousing-engine-outbound",
+            "topicName": "sbst-mesh-warehousing-engine",
             "subscriptionName": "engine-movu-outbound",
             "isSessionsEnabled": false
           },
@@ -64,21 +64,12 @@
         "inputs": {
           "variables": [
             {
-              "name": "transformationOutput",
-              "type": "array"
-            },
-            {
               "name": "currentTransformationOutput",
               "type": "object",
               "value": {}
             },
             {
-              "name": "transformationOutputByStep",
-              "type": "object",
-              "value": {}
-            },
-            {
-              "name": "transformationOutputByMappingKey",
+              "name": "transformationOutputByTransformationId",
               "type": "object",
               "value": {}
             }
@@ -139,6 +130,7 @@
                 "inputs": {
                   "step": {
                     "id": "@items('For_Each_Transformation_Step')?['id']",
+                    "transformationId": "@items('For_Each_Transformation_Step')?['transformationId']",
                     "name": "@items('For_Each_Transformation_Step')?['name']",
                     "type": "@items('For_Each_Transformation_Step')?['type']",
                     "mappingKey": "@items('For_Each_Transformation_Step')?['mappingKey']",
@@ -183,54 +175,23 @@
                   "Call_transformation_workflow": ["SUCCEEDED"]
                 }
               },
-              "Append_to_array_variable": {
-                "type": "AppendToArrayVariable",
-                "inputs": {
-                  "name": "transformationOutput",
-                  "value": "@variables('currentTransformationOutput')"
-                },
-                "runAfter": {
-                  "Set_current_transformation_output": ["SUCCEEDED"]
-                }
-              },
-              "Compose_transformation_output_by_step": {
+              "Compose_transformation_output_by_transformation_id": {
                 "type": "Compose",
-                "inputs": "@setProperty(variables('transformationOutputByStep'), string(variables('currentTransformationOutput')?['stepId']), variables('currentTransformationOutput'))",
+                "inputs": "@setProperty(variables('transformationOutputByTransformationId'), coalesce(variables('currentTransformationOutput')?['transformationId'], variables('currentTransformationOutput')?['debug']?['mappingKey']), variables('currentTransformationOutput'))",
                 "runAfter": {
-                  "Append_to_array_variable": [
+                  "Set_current_transformation_output": [
                     "SUCCEEDED"
                   ]
                 }
               },
-              "Set_transformation_output_by_step": {
+              "Set_transformation_output_by_transformation_id": {
                 "type": "SetVariable",
                 "inputs": {
-                  "name": "transformationOutputByStep",
-                  "value": "@outputs('Compose_transformation_output_by_step')"
+                  "name": "transformationOutputByTransformationId",
+                  "value": "@outputs('Compose_transformation_output_by_transformation_id')"
                 },
                 "runAfter": {
-                  "Compose_transformation_output_by_step": [
-                    "SUCCEEDED"
-                  ]
-                }
-              },
-              "Compose_transformation_output_by_mapping_key": {
-                "type": "Compose",
-                "inputs": "@setProperty(variables('transformationOutputByMappingKey'), variables('currentTransformationOutput')?['mappingKey'], variables('currentTransformationOutput'))",
-                "runAfter": {
-                  "Set_transformation_output_by_step": [
-                    "SUCCEEDED"
-                  ]
-                }
-              },
-              "Set_transformation_output_by_mapping_key": {
-                "type": "SetVariable",
-                "inputs": {
-                  "name": "transformationOutputByMappingKey",
-                  "value": "@outputs('Compose_transformation_output_by_mapping_key')"
-                },
-                "runAfter": {
-                  "Compose_transformation_output_by_mapping_key": [
+                  "Compose_transformation_output_by_transformation_id": [
                     "SUCCEEDED"
                   ]
                 }
@@ -249,31 +210,29 @@
                 "type": "Compose",
                 "inputs": {
                   "step": {
-                    "id": "@items('For_each_OrchestrationSendOutput_step')?['id']",
-                    "name": "@items('For_each_OrchestrationSendOutput_step')?['name']",
                     "method": "@items('For_each_OrchestrationSendOutput_step')?['method']",
                     "apiName": "@items('For_each_OrchestrationSendOutput_step')?['apiName']",
                     "operationPath": "@items('For_each_OrchestrationSendOutput_step')?['operationPath']",
-                    "payloadMappingKey": "@items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']",
                     "contentType": "@items('For_each_OrchestrationSendOutput_step')?['contentType']"
                   },
                   "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
                   "partnerKey": "@body('Parse_Engine_Message')?['partnerKey']",
                   "idocType": "@body('Parse_Engine_Message')?['idocType']",
                   "payload": {
-                    "fullFilePath": "@variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath']",
-                    "container": "@first(split(variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath'], '/'))",
-                    "blobName": "@join(skip(split(variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath'], '/'), 1), '/')",
-                    "fileName": "@last(split(variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath'], '/'))"
+                    "fullFilePath": "@variables('transformationOutputByTransformationId')?[coalesce(items('For_each_OrchestrationSendOutput_step')?['payloadTransformationId'], items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey'])]?['output']?['fullFilePath']"
                   },
-                  "transformationOutput": "@variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]"
+                  "debug": {
+                    "stepId": "@items('For_each_OrchestrationSendOutput_step')?['id']",
+                    "stepName": "@items('For_each_OrchestrationSendOutput_step')?['name']",
+                    "payloadTransformationId": "@coalesce(items('For_each_OrchestrationSendOutput_step')?['payloadTransformationId'], items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey'])"
+                  }
                 }
               },
               "Send_Movu_Message": {
                 "type": "ServiceProvider",
                 "inputs": {
                   "parameters": {
-                    "entityName": "sbst-mesh-warehousing-send-movu",
+                    "entityName": "sbst-mesh-warehousing-send",
                     "message": {
                       "contentData": "@string(outputs('Compose_Send_Movu_Request'))",
                       "contentType": "application/json",
@@ -284,7 +243,8 @@
                         "domain": "@body('Parse_Engine_Message')?['partnerKey']",
                         "action": "receiveidoc",
                         "service": "@body('Parse_Engine_Message')?['idocType']",
-                        "version": "1"
+                        "version": "1",
+                        "orchestrationProfileId": "@body('Parse_Engine_Message')?['orchestrationProfileId']"
                       }
                     }
                   },

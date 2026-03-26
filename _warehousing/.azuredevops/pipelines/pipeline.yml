@@ -6,7 +6,7 @@ trigger:
     - prd
   paths:
     include:
-    - common/datamapper/*
+    - _warehousing/**
 
 variables:
   - template: ../../../_variables/dev/devops-dev.yml

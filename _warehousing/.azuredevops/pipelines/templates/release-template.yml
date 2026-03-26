@@ -11,7 +11,7 @@ parameters:
     type: string
   - name: workflowSourcePath
     type: string
-    default: 'common/datamapper/la-stdrd/Workspace/la-wh-lummen'
+    default: '_warehousing/datamapper/la-stdrd/Workspace/la-wh-lummen'
     
     
 steps:
@@ -42,8 +42,8 @@ steps:
           --mode "Incremental" \
           --subscription "${{ parameters.azureSubscriptionName }}" \
           --resource-group "${{ parameters.resourceGroupName }}" \
-          --template-file "./common/datamapper/_main.bicep" \
-          --parameters "./common/datamapper/_main_${{ parameters.environment }}.bicepparam"
+          --template-file "./_warehousing/datamapper/_main.bicep" \
+          --parameters "./_warehousing/datamapper/_main_${{ parameters.environment }}.bicepparam"
 
   - task: AzureCLI@2
     displayName: "Parse Bicep Outputs"
