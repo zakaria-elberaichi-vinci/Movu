@@ -40,9 +40,11 @@ steps:
       scriptLocation: inlineScript
       useGlobalConfig: false
       inlineScript: |
+        deploymentName="deploy-${{ parameters.environment }}-movu-$(Build.BuildId)"
+        echo "##vso[task.setvariable variable=deploymentName]$deploymentName"
         az config set bicep.use_binary_from_path=false
         az deployment group create \
-          --name "deploy-${{ parameters.environment }}-movu" \
+          --name "$deploymentName" \
           --mode "Incremental" \
           --subscription "${{ parameters.azureSubscriptionName }}" \
           --resource-group "${{ parameters.resourceGroupName }}" \
@@ -56,7 +58,7 @@ steps:
       scriptType: pscore
       scriptLocation: inlineScript
       inlineScript: |
-        $outputs = az deployment group show --name "deploy-${{ parameters.environment }}-movu" --resource-group "${{ parameters.resourceGroupName }}" --query properties.outputs --output json | ConvertFrom-Json
+        $outputs = az deployment group show --name "$(deploymentName)" --resource-group "${{ parameters.resourceGroupName }}" --query properties.outputs --output json | ConvertFrom-Json
         $logicAppName = $outputs.logicAppName.value
         Write-Host "##vso[task.setvariable variable=logicAppName]$logicAppName"
 

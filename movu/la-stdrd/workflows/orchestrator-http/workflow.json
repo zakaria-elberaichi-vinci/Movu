@@ -222,7 +222,7 @@
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
-                "entityName": "sbst-mesh-warehousing-engine-inbound",
+                "entityName": "sbst-mesh-warehousing-engine",
                 "message": {
                   "contentData": "@string(outputs('Call_Engine_Movu_Inbound'))",
                   "contentType": "application/json",
