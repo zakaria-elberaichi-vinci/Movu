@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Formats;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
@@ -45,8 +44,8 @@ public static class ServiceCollectionExtensions
             "XML document to normalized JSON payload",
             FormatNames.Xml,
             [FormatNames.Json, FormatNames.Xml],
-            typeof(XDocument),
-            typeof(Dictionary<string, object?>),
+            typeof(XmlBasicInputDocument),
+            typeof(XmlBasicResult),
             "1.0.0"));
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
@@ -63,8 +62,8 @@ public static class ServiceCollectionExtensions
             "Verbose order document to condensed order lines JSON payload",
             FormatNames.Json,
             [FormatNames.Json, FormatNames.Xml],
-            typeof(JsonElement),
-            typeof(Dictionary<string, object?>),
+            typeof(IncomingOrderEnvelope),
+            typeof(OrderLinesResult),
             "1.0.0"));
 
         return services;

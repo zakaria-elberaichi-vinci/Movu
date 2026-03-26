@@ -1,0 +1,138 @@
+using AppInt.LogisticsWarehousing.Mapper.Resources.Formats;
+using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
+using AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
+using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
+using AppInt.LogisticsWarehousing.Mapper.Resources.Services;
+using AppInt.LogisticsWarehousing.Mapper.Tests.Support;
+using FluentAssertions;
+
+namespace AppInt.LogisticsWarehousing.Mapper.Tests;
+
+public sealed class MappingRuntimeTests
+{
+    [Fact]
+    public async Task JsonFormatReader_Should_Deserialize_Typed_Order_Model()
+    {
+        var reader = new JsonFormatReader();
+        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/json-order-to-order-lines/input.json");
+
+        var result = await reader.ReadAsync(payload, typeof(IncomingOrderEnvelope), CancellationToken.None);
+
+        var typedPayload = result.Should().BeOfType<IncomingOrderEnvelope>().Subject;
+        typedPayload.Order.Should().NotBeNull();
+        typedPayload.Order!.Lines.Should().HaveCount(2);
+        typedPayload.Order.Lines![0].LineNumber.Should().Be(10);
+        typedPayload.Order.Lines[1].Quantities!.Ordered.Should().Be(8);
+    }
+
+    [Fact]
+    public async Task JsonOrderToOrderLinesMappingHandler_Should_Return_Typed_Output_And_Warning_For_Empty_Order()
+    {
+        var handler = new JsonOrderToOrderLinesMappingHandler();
+        var context = new MappingExecutionContext(
+            "corr-empty",
+            "trace-empty",
+            new Dictionary<string, string>(),
+            new Dictionary<string, string>());
+
+        var result = await handler.HandleAsync(
+            new IncomingOrderEnvelope
+            {
+                Order = new IncomingOrder
+                {
+                    Lines = []
+                }
+            },
+            context,
+            CancellationToken.None);
+
+        result.OrderLines.Should().BeEmpty();
+        context.Warnings.Should().ContainSingle()
+            .Which.Should().Be("The order payload did not contain any order lines to project.");
+    }
+
+    [Fact]
+    public async Task XmlFormatReader_Should_Deserialize_Typed_Xml_Model()
+    {
+        var reader = new XmlFormatReader();
+        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/xml-to-json-basic/input.xml");
+
+        var result = await reader.ReadAsync(payload, typeof(XmlBasicInputDocument), CancellationToken.None);
+
+        var typedPayload = result.Should().BeOfType<XmlBasicInputDocument>().Subject;
+        typedPayload.Name.Should().Be("  Generic   Example  ");
+        typedPayload.Category.Should().Be("priority item");
+        typedPayload.Items.Should().HaveCount(2);
+        typedPayload.Items![0].Sku.Should().Be("ABC-01");
+        typedPayload.Items[1].Quantity.Should().Be("5");
+    }
+
+    [Fact]
+    public async Task XmlToJsonBasicMappingHandler_Should_Return_Typed_Output()
+    {
+        var handler = new XmlToJsonBasicMappingHandler();
+        var input = new XmlBasicInputDocument
+        {
+            Name = "  Generic   Example  ",
+            Category = "priority item",
+            Items =
+            [
+                new XmlBasicInputItem
+                {
+                    Sku = "ABC-01",
+                    Quantity = "2"
+                },
+                new XmlBasicInputItem
+                {
+                    Sku = "XYZ-02",
+                    Quantity = "5"
+                }
+            ]
+        };
+        var context = new MappingExecutionContext(
+            "corr-xml-basic",
+            "trace-xml-basic",
+            new Dictionary<string, string>(),
+            new Dictionary<string, string>());
+
+        var result = await handler.HandleAsync(input, context, CancellationToken.None);
+
+        result.DisplayName.Should().Be("Generic Example");
+        result.CategoryCode.Should().Be("PRIORITY-ITEM");
+        result.ItemCount.Should().Be(2);
+        result.Items.Should().BeEquivalentTo(
+            [
+                new XmlBasicItemResult("ABC-01", 2),
+                new XmlBasicItemResult("XYZ-02", 5)
+            ]);
+        context.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void MappingRegistry_Should_Reject_Source_Type_Mismatch()
+    {
+        var definitions = new[]
+        {
+            new MappingDefinition(
+                "json-to-json-basic",
+                "JSON document to normalized JSON payload",
+                FormatNames.Json,
+                [FormatNames.Json],
+                typeof(IncomingOrderEnvelope),
+                typeof(Dictionary<string, object?>),
+                "1.0.0")
+        };
+
+        var handlers = new IMappingHandler[]
+        {
+            new JsonToJsonBasicMappingHandler()
+        };
+
+        var action = () => new MappingRegistry(definitions, handlers);
+
+        action
+            .Should()
+            .Throw<InvalidOperationException>()
+            .WithMessage("*IncomingOrderEnvelope*JsonElement*");
+    }
+}

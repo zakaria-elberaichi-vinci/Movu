@@ -52,6 +52,39 @@ public sealed class MappingExecutionServiceTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_Should_Map_Xml_To_Xml_And_Write_Output_Blob()
+    {
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText(
+            "testaccount",
+            "input",
+            "incoming/xml",
+            "basic.xml",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/xml-to-json-basic/input.xml"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
+        var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
+
+        var outcome = await executionService.ExecuteAsync(
+            CreateRequest(
+                "xml-to-json-basic",
+                FormatNames.Xml,
+                FormatNames.Xml,
+                "incoming/xml",
+                "basic.xml",
+                null,
+                "xml-basic-result"),
+            new RequestExecutionMetadata("corr-xml-xml", "trace-xml-xml"),
+            CancellationToken.None);
+
+        outcome.Output.FileName.Should().Be("xml-basic-result.xml");
+
+        var actual = blobStorageGateway.GetText(outcome.Output);
+        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/xml-to-json-basic/expected.xml");
+        FixtureAssertions.AssertXmlEquivalent(expected, actual);
+    }
+
+    [Fact]
     public async Task ExecuteAsync_Should_Map_Json_To_Json_And_Write_To_FolderPath()
     {
         var blobStorageGateway = new InMemoryBlobStorageGateway();
@@ -185,6 +218,37 @@ public sealed class MappingExecutionServiceTests
         var actual = blobStorageGateway.GetText(outcome.Output);
         var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-order-to-order-lines/expected.json");
         FixtureAssertions.AssertJsonEquivalent(expected, actual);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Map_Order_Lines_To_Xml()
+    {
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText(
+            "testaccount",
+            "input",
+            null,
+            "order.json",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-order-to-order-lines/input.json"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway, defaultAccountName: "testaccount");
+        var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
+
+        var outcome = await executionService.ExecuteAsync(
+            CreateFullPathRequest(
+                "json-order-to-order-lines",
+                FormatNames.Json,
+                FormatNames.Xml,
+                "input/order.json",
+                "output/normalized/orders/order-lines.xml"),
+            new RequestExecutionMetadata("corr-order-xml", "trace-order-xml"),
+            CancellationToken.None);
+
+        outcome.Output.FileName.Should().Be("order-lines.xml");
+
+        var actual = blobStorageGateway.GetText(outcome.Output);
+        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-order-to-order-lines/expected.xml");
+        FixtureAssertions.AssertXmlEquivalent(expected, actual);
     }
 
     [Fact]

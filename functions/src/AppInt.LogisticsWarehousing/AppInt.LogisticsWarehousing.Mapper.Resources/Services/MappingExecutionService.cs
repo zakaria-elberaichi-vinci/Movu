@@ -101,7 +101,7 @@ public sealed class MappingExecutionService : IMappingExecutionService
             normalizedRequest.TargetFormat);
 
         var inputPayload = await _blobStorageGateway.ReadTextAsync(normalizedRequest.Input!, cancellationToken);
-        var parsedPayload = await formatReader.ReadAsync(inputPayload, cancellationToken);
+        var parsedPayload = await formatReader.ReadAsync(inputPayload, registration.Definition.SourceType, cancellationToken);
         object? mappedPayload;
 
         try
