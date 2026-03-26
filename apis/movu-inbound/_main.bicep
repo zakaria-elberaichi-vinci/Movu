@@ -8,11 +8,27 @@ param backendName string = '${apiName}-backend'
 param backendUrl string = 'http://172.28.2.22:5000'
 param orchestratorLogicAppName string
 param orchestratorLogicAppResourceGroupName string
-param orchestratorWorkflowName string = 'Webhook'
+param orchestratorWorkflowName string = 'orchestrator-http'
 param orchestratorTriggerName string = 'manual'
 param openApiSpec string
 
-var webhookCallbackUrl = replace(listCallbackUrl(resourceId(orchestratorLogicAppResourceGroupName, 'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers', orchestratorLogicAppName, 'runtime', 'workflow', 'management', orchestratorWorkflowName, orchestratorTriggerName), '2023-01-01').value, '&', '&amp;')
+var webhookCallbackUrl = replace(
+  listCallbackUrl(
+    resourceId(
+      orchestratorLogicAppResourceGroupName,
+      'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
+      orchestratorLogicAppName,
+      'runtime',
+      'workflow',
+      'management',
+      orchestratorWorkflowName,
+      orchestratorTriggerName
+    ),
+    '2023-01-01'
+  ).value,
+  '&',
+  '&amp;'
+)
 
 module backends './modules/backends.bicep' = {
   name: '${apiName}-backends'
@@ -70,7 +86,7 @@ module opGetOrderById './modules/operations/Generic.bicep' = {
       }
     ]
   }
-  dependsOn: [ api ]
+  dependsOn: [api]
 }
 
 module opWebhook './modules/operations/Generic.bicep' = {
@@ -82,7 +98,11 @@ module opWebhook './modules/operations/Generic.bicep' = {
     displayName: 'Webhook'
     method: 'POST'
     urlTemplate: '/Webhook'
-    policyXml: replace(loadTextContent('./configs/policies/Webhook.xml'), '__WEBHOOK_CALLBACK_URL__', webhookCallbackUrl)
+    policyXml: replace(
+      loadTextContent('./configs/policies/Webhook.xml'),
+      '__WEBHOOK_CALLBACK_URL__',
+      webhookCallbackUrl
+    )
     templateParameters: []
     responses: [
       {
@@ -91,5 +111,5 @@ module opWebhook './modules/operations/Generic.bicep' = {
       }
     ]
   }
-  dependsOn: [ api ]
+  dependsOn: [api]
 }
