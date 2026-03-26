@@ -1,0 +1,19 @@
+$version: 1
+$input: XML
+$output: JSON
+$sourceSchema: wmtord_orders.xsd
+$targetSchema: post_id.json
+$sourceNamespaces:
+  xs: http://www.w3.org/2001/XMLSchema
+root:
+  id: concat(to, /IDOC/E1LTORH/TANUM)
+  type: if-then-else(/IDOC/E1LTORH/BETYP, "in", "out")
+  due: is-null("null")
+  terminal: /IDOC/E1LTORH/LZNUM
+  priority: /IDOC/E1LTORH/TAPRI
+  orderLineCount: PAL_COUNT
+  open: string(true)
+  barcode: is-null("null")
+  customProperties:
+    sourceapp: is-string(SAP)
+  storageProfile: is-null(null)

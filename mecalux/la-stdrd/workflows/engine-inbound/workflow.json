@@ -1,0 +1,176 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "blobUrl": { "type": "string" },
+              "transformationProfileId": { "type": "string" },
+              "orchestrationProfileId": { "type": "string" },
+              "endpointProfileId": { "type": "string" },
+              "correlationId": { "type": "string" },
+              "partnerKey": { "type": "string" },
+              "idocType": { "type": "string" }
+            },
+            "required": ["blobUrl", "transformationProfileId", "orchestrationProfileId", "correlationId", "partnerKey", "idocType"]
+          }
+        }
+      }
+    },
+    "actions": {
+      "Initialize_engineState": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "engineState",
+              "type": "object",
+              "value": {
+                "status": "started",
+                "correlationId": "@{triggerBody()?['correlationId']}"
+              }
+            }
+          ]
+        },
+        "runAfter": {}
+      },
+      "Try": {
+        "type": "Scope",
+        "actions": {
+          "Cosmos_Get_Transformation_Artifact": {
+            "type": "Http",
+            "inputs": {
+              "method": "POST",
+              "uri": "@appsetting('cosmos_getArtifactCallbackUrl')",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "transformationProfileId": "@triggerBody()?['transformationProfileId']",
+                "ownerKey": "@triggerBody()?['partnerKey']"
+              }
+            },
+            "runAfter": {},
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Cosmos_Get_CallModel_Artifact": {
+            "type": "Http",
+            "inputs": {
+              "method": "POST",
+              "uri": "@appsetting('cosmos_getArtifactCallbackUrl')",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "orchestrationProfileId": "@triggerBody()?['orchestrationProfileId']",
+                "ownerKey": "@triggerBody()?['partnerKey']"
+              }
+            },
+            "runAfter": {
+              "Cosmos_Get_Transformation_Artifact": ["SUCCEEDED"]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Process_Inbound_Payload": {
+            "type": "Http",
+            "inputs": {
+              "method": "POST",
+              "uri": "TODO_PROCESS_INBOUND_URL",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "callModel": "@body('Cosmos_Get_CallModel_Artifact')",
+                "transformedPayload": "@body('Cosmos_Get_Transformation_Artifact')",
+                "correlationId": "@triggerBody()?['correlationId']"
+              }
+            },
+            "runAfter": {
+              "Cosmos_Get_CallModel_Artifact": ["SUCCEEDED"]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Set_engineState_Completed": {
+            "type": "SetVariable",
+            "inputs": {
+              "name": "engineState",
+              "value": {
+                "status": "completed",
+                "correlationId": "@{triggerBody()?['correlationId']}",
+                "processResult": "@body('Process_Inbound_Payload')"
+              }
+            },
+            "runAfter": {
+              "Process_Inbound_Payload": ["SUCCEEDED"]
+            }
+          }
+        },
+        "runAfter": {
+          "Initialize_engineState": ["SUCCEEDED"]
+        }
+      },
+      "Catch": {
+        "type": "Scope",
+        "actions": {
+          "Set_engineState_Failed": {
+            "type": "SetVariable",
+            "inputs": {
+              "name": "engineState",
+              "value": {
+                "status": "failed",
+                "correlationId": "@{triggerBody()?['correlationId']}"
+              }
+            }
+          },
+          "Terminate_Failed": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "ENGINE_INBOUND_ERROR",
+                "message": "Engine inbound failed. CorrelationId: @{triggerBody()?['correlationId']}"
+              }
+            },
+            "runAfter": {
+              "Set_engineState_Failed": ["SUCCEEDED"]
+            }
+          }
+        },
+        "runAfter": {
+          "Try": ["Failed", "TimedOut"]
+        }
+      },
+      "Response": {
+        "type": "Response",
+        "kind": "Http",
+        "inputs": {
+          "statusCode": 200,
+          "body": "@variables('engineState')"
+        },
+        "runAfter": {
+          "Try": ["SUCCEEDED"]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

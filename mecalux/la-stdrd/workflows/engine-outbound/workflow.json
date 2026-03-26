@@ -1,0 +1,336 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "When_messages_are_available_in_a_topic": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "topicName": "@appsetting('engineOutboundTopicName')",
+            "subscriptionName": "@appsetting('engineOutboundSubscriptionName')",
+            "isSessionsEnabled": false
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "receiveTopicMessages",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "Parse_Engine_Message": {
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@json(triggerBody()?['contentData'])",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "blobUrl": {
+                "type": "string"
+              },
+              "transformationProfileId": {
+                "type": "string"
+              },
+              "orchestrationProfileId": {
+                "type": "string"
+              },
+              "correlationId": {
+                "type": "string"
+              },
+              "partnerKey": {
+                "type": "string"
+              },
+              "idocType": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "blobUrl",
+              "transformationProfileId",
+              "orchestrationProfileId",
+              "correlationId",
+              "partnerKey",
+              "idocType"
+            ]
+          }
+        },
+        "runAfter": {}
+      },
+      "Initialize_variables": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "transformationOutput",
+              "type": "array"
+            },
+            {
+              "name": "currentTransformationOutput",
+              "type": "object",
+              "value": {}
+            },
+            {
+              "name": "transformationOutputByStep",
+              "type": "object",
+              "value": {}
+            },
+            {
+              "name": "transformationOutputByMappingKey",
+              "type": "object",
+              "value": {}
+            }
+          ]
+        },
+        "runAfter": {
+          "Parse_Engine_Message": ["SUCCEEDED"]
+        }
+      },
+      "Try": {
+        "type": "Scope",
+        "actions": {
+          "Cosmos_Get_Transformation_Artifact": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('cosmos_getArtifactCallbackUrl')",
+              "method": "POST",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "artifactId": "@body('Parse_Engine_Message')?['transformationProfileId']"
+              }
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Cosmos_Get_OrchestrationSendOutput_Artifact": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('cosmos_getArtifactCallbackUrl')",
+              "method": "POST",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "artifactId": "@body('Parse_Engine_Message')?['orchestrationProfileId']"
+              }
+            },
+            "runAfter": {
+              "For_Each_Transformation_Step": ["SUCCEEDED"]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "For_Each_Transformation_Step": {
+            "type": "Foreach",
+            "foreach": "@body('Cosmos_Get_Transformation_Artifact')?['transformation']?['steps']",
+            "actions": {
+              "Compose_Transformation_Request": {
+                "type": "Compose",
+                "inputs": {
+                  "step": {
+                    "id": "@items('For_Each_Transformation_Step')?['id']",
+                    "name": "@items('For_Each_Transformation_Step')?['name']",
+                    "type": "@items('For_Each_Transformation_Step')?['type']",
+                    "mappingKey": "@items('For_Each_Transformation_Step')?['mappingKey']",
+                    "sourceFormat": "@items('For_Each_Transformation_Step')?['sourceFormat']",
+                    "targetFormat": "@items('For_Each_Transformation_Step')?['targetFormat']",
+                    "xsltMapName": "@items('For_Each_Transformation_Step')?['xsltMapName']",
+                    "mapName": "@items('For_Each_Transformation_Step')?['mapName']"
+                  },
+                  "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                  "input": {
+                    "fullFilePath": "@if(empty(variables('currentTransformationOutput')?['stepId']), substring(body('Parse_Engine_Message')?['blobUrl'], 1, sub(length(body('Parse_Engine_Message')?['blobUrl']), 1)), variables('currentTransformationOutput')?['output']?['fullFilePath'])"
+                  },
+                  "output": {
+                    "fullFilePath": "@replace(replace(replace(replace(items('For_Each_Transformation_Step')?['output']?['fullFilePath'], '{stepId}', string(items('For_Each_Transformation_Step')?['id'])), '{correlationId}', body('Parse_Engine_Message')?['correlationId']), '{targetFormat}', items('For_Each_Transformation_Step')?['targetFormat']), '{sourceFormat}', items('For_Each_Transformation_Step')?['sourceFormat'])"
+                  }
+                }
+              },
+              "Call_transformation_workflow": {
+                "type": "Workflow",
+                "inputs": {
+                  "host": {
+                    "workflow": {
+                      "id": "transformator"
+                    }
+                  },
+                  "body": "@outputs('Compose_Transformation_Request')"
+                }
+                ,
+                "runAfter": {
+                  "Compose_Transformation_Request": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Set_current_transformation_output": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "currentTransformationOutput",
+                  "value": "@first(body('Call_transformation_workflow'))"
+                },
+                "runAfter": {
+                  "Call_transformation_workflow": ["SUCCEEDED"]
+                }
+              },
+              "Append_to_array_variable": {
+                "type": "AppendToArrayVariable",
+                "inputs": {
+                  "name": "transformationOutput",
+                  "value": "@variables('currentTransformationOutput')"
+                },
+                "runAfter": {
+                  "Set_current_transformation_output": ["SUCCEEDED"]
+                }
+              },
+              "Compose_transformation_output_by_step": {
+                "type": "Compose",
+                "inputs": "@setProperty(variables('transformationOutputByStep'), string(variables('currentTransformationOutput')?['stepId']), variables('currentTransformationOutput'))",
+                "runAfter": {
+                  "Append_to_array_variable": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Set_transformation_output_by_step": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "transformationOutputByStep",
+                  "value": "@outputs('Compose_transformation_output_by_step')"
+                },
+                "runAfter": {
+                  "Compose_transformation_output_by_step": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Compose_transformation_output_by_mapping_key": {
+                "type": "Compose",
+                "inputs": "@setProperty(variables('transformationOutputByMappingKey'), variables('currentTransformationOutput')?['mappingKey'], variables('currentTransformationOutput'))",
+                "runAfter": {
+                  "Set_transformation_output_by_step": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Set_transformation_output_by_mapping_key": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "transformationOutputByMappingKey",
+                  "value": "@outputs('Compose_transformation_output_by_mapping_key')"
+                },
+                "runAfter": {
+                  "Compose_transformation_output_by_mapping_key": [
+                    "SUCCEEDED"
+                  ]
+                }
+              }
+            },
+            "runAfter": {
+              "Cosmos_Get_Transformation_Artifact": ["SUCCEEDED"]
+            },
+            "operationOptions": "Sequential"
+          },
+          "For_each_OrchestrationSendOutput_step": {
+            "type": "Foreach",
+            "foreach": "@body('Cosmos_Get_OrchestrationSendOutput_Artifact')?['callModel']?['steps']",
+            "actions": {
+              "Compose_Send_Outbound_Request": {
+                "type": "Compose",
+                "inputs": {
+                  "step": {
+                    "id": "@items('For_each_OrchestrationSendOutput_step')?['id']",
+                    "name": "@items('For_each_OrchestrationSendOutput_step')?['name']",
+                    "method": "@items('For_each_OrchestrationSendOutput_step')?['method']",
+                    "apiName": "@items('For_each_OrchestrationSendOutput_step')?['apiName']",
+                    "operationPath": "@items('For_each_OrchestrationSendOutput_step')?['operationPath']",
+                    "payloadMappingKey": "@items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']",
+                    "contentType": "@items('For_each_OrchestrationSendOutput_step')?['contentType']"
+                  },
+                  "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                  "partnerKey": "@body('Parse_Engine_Message')?['partnerKey']",
+                  "idocType": "@body('Parse_Engine_Message')?['idocType']",
+                  "payload": {
+                    "fullFilePath": "@variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath']",
+                    "container": "@first(split(variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath'], '/'))",
+                    "blobName": "@join(skip(split(variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath'], '/'), 1), '/')",
+                    "fileName": "@last(split(variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]?['output']?['fullFilePath'], '/'))"
+                  },
+                  "transformationOutput": "@variables('transformationOutputByMappingKey')?[items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey']]"
+                }
+              },
+              "Send_Outbound_Message": {
+                "type": "ServiceProvider",
+                "inputs": {
+                  "parameters": {
+                    "entityName": "@appsetting('sendTopicName')",
+                    "message": {
+                      "contentData": "@string(outputs('Compose_Send_Outbound_Request'))",
+                      "contentType": "application/json",
+                      "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                      "messageId": "@guid()",
+                      "label": "@concat('send-outbound.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_each_OrchestrationSendOutput_step')?['name'])",
+                      "userProperties": {
+                        "domain": "@body('Parse_Engine_Message')?['partnerKey']",
+                        "action": "@appsetting('messageAction')",
+                        "service": "@body('Parse_Engine_Message')?['idocType']",
+                        "version": "@appsetting('messageVersion')"
+                      }
+                    }
+                  },
+                  "serviceProviderConfiguration": {
+                    "connectionName": "serviceBus",
+                    "operationId": "sendMessage",
+                    "serviceProviderId": "/serviceProviders/serviceBus"
+                  }
+                },
+                "runAfter": {
+                  "Compose_Send_Outbound_Request": [
+                    "SUCCEEDED"
+                  ]
+                }
+              }
+            },
+            "runAfter": {
+              "Cosmos_Get_OrchestrationSendOutput_Artifact": ["SUCCEEDED"]
+            },
+            "operationOptions": "Sequential"
+          }
+        },
+        "runAfter": {
+          "Initialize_variables": ["SUCCEEDED"]
+        }
+      },
+      "Catch": {
+        "type": "Scope",
+        "actions": {
+          "Terminate_Failed": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "ENGINE_OUTBOUND_ERROR",
+                "message": "Engine outbound failed. CorrelationId: @{body('Parse_Engine_Message')?['correlationId']}"
+              }
+            }
+          }
+        },
+        "runAfter": {
+          "Try": ["Failed", "TimedOut"]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

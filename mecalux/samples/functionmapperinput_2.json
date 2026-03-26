@@ -1,0 +1,11 @@
+{
+  "mappingKey": "json-to-json-basic",
+  "sourceFormat": "json",
+  "targetFormat": "json",
+  "input": {
+    "fullFilePath": "mapper-input/basic.json"
+  },
+  "output": {
+    "fullFilePath": "mapper-output/normalized/json/normalized-output.json"
+  }
+}

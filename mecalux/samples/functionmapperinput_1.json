@@ -1,0 +1,11 @@
+{
+  "mappingKey": "xml-to-json-basic",
+  "sourceFormat": "xml",
+  "targetFormat": "json",
+  "input": {
+    "fullFilePath": "mapper-input/order.json"
+  },
+  "output": {
+    "fullFilePath": "mapper-output/normalized/xml/xml-basic-result.xml"
+  }
+}
