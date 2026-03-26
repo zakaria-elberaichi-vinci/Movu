@@ -40,7 +40,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMappingHandler, JsonOrderToOrderLinesMappingHandler>();
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
-            "xml-to-json-basic",
+            MappingKeys.XmlToJsonBasic,
             "XML document to normalized JSON payload",
             FormatNames.Xml,
             [FormatNames.Json, FormatNames.Xml],
@@ -49,7 +49,7 @@ public static class ServiceCollectionExtensions
             "1.0.0"));
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
-            "json-to-json-basic",
+            MappingKeys.JsonToJsonBasic,
             "JSON document to normalized JSON payload",
             FormatNames.Json,
             [FormatNames.Json, FormatNames.Xml],
@@ -58,7 +58,7 @@ public static class ServiceCollectionExtensions
             "1.0.0"));
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
-            "json-order-to-order-lines",
+            MappingKeys.JsonOrderToOrderLines,
             "Verbose order document to condensed order lines JSON payload",
             FormatNames.Json,
             [FormatNames.Json, FormatNames.Xml],

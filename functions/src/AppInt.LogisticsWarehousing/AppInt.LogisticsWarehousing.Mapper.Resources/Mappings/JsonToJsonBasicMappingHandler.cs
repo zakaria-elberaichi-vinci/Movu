@@ -1,4 +1,5 @@
 using System.Text.Json;
+using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Extensions;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
@@ -8,7 +9,7 @@ namespace AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
 
 public sealed class JsonToJsonBasicMappingHandler : MappingHandlerBase<JsonElement, Dictionary<string, object?>>
 {
-    public override string MappingKey => "json-to-json-basic";
+    public override string MappingKey => MappingKeys.JsonToJsonBasic;
 
     public override Task<Dictionary<string, object?>> HandleAsync(
         JsonElement input,

@@ -1,3 +1,4 @@
+using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Transformations;
@@ -6,7 +7,7 @@ namespace AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
 
 public sealed class JsonOrderToOrderLinesMappingHandler : MappingHandlerBase<IncomingOrderEnvelope, OrderLinesResult>
 {
-    public override string MappingKey => "json-order-to-order-lines";
+    public override string MappingKey => MappingKeys.JsonOrderToOrderLines;
 
     public override Task<OrderLinesResult> HandleAsync(
         IncomingOrderEnvelope input,

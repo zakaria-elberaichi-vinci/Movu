@@ -1,4 +1,5 @@
 using System.Globalization;
+using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Transformations;
@@ -7,7 +8,7 @@ namespace AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
 
 public sealed class XmlToJsonBasicMappingHandler : MappingHandlerBase<XmlBasicInputDocument, XmlBasicResult>
 {
-    public override string MappingKey => "xml-to-json-basic";
+    public override string MappingKey => MappingKeys.XmlToJsonBasic;
 
     public override Task<XmlBasicResult> HandleAsync(
         XmlBasicInputDocument input,
