@@ -241,7 +241,7 @@
                       "label": "@concat('send-outbound.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_each_OrchestrationSendOutput_step')?['name'])",
                       "userProperties": {
                         "domain": "@body('Parse_Engine_Message')?['partnerKey']",
-                        "action": "@appsetting('messageAction')",
+                        "action": "@appsetting('orchestrationProfileId')",
                         "service": "@body('Parse_Engine_Message')?['idocType']",
                         "version": "@appsetting('messageVersion')"
                       }

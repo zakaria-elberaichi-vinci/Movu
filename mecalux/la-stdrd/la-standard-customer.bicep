@@ -14,6 +14,7 @@ param customerApimGatewayUrl string
 param customerName string
 param customerDisplayName string
 param customerBusinessFlow string
+param orchestrationProfileId string
 param serviceBusNames object
 param messageFilter object
 param logicAppResources object
@@ -155,6 +156,7 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     engineOutboundSubscriptionName: serviceBusNames.engineOutboundSubscriptionName
     sendTopicName: serviceBusNames.sendTopicName
     sendSubscriptionName: serviceBusNames.sendSubscriptionName
+    orchestrationProfileId: orchestrationProfileId
     messageAction: messageFilter.action
     messageVersion: messageFilter.version
     serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'

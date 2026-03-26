@@ -31,6 +31,9 @@ var storageAccountName = replace('sta${catalog.outputs.infra.naming.infix}${cust
 var appInsightsName = 'appi-${catalog.outputs.infra.naming.infix}-${customerName}'
 var logAnalyticsWorkspaceName = catalog.outputs.logAnalytics.workspaceName
 var logAnalyticsResourceGroupName = catalog.outputs.logAnalytics.resourceGroupName
+var orchestrationProfileId = contains(logicAppResources.serviceBus, 'orchestrationProfileId')
+  ? logicAppResources.serviceBus.orchestrationProfileId
+  : '${logicAppResources.serviceBus.filter.domain}-${logicAppResources.serviceBus.filter.service}-${logicAppResources.serviceBus.filter.action}-calls'
 
 var serviceBusNames = {
   orchestratorSubscriptionName: 'orchestrator-${customerName}'
@@ -101,6 +104,7 @@ module logicApp 'la-stdrd/la-standard-customer.bicep' = {
     logicAppResources: logicAppResources
     mappingFunction: mappingFunction
     messageFilter: logicAppResources.serviceBus.filter
+    orchestrationProfileId: orchestrationProfileId
     serviceBusNames: serviceBusNames
     appServicePlan: {
       name: catalog.outputs.Common.appServicePlans.laStandard02.name
@@ -117,6 +121,7 @@ module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
   name: '${deployment().name}_sbmesh'
   params: {
     messageFilter: logicAppResources.serviceBus.filter
+    orchestrationProfileId: orchestrationProfileId
     sapForwardTopicName: logicAppResources.serviceBus.sapForwardTopicName
     serviceBusNames: serviceBusNames
     serviceBusNamespaceName: catalog.outputs.serviceBus.name

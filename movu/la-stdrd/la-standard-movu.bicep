@@ -12,6 +12,7 @@ param appInsightsName string
 param cosmosLogicApp object
 param mappingFunction object
 param movuApimGatewayUrl string
+param orchestrationProfileId string
 param logicAppResources object
 param location string = resourceGroup().location
 param appServicePlan object
@@ -156,6 +157,7 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     mappingExecuteFunctionUrl: mappingExecuteFunctionUrl
     movuApimGatewayUrl: movuApimGatewayUrl
     movuApimSubscriptionKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/movu-apim-subscription-key)'
+    orchestrationProfileId: orchestrationProfileId
   }
 }
 

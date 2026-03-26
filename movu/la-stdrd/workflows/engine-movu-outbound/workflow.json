@@ -241,10 +241,9 @@
                       "label": "@concat('send-movu.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_each_OrchestrationSendOutput_step')?['name'])",
                       "userProperties": {
                         "domain": "@body('Parse_Engine_Message')?['partnerKey']",
-                        "action": "receiveidoc",
+                        "action": "@appsetting('orchestrationProfileId')",
                         "service": "@body('Parse_Engine_Message')?['idocType']",
-                        "version": "1",
-                        "orchestrationProfileId": "@body('Parse_Engine_Message')?['orchestrationProfileId']"
+                        "version": "1"
                       }
                     }
                   },

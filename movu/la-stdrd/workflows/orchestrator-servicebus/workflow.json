@@ -153,10 +153,9 @@
                   "label": "@concat('engine-movu-outbound.', outputs('Compose_Cosmos_Query')?['domain'], '.', outputs('Compose_Cosmos_Query')?['service'], '.', outputs('Compose_Cosmos_Query')?['action'], '.v', outputs('Compose_Cosmos_Query')?['version'])",
                   "userProperties": {
                     "domain": "@outputs('Compose_Cosmos_Query')?['domain']",
-                    "action": "@outputs('Compose_Cosmos_Query')?['action']",
+                    "action": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
                     "service": "@outputs('Compose_Cosmos_Query')?['service']",
-                    "version": "@outputs('Compose_Cosmos_Query')?['version']",
-                    "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']"
+                    "version": "@outputs('Compose_Cosmos_Query')?['version']"
                   }
                 }
               },

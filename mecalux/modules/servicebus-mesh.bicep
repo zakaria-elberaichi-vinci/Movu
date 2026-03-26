@@ -15,6 +15,9 @@ param serviceBusNames object
 @description('Customer-specific Service Bus filter values')
 param messageFilter object
 
+@description('Orchestration profile identifier used after the orchestrator')
+param orchestrationProfileId string
+
 var serviceBusSettings = {
   information: {
     name: serviceBusNamespaceName
@@ -75,7 +78,7 @@ module subscriptionEngineOutbound '../../_modules/subscriptions-existing-topic.b
       rules: [
         {
           name: '${messageFilter.domain}-engine-outbound-filter'
-          sqlFilter: 'domain = \'${messageFilter.domain}\' AND action = \'${messageFilter.action}\' AND service = \'${messageFilter.service}\' AND version = \'${messageFilter.version}\''
+          sqlFilter: 'domain = \'${messageFilter.domain}\' AND action = \'${orchestrationProfileId}\' AND service = \'${messageFilter.service}\' AND version = \'${messageFilter.version}\''
         }
       ]
     }
@@ -94,7 +97,7 @@ module subscriptionSendOutbound '../../_modules/subscriptions-existing-topic.bic
       rules: [
         {
           name: '${messageFilter.domain}-send-outbound-filter'
-          sqlFilter: 'domain = \'${messageFilter.domain}\' AND action = \'${messageFilter.action}\' AND service = \'${messageFilter.service}\' AND version = \'${messageFilter.version}\''
+          sqlFilter: 'domain = \'${messageFilter.domain}\' AND action = \'${orchestrationProfileId}\' AND service = \'${messageFilter.service}\' AND version = \'${messageFilter.version}\''
         }
       ]
     }
