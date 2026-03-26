@@ -1,21 +1,15 @@
 targetScope = 'resourceGroup'
 
 param apimServiceName string
-param apiName string = 'movu-temp'
-param apiDisplayName string = 'Movu-Temp'
-
-param apiPath string = 'movu-temp'
-
-
+param apiName string = 'movu-outbound'
+param apiDisplayName string = 'Movu-Outbound'
+param apiPath string = 'movu-outbound'
 param backendName string = '${apiName}-backend'
-
 param backendUrl string = 'http://172.28.2.22:5000'
-
-
 param openApiSpec string
 
 module backends './modules/backends.bicep' = {
-  name: 'backends'
+  name: '${apiName}-backends'
   params: {
     apimServiceName: apimServiceName
     backendName: backendName
@@ -24,7 +18,7 @@ module backends './modules/backends.bicep' = {
 }
 
 module api './modules/api.bicep' = {
-  name: 'api'
+  name: '${apiName}-api'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
@@ -38,14 +32,37 @@ module api './modules/api.bicep' = {
   ]
 }
 
-// 4 opérations
-module opGetOrder './modules/operations/GetOrder.bicep' = {
-  name: 'opGetOrder'
+module opGetOrders './modules/operations/Generic.bicep' = {
+  name: '${apiName}-opGetOrders'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
-    operationName: 'get-order'
-    displayName: 'Get Order'
+    operationName: 'GetOrders'
+    displayName: 'Get Orders'
+    method: 'GET'
+    urlTemplate: '/api/v3/orders'
+    policyXml: loadTextContent('./configs/policies/GetOrder.xml')
+    responses: [
+      {
+        statusCode: 200
+        description: 'OK'
+      }
+      {
+        statusCode: 400
+        description: 'Bad Request'
+      }
+    ]
+  }
+  dependsOn: [ api ]
+}
+
+module opGetOrderById './modules/operations/Generic.bicep' = {
+  name: '${apiName}-opGetOrderById'
+  params: {
+    apimServiceName: apimServiceName
+    apiName: apiName
+    operationName: 'GetOrderById'
+    displayName: 'Get Order By Id'
     method: 'GET'
     urlTemplate: '/api/v3/orders/{id}'
     policyXml: loadTextContent('./configs/policies/GetOrder.xml')
@@ -56,16 +73,30 @@ module opGetOrder './modules/operations/GetOrder.bicep' = {
         type: 'string'
       }
     ]
+    responses: [
+      {
+        statusCode: 200
+        description: 'OK'
+      }
+      {
+        statusCode: 400
+        description: 'Bad Request'
+      }
+      {
+        statusCode: 404
+        description: 'Not Found'
+      }
+    ]
   }
   dependsOn: [ api ]
 }
 
-module opPatchOrder './modules/operations/patchorder.bicep' = {
-  name: 'opPatchOrder'
+module opPatchOrder './modules/operations/Generic.bicep' = {
+  name: '${apiName}-opPatchOrder'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
-    operationName: 'patch-order'
+    operationName: 'PatchOrder'
     displayName: 'Patch Order'
     method: 'PATCH'
     urlTemplate: '/api/v3/orders/{id}'
@@ -77,31 +108,58 @@ module opPatchOrder './modules/operations/patchorder.bicep' = {
         type: 'string'
       }
     ]
+    responses: [
+      {
+        statusCode: 200
+        description: 'OK'
+      }
+      {
+        statusCode: 400
+        description: 'Bad Request'
+      }
+      {
+        statusCode: 404
+        description: 'Not Found'
+      }
+    ]
   }
   dependsOn: [ api ]
 }
 
-module opPostOrders './modules/operations/postorder.bicep' = {
-  name: 'opPostOrders'
+module opPostOrders './modules/operations/Generic.bicep' = {
+  name: '${apiName}-opPostOrders'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
-    operationName: 'post-orders'
+    operationName: 'UpsertOrder'
     displayName: 'Post Orders'
     method: 'POST'
     urlTemplate: '/api/v3/orders'
     policyXml: loadTextContent('./configs/policies/PostOrders.xml')
-    templateParameters: []
+    responses: [
+      {
+        statusCode: 201
+        description: 'Created'
+      }
+      {
+        statusCode: 400
+        description: 'Bad Request'
+      }
+      {
+        statusCode: 404
+        description: 'Not Found'
+      }
+    ]
   }
   dependsOn: [ api ]
 }
 
-module opPostOrderLines './modules/operations/PostOrderLines.bicep' = {
-  name: 'opPostOrderLines'
+module opPostOrderLines './modules/operations/Generic.bicep' = {
+  name: '${apiName}-opPostOrderLines'
   params: {
     apimServiceName: apimServiceName
     apiName: apiName
-    operationName: 'post-orderlines'
+    operationName: 'PostOrderLines'
     displayName: 'Post OrderLines'
     method: 'POST'
     urlTemplate: '/api/v3/orders/{id}/orderlines'
@@ -111,6 +169,24 @@ module opPostOrderLines './modules/operations/PostOrderLines.bicep' = {
         name: 'id'
         required: true
         type: 'string'
+      }
+    ]
+    responses: [
+      {
+        statusCode: 201
+        description: 'Created'
+      }
+      {
+        statusCode: 400
+        description: 'Bad Request'
+      }
+      {
+        statusCode: 404
+        description: 'Not Found'
+      }
+      {
+        statusCode: 409
+        description: 'Conflict'
       }
     ]
   }
