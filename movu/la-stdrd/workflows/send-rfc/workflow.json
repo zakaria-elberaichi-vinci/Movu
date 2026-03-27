@@ -112,16 +112,19 @@
               }
             }
           },
-          "Call_Sap_Idoc_Rfc_Sync": {
+          "Call_Sap_Rfc_Sync": {
             "type": "Http",
             "inputs": {
-              "uri": "@appsetting('sapIdocRfcSyncCallbackUrl')",
-              "method": "@body('Parse_Send_Rfc_Message')?['step']?['method']",
+              "uri": "@appsetting('sapRfcSyncCallbackUrl')",
+              "method": "POST",
               "headers": {
-                "Content-Type": "@body('Parse_Send_Rfc_Message')?['step']?['contentType']",
-                "X-SAP-RFC-Name": "@toUpper(body('Parse_Send_Rfc_Message')?['step']?['rfcName'])"
+                "Content-Type": "application/json"
               },
-              "body": "@xml(string(body('Read_Payload_Blob')?['content']))",
+              "body": {
+                "businessFlow": "@coalesce(body('Parse_Send_Rfc_Message')?['partnerKey'], 'movu')",
+                "content": "@base64(string(body('Read_Payload_Blob')?['content']))",
+                "rfc-name": "@toUpper(body('Parse_Send_Rfc_Message')?['step']?['rfcName'])"
+              },
               "retryPolicy": {
                 "type": "none"
               }
@@ -141,7 +144,7 @@
             "type": "Compose",
             "inputs": "@concat('sap/responses/raw/', body('Parse_Send_Rfc_Message')?['correlationId'], '_', workflow()['run']['name'], '.json')",
             "runAfter": {
-              "Call_Sap_Idoc_Rfc_Sync": [
+              "Call_Sap_Rfc_Sync": [
                 "SUCCEEDED"
               ]
             }
@@ -152,7 +155,7 @@
               "parameters": {
                 "containerName": "mapper-output",
                 "blobName": "@outputs('Compose_Raw_Response_Blob_Name')",
-                "content": "@string(body('Call_Sap_Idoc_Rfc_Sync'))",
+                "content": "@string(body('Call_Sap_Rfc_Sync'))",
                 "overrideIfExists": "true"
               },
               "serviceProviderConfiguration": {
@@ -169,7 +172,7 @@
           },
           "Decode_Sap_Response": {
             "type": "Compose",
-            "inputs": "@xml(replace(replace(decodeBase64(body('Call_Sap_Idoc_Rfc_Sync')?['$content']), 'xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Rfc/\"', ''), 'xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Rfc/\"', ''))",
+            "inputs": "@xml(replace(replace(decodeBase64(coalesce(body('Call_Sap_Rfc_Sync')?['content']?['$content'], body('Call_Sap_Rfc_Sync')?['$content'])), 'xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Rfc/\"', ''), 'xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Rfc/\"', ''))",
             "runAfter": {
               "Upload_Raw_Response_Blob": [
                 "SUCCEEDED"
