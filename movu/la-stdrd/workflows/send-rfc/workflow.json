@@ -21,7 +21,7 @@
       }
     },
     "actions": {
-      "Parse_Send_Rfc_Message": {
+      "Parse_Send_Request": {
         "type": "ParseJson",
         "inputs": {
           "content": "@coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData'])",
@@ -55,8 +55,7 @@
                   "name",
                   "transport",
                   "method",
-                  "contentType",
-                  "rfcName"
+                  "contentType"
                 ]
               },
               "correlationId": {
@@ -101,8 +100,8 @@
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
-                "containerName": "@first(split(body('Parse_Send_Rfc_Message')?['payload']?['fullFilePath'], '/'))",
-                "blobName": "@join(skip(split(body('Parse_Send_Rfc_Message')?['payload']?['fullFilePath'], '/'), 1), '/')",
+                "containerName": "@first(split(body('Parse_Send_Request')?['payload']?['fullFilePath'], '/'))",
+                "blobName": "@join(skip(split(body('Parse_Send_Request')?['payload']?['fullFilePath'], '/'), 1), '/')",
                 "inferContentType": "true"
               },
               "serviceProviderConfiguration": {
@@ -112,50 +111,31 @@
               }
             }
           },
-          "Call_Sap_Rfc_Sync": {
-            "type": "Http",
-            "inputs": {
-              "uri": "@appsetting('sapRfcSyncCallbackUrl')",
-              "method": "POST",
-              "headers": {
-                "Content-Type": "application/json"
-              },
-              "body": {
-                "businessFlow": "@coalesce(body('Parse_Send_Rfc_Message')?['partnerKey'], 'movu')",
-                "content": "@base64(string(body('Read_Payload_Blob')?['content']))",
-                "rfc-name": "@toUpper(body('Parse_Send_Rfc_Message')?['step']?['rfcName'])"
-              },
-              "retryPolicy": {
-                "type": "none"
-              }
-            },
+          "Compose_Staging_Date": {
+            "type": "Compose",
+            "inputs": "@formatDateTime(utcNow(), 'yyyyMMdd')",
             "runAfter": {
               "Read_Payload_Blob": [
                 "SUCCEEDED"
               ]
-            },
-            "runtimeConfiguration": {
-              "contentTransfer": {
-                "transferMode": "Chunked"
-              }
             }
           },
-          "Compose_Raw_Response_Blob_Name": {
+          "Compose_Staging_File_Name": {
             "type": "Compose",
-            "inputs": "@concat('sap/responses/raw/', body('Parse_Send_Rfc_Message')?['correlationId'], '_', workflow()['run']['name'], '.json')",
+            "inputs": "@concat('movu_wmtoid01_', body('Parse_Send_Request')?['correlationId'], '_', workflow()['run']['name'], '.xml')",
             "runAfter": {
-              "Call_Sap_Rfc_Sync": [
+              "Compose_Staging_Date": [
                 "SUCCEEDED"
               ]
             }
           },
-          "Upload_Raw_Response_Blob": {
+          "Upload_Staged_Idoc_Blob": {
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
                 "containerName": "mapper-output",
-                "blobName": "@outputs('Compose_Raw_Response_Blob_Name')",
-                "content": "@string(body('Call_Sap_Rfc_Sync'))",
+                "blobName": "@concat(outputs('Compose_Staging_Date'), '/', outputs('Compose_Staging_File_Name'))",
+                "content": "@body('Read_Payload_Blob')?['content']",
                 "overrideIfExists": "true"
               },
               "serviceProviderConfiguration": {
@@ -165,79 +145,56 @@
               }
             },
             "runAfter": {
-              "Compose_Raw_Response_Blob_Name": [
+              "Compose_Staging_File_Name": [
                 "SUCCEEDED"
               ]
             }
           },
-          "Decode_Sap_Response": {
+          "Compose_Standard_Sap_Message_ContentData": {
             "type": "Compose",
-            "inputs": "@xml(replace(replace(decodeBase64(coalesce(body('Call_Sap_Rfc_Sync')?['content']?['$content'], body('Call_Sap_Rfc_Sync')?['$content'])), 'xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Rfc/\"', ''), 'xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Rfc/\"', ''))",
+            "inputs": "@concat('{\"blob-fileName\":\"', outputs('Compose_Staging_File_Name'), '\",\"blob-filePath\":\"/mapper-output/', outputs('Compose_Staging_Date'), '/', outputs('Compose_Staging_File_Name'), '\",\"businessFlow\":\"', coalesce(body('Parse_Send_Request')?['partnerKey'], 'movu'), '\"}')",
             "runAfter": {
-              "Upload_Raw_Response_Blob": [
+              "Upload_Staged_Idoc_Blob": [
                 "SUCCEEDED"
               ]
             }
           },
-          "Compose_Decoded_Response_Blob_Name": {
-            "type": "Compose",
-            "inputs": "@concat('sap/responses/decoded/', body('Parse_Send_Rfc_Message')?['correlationId'], '_', workflow()['run']['name'], '.xml')",
-            "runAfter": {
-              "Decode_Sap_Response": [
-                "SUCCEEDED"
-              ]
-            }
-          },
-          "Upload_Decoded_Response_Blob": {
+          "Send_To_Standard_Sap_Idoc_Async": {
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
-                "containerName": "mapper-output",
-                "blobName": "@outputs('Compose_Decoded_Response_Blob_Name')",
-                "content": "@string(outputs('Decode_Sap_Response'))",
-                "overrideIfExists": "true"
-              },
-              "serviceProviderConfiguration": {
-                "connectionName": "blobStorage",
-                "operationId": "uploadBlob",
-                "serviceProviderId": "/serviceProviders/AzureBlob"
-              }
-            },
-            "runAfter": {
-              "Compose_Decoded_Response_Blob_Name": [
-                "SUCCEEDED"
-              ]
-            }
-          },
-          "If_Sap_Response_Contains_Error": {
-            "type": "If",
-            "expression": {
-              "greater": [
-                "@length(xpath(outputs('Decode_Sap_Response'), '//*[local-name()=\"TYPE\" and text()=\"E\"]'))",
-                0
-              ]
-            },
-            "actions": {
-              "Terminate_Business_Error": {
-                "type": "Terminate",
-                "inputs": {
-                  "runStatus": "Failed",
-                  "runError": {
-                    "code": "SAP_BUSINESS_ERROR",
-                    "message": "@if(empty(join(xpath(outputs('Decode_Sap_Response'), '//*[local-name()=\"MESSAGE\"]/text()'), '; ')), concat('SAP business error. CorrelationId: ', body('Parse_Send_Rfc_Message')?['correlationId']), join(xpath(outputs('Decode_Sap_Response'), '//*[local-name()=\"MESSAGE\"]/text()'), '; '))"
+                "entityName": "@concat('sbst-pubsub-app-integration-', appsetting('environment'), '01')",
+                "message": {
+                  "contentData": "@outputs('Compose_Standard_Sap_Message_ContentData')",
+                  "contentType": "application/json",
+                  "correlationId": "@body('Parse_Send_Request')?['correlationId']",
+                  "messageId": "@guid()",
+                  "label": "@concat('send-idoc-async.movu.WMTOID01.', body('Parse_Send_Request')?['step']?['name'])",
+                  "userProperties": {
+                    "Domain": "SAP",
+                    "Action": "Send",
+                    "Service": "IDocAsync",
+                    "Version": "1.0",
+                    "MessageType": "WMTOID01",
+                    "correlationId": "@body('Parse_Send_Request')?['correlationId']"
                   }
                 }
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "serviceBus",
+                "operationId": "sendMessage",
+                "serviceProviderId": "/serviceProviders/serviceBus"
               }
             },
             "runAfter": {
-              "Upload_Decoded_Response_Blob": [
+              "Compose_Standard_Sap_Message_ContentData": [
                 "SUCCEEDED"
               ]
             }
           }
         },
         "runAfter": {
-          "Parse_Send_Rfc_Message": [
+          "Parse_Send_Request": [
             "SUCCEEDED"
           ]
         }
@@ -250,16 +207,16 @@
             "inputs": {
               "runStatus": "Failed",
               "runError": {
-                "code": "SEND_RFC_ERROR",
-                "message": "Send RFC failed. CorrelationId: @{body('Parse_Send_Rfc_Message')?['correlationId']}"
+                "code": "SEND_IDOC_ASYNC_ERROR",
+                "message": "Send IDoc async failed. CorrelationId: @{body('Parse_Send_Request')?['correlationId']}"
               }
             }
           }
         },
         "runAfter": {
           "Try": [
-            "Failed",
-            "TimedOut"
+            "FAILED",
+            "TIMEDOUT"
           ]
         }
       }
