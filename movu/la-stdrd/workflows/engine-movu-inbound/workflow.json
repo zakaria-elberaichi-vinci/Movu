@@ -229,6 +229,29 @@
             },
             "operationOptions": "Sequential",
             "actions": {
+              "Compose_Transformation_Request": {
+                "type": "Compose",
+                "inputs": {
+                  "step": {
+                    "id": "@items('For_Each_Transformation_Step')?['id']",
+                    "transformationId": "@items('For_Each_Transformation_Step')?['transformationId']",
+                    "name": "@items('For_Each_Transformation_Step')?['name']",
+                    "type": "@items('For_Each_Transformation_Step')?['type']",
+                    "mappingKey": "@items('For_Each_Transformation_Step')?['mappingKey']",
+                    "sourceFormat": "@items('For_Each_Transformation_Step')?['sourceFormat']",
+                    "targetFormat": "@items('For_Each_Transformation_Step')?['targetFormat']",
+                    "xsltMapName": "@items('For_Each_Transformation_Step')?['xsltMapName']",
+                    "mapName": "@items('For_Each_Transformation_Step')?['mapName']"
+                  },
+                  "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                  "input": {
+                    "fullFilePath": "@if(empty(variables('currentTransformationOutput')?['stepId']), outputs('Compose_Order_Full_File_Path'), variables('currentTransformationOutput')?['output']?['fullFilePath'])"
+                  },
+                  "output": {
+                    "fullFilePath": "@replace(replace(replace(replace(items('For_Each_Transformation_Step')?['output']?['fullFilePath'], '{stepId}', string(items('For_Each_Transformation_Step')?['id'])), '{correlationId}', body('Parse_Engine_Message')?['correlationId']), '{targetFormat}', items('For_Each_Transformation_Step')?['targetFormat']), '{sourceFormat}', items('For_Each_Transformation_Step')?['sourceFormat'])"
+                  }
+                }
+              },
               "Call_transformation_workflow": {
                 "type": "Workflow",
                 "inputs": {
@@ -237,16 +260,12 @@
                       "id": "transformator"
                     }
                   },
-                  "body": {
-                    "step": "@items('For_Each_Transformation_Step')",
-                    "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
-                    "input": {
-                      "fullFilePath": "@outputs('Compose_Order_Full_File_Path')"
-                    },
-                    "output": {
-                      "fullFilePath": "@replace(replace(replace(replace(items('For_Each_Transformation_Step')?['output']?['fullFilePath'], '{stepId}', string(items('For_Each_Transformation_Step')?['id'])), '{correlationId}', body('Parse_Engine_Message')?['correlationId']), '{targetFormat}', items('For_Each_Transformation_Step')?['targetFormat']), '{sourceFormat}', items('For_Each_Transformation_Step')?['sourceFormat'])"
-                    }
-                  }
+                  "body": "@outputs('Compose_Transformation_Request')"
+                },
+                "runAfter": {
+                  "Compose_Transformation_Request": [
+                    "SUCCEEDED"
+                  ]
                 }
               },
               "Set_current_transformation_output": {
