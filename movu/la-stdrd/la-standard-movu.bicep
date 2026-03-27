@@ -12,6 +12,7 @@ param appInsightsName string
 param cosmosLogicApp object
 param mappingFunction object
 param movuApimGatewayUrl string
+param sapLogicApp object
 param outboundOrchestrationProfileId string
 param inboundOrchestrationProfileId string
 param logicAppResources object
@@ -51,6 +52,19 @@ var mappingExecuteFunctionHostDefaultKey = listKeys(
   '2022-09-01'
 ).functionKeys.default
 var mappingExecuteFunctionUrl = 'https://${mappingFunction.appName}.azurewebsites.net/api/${mappingFunction.route}?code=${mappingExecuteFunctionHostDefaultKey}'
+var sapRfcSyncCallbackUrl = listCallbackUrl(
+  resourceId(
+    sapLogicApp.resourceGroupName,
+    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
+    sapLogicApp.rfc.name,
+    'runtime',
+    'workflow',
+    'management',
+    sapLogicApp.rfc.workflows.sndRfcSync,
+    'When_a_HTTP_request_is_received'
+  ),
+  '2023-01-01'
+).value
 
 // --- [ Existing Resources ] ---
 resource userAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
@@ -153,6 +167,7 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     mappingExecuteFunctionUrl: mappingExecuteFunctionUrl
     movuApimGatewayUrl: movuApimGatewayUrl
     movuApimSubscriptionKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/movu-apim-subscription-key)'
+    sapRfcSyncCallbackUrl: sapRfcSyncCallbackUrl
     outboundOrchestrationProfileId: outboundOrchestrationProfileId
     inboundOrchestrationProfileId: inboundOrchestrationProfileId
   }

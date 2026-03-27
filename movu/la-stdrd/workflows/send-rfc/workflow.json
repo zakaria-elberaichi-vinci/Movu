@@ -1,0 +1,227 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "When_messages_are_available_in_a_topic": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "topicName": "sbst-mesh-warehousing-send",
+            "subscriptionName": "send-rfc",
+            "isSessionsEnabled": false
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "receiveTopicMessages",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "Parse_Send_Request": {
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData'])",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "transport": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "contentType": {
+                    "type": "string"
+                  },
+                  "rfcName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "transport",
+                  "method",
+                  "contentType"
+                ]
+              },
+              "correlationId": {
+                "type": "string"
+              },
+              "partnerKey": {
+                "type": "string"
+              },
+              "idocType": {
+                "type": "string"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "fullFilePath": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fullFilePath"
+                ]
+              },
+              "debug": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "step",
+              "correlationId",
+              "partnerKey",
+              "idocType",
+              "payload"
+            ]
+          }
+        },
+        "runAfter": {}
+      },
+      "Try": {
+        "type": "Scope",
+        "actions": {
+          "Read_Payload_Blob": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "containerName": "@first(split(body('Parse_Send_Request')?['payload']?['fullFilePath'], '/'))",
+                "blobName": "@join(skip(split(body('Parse_Send_Request')?['payload']?['fullFilePath'], '/'), 1), '/')",
+                "inferContentType": "true"
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "blobStorage",
+                "operationId": "readBlob",
+                "serviceProviderId": "/serviceProviders/AzureBlob"
+              }
+            }
+          },
+          "Compose_Staging_Date": {
+            "type": "Compose",
+            "inputs": "@formatDateTime(utcNow(), 'yyyyMMdd')",
+            "runAfter": {
+              "Read_Payload_Blob": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Compose_Staging_File_Name": {
+            "type": "Compose",
+            "inputs": "@concat('movu_wmtoid01_', body('Parse_Send_Request')?['correlationId'], '_', workflow()['run']['name'], '.xml')",
+            "runAfter": {
+              "Compose_Staging_Date": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Upload_Staged_Idoc_Blob": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "containerName": "mapper-output",
+                "blobName": "@concat(outputs('Compose_Staging_Date'), '/', outputs('Compose_Staging_File_Name'))",
+                "content": "@body('Read_Payload_Blob')?['content']",
+                "overrideIfExists": "true"
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "blobStorage",
+                "operationId": "uploadBlob",
+                "serviceProviderId": "/serviceProviders/AzureBlob"
+              }
+            },
+            "runAfter": {
+              "Compose_Staging_File_Name": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Compose_Standard_Sap_Message_ContentData": {
+            "type": "Compose",
+            "inputs": "@concat('{\"blob-fileName\":\"', outputs('Compose_Staging_File_Name'), '\",\"blob-filePath\":\"/mapper-output/', outputs('Compose_Staging_Date'), '/', outputs('Compose_Staging_File_Name'), '\",\"businessFlow\":\"', coalesce(body('Parse_Send_Request')?['partnerKey'], 'movu'), '\"}')",
+            "runAfter": {
+              "Upload_Staged_Idoc_Blob": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Send_To_Standard_Sap_Idoc_Async": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "entityName": "@concat('sbst-pubsub-app-integration-', appsetting('environment'), '01')",
+                "message": {
+                  "contentData": "@outputs('Compose_Standard_Sap_Message_ContentData')",
+                  "contentType": "application/json",
+                  "correlationId": "@body('Parse_Send_Request')?['correlationId']",
+                  "messageId": "@guid()",
+                  "label": "@concat('send-idoc-async.movu.WMTOID01.', body('Parse_Send_Request')?['step']?['name'])",
+                  "userProperties": {
+                    "Domain": "SAP",
+                    "Action": "Send",
+                    "Service": "IDocAsync",
+                    "Version": "1.0",
+                    "MessageType": "WMTOID01",
+                    "correlationId": "@body('Parse_Send_Request')?['correlationId']"
+                  }
+                }
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "serviceBus",
+                "operationId": "sendMessage",
+                "serviceProviderId": "/serviceProviders/serviceBus"
+              }
+            },
+            "runAfter": {
+              "Compose_Standard_Sap_Message_ContentData": [
+                "SUCCEEDED"
+              ]
+            }
+          }
+        },
+        "runAfter": {
+          "Parse_Send_Request": [
+            "SUCCEEDED"
+          ]
+        }
+      },
+      "Catch": {
+        "type": "Scope",
+        "actions": {
+          "Terminate_Failed": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "SEND_IDOC_ASYNC_ERROR",
+                "message": "Send IDoc async failed. CorrelationId: @{body('Parse_Send_Request')?['correlationId']}"
+              }
+            }
+          }
+        },
+        "runAfter": {
+          "Try": [
+            "FAILED",
+            "TIMEDOUT"
+          ]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

@@ -372,13 +372,44 @@
                     "SUCCEEDED"
                   ]
                 }
+              },
+              "Send_Rfc_Message": {
+                "type": "ServiceProvider",
+                "inputs": {
+                  "parameters": {
+                    "entityName": "sbst-mesh-warehousing-send",
+                    "message": {
+                      "contentData": "@string(outputs('Compose_Sap_Send_Request_Preview'))",
+                      "contentType": "application/json",
+                      "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                      "messageId": "@guid()",
+                      "label": "@concat('send-rfc.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_Each_CallModel_Step')?['name'])",
+                      "userProperties": {
+                        "domain": "@body('Parse_Engine_Message')?['partnerKey']",
+                        "action": "@appsetting('orchestrationInboundProfileId')",
+                        "service": "@body('Parse_Engine_Message')?['idocType']",
+                        "version": "1"
+                      }
+                    }
+                  },
+                  "serviceProviderConfiguration": {
+                    "connectionName": "serviceBus",
+                    "operationId": "sendMessage",
+                    "serviceProviderId": "/serviceProviders/serviceBus"
+                  }
+                },
+                "runAfter": {
+                  "Append_sap_send_request_preview": [
+                    "SUCCEEDED"
+                  ]
+                }
               }
             }
           },
           "Compose_Placeholder_Sap_Send": {
             "type": "Compose",
             "inputs": {
-              "status": "preview-ready",
+              "status": "queued-for-send",
               "endpointProfileId": "@body('Parse_Engine_Message')?['endpointProfileId']",
               "callModel": "@body('Cosmos_Get_CallModel_Artifact')?['callModel']",
               "notificationType": "@body('Parse_Engine_Message')?['notificationType']",

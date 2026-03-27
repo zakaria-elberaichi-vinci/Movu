@@ -128,3 +128,22 @@ module subscriptionSendMovu '../../_modules/subscriptions-existing-topic.bicep' 
     }
   }
 }
+
+module subscriptionSendRfc '../../_modules/subscriptions-existing-topic.bicep' = {
+  name: '${deployment().name}_sub_sr'
+  scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
+  params: {
+    ServiceBus: serviceBusSettings
+    SbSubscription: {
+      topicName: sendMovuTopicName
+      subscriptionName: 'send-rfc'
+      subscriptionforwardTo: ''
+      rules: [
+        {
+          name: 'send-rfc-filter'
+          sqlFilter: 'domain = \'movu\' AND action = \'${inboundOrchestrationProfileId}\' AND service = \'wmtord\' AND version = \'1\''
+        }
+      ]
+    }
+  }
+}
