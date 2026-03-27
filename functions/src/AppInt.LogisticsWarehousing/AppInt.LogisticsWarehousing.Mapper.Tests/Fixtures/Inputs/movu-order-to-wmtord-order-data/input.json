@@ -1,0 +1,350 @@
+{
+  "terminal": "T-CARR-I",
+  "relayTerminalId": null,
+  "typeId": "Default",
+  "released": false,
+  "orderLineCount": 1,
+  "open": true,
+  "barcode": "ORD-BC-I-0003763408",
+  "customProperties": {
+    "additionalProp1": {
+      "options": {
+        "propertyNameCaseInsensitive": true
+      },
+      "parent": "custom",
+      "root": "value-1"
+    },
+    "additionalProp2": {
+      "options": {
+        "propertyNameCaseInsensitive": false
+      },
+      "parent": "custom",
+      "root": "value-2"
+    },
+    "additionalProp3": {
+      "options": {
+        "propertyNameCaseInsensitive": true
+      },
+      "parent": "custom",
+      "root": "value-3"
+    }
+  },
+  "storageProfile": null,
+  "priority": 2,
+  "id": "I-0003763408",
+  "type": "In",
+  "state": "Aborted",
+  "due": "2026-03-09T15:27:46.412+00:00",
+  "orderLines": [
+    {
+      "barcodes": null,
+      "scannedBarcodes": [],
+      "handlingUnitId": "hu-fmi6nml8i979cnhpcz7v0",
+      "gate": null,
+      "relayGateId": null,
+      "storageProfile": null,
+      "customProperties": null,
+      "carriers": null,
+      "statuses": [],
+      "id": "0-0003763408",
+      "slot": null,
+      "state": "Created"
+    },
+    {
+      "barcodes": null,
+      "scannedBarcodes": [],
+      "handlingUnitId": "hu-k3to34annppxpydan28wi",
+      "gate": null,
+      "relayGateId": null,
+      "storageProfile": null,
+      "customProperties": null,
+      "carriers": null,
+      "statuses": [],
+      "id": "I-0003763408",
+      "slot": null,
+      "state": "Created"
+    },
+    {
+      "barcodes": null,
+      "scannedBarcodes": [],
+      "handlingUnitId": "hu-test-0001",
+      "gate": "GATE-A",
+      "relayGateId": null,
+      "storageProfile": {
+        "stockId": "STOCK-0001",
+        "quality": "A",
+        "quantity": 48,
+        "carrierType": "PALLET",
+        "dimensions": {
+          "length": 120,
+          "width": 80,
+          "height": 145,
+          "weight": 320.5
+        },
+        "bestBefore": "2026-07-15T10:30:00+00:00",
+        "partial": false,
+        "storageCategories": [
+          "CHOCOLATE",
+          "FOOD"
+        ],
+        "customProperties": {
+          "batch": "BATCH-2026-0001"
+        }
+      },
+      "customProperties": {
+        "sourceSystem": "APIM",
+        "note": "barcodes required at orderline level; carrier.barcodes omitted to avoid 409."
+      },
+      "carriers": null,
+      "statuses": [],
+      "id": "OL-TEST-0001",
+      "slot": 12,
+      "state": "Created"
+    },
+    {
+      "barcodes": null,
+      "scannedBarcodes": [],
+      "handlingUnitId": "hu-test-0002",
+      "gate": "GATE-B",
+      "relayGateId": null,
+      "storageProfile": {
+        "stockId": "STOCK-0002",
+        "quality": "B",
+        "quantity": 12,
+        "carrierType": "TOTE",
+        "dimensions": {
+          "length": 60,
+          "width": 40,
+          "height": 35,
+          "weight": 18.2
+        },
+        "bestBefore": "2026-04-01T08:00:00+00:00",
+        "partial": true,
+        "storageCategories": [
+          "DAIRY"
+        ],
+        "customProperties": {
+          "batch": "BATCH-2026-0042"
+        }
+      },
+      "customProperties": {
+        "sourceSystem": "APIM",
+        "priority": "HIGH"
+      },
+      "carriers": null,
+      "statuses": [],
+      "id": "OL-TEST-0002",
+      "slot": 18,
+      "state": "Created"
+    },
+    {
+      "barcodes": null,
+      "scannedBarcodes": [],
+      "handlingUnitId": "hu-test-0004",
+      "gate": "GATE-D",
+      "relayGateId": null,
+      "storageProfile": {
+        "stockId": "STOCK-0004",
+        "quality": "A",
+        "quantity": 24,
+        "carrierType": "PALLET",
+        "dimensions": {
+          "length": 120,
+          "width": 80,
+          "height": 110,
+          "weight": 210
+        },
+        "bestBefore": "2026-06-30T00:00:00+00:00",
+        "partial": false,
+        "storageCategories": [
+          "COCOA",
+          "RAW"
+        ],
+        "customProperties": {
+          "batch": "BATCH-2026-0204",
+          "supplierLot": "LOT-77881"
+        }
+      },
+      "customProperties": {
+        "sourceSystem": "APIM",
+        "priority": "NORMAL",
+        "comment": "Test orderline OL-TEST-0004"
+      },
+      "carriers": null,
+      "statuses": [],
+      "id": "OL-TEST-0004",
+      "slot": 22,
+      "state": "Created"
+    },
+    {
+      "barcodes": null,
+      "scannedBarcodes": [],
+      "handlingUnitId": "hu-test-0005",
+      "gate": "GATE-E",
+      "relayGateId": null,
+      "storageProfile": {
+        "stockId": "STOCK-0005",
+        "quality": "A",
+        "quantity": 100,
+        "carrierType": "TOTE",
+        "dimensions": {
+          "length": 60,
+          "width": 40,
+          "height": 45,
+          "weight": 22.4
+        },
+        "bestBefore": "2026-10-01T00:00:00+00:00",
+        "partial": false,
+        "storageCategories": [
+          "BAGS",
+          "PACKAGING"
+        ],
+        "customProperties": {
+          "batch": "BATCH-2026-0301",
+          "plant": "PURATOS-DEV"
+        }
+      },
+      "customProperties": {
+        "sourceSystem": "APIM",
+        "priority": "NORMAL",
+        "comment": "Test orderline OL-TEST-0005 with multiple barcodes at orderline level."
+      },
+      "carriers": null,
+      "statuses": [],
+      "id": "OL-TEST-0005",
+      "slot": 27,
+      "state": "Created"
+    },
+    {
+      "barcodes": null,
+      "scannedBarcodes": [],
+      "handlingUnitId": "hu-test-0007",
+      "gate": "GATE-G",
+      "relayGateId": null,
+      "storageProfile": {
+        "stockId": "STOCK-0007",
+        "quality": "A",
+        "quantity": 15,
+        "carrierType": "EU_PALLET",
+        "dimensions": {
+          "length": 120,
+          "width": 80,
+          "height": 95,
+          "weight": 175.6
+        },
+        "bestBefore": "2026-09-15T00:00:00+00:00",
+        "partial": false,
+        "storageCategories": [
+          "BREAD_IMPROVERS",
+          "FINISHED_GOODS"
+        ],
+        "customProperties": {
+          "batch": "BATCH-2026-0415",
+          "lot": "LOT-PRT-0007"
+        }
+      },
+      "customProperties": {
+        "sourceSystem": "APIM",
+        "priority": "NORMAL",
+        "comment": "Test orderline OL-TEST-0007 (new ids to avoid 409 uniqueness)."
+      },
+      "carriers": null,
+      "statuses": [],
+      "id": "OL-TEST-0007",
+      "slot": 31,
+      "state": "Created"
+    },
+    {
+      "barcodes": null,
+      "scannedBarcodes": [],
+      "handlingUnitId": "hu-test-0008",
+      "gate": "GATE-H",
+      "relayGateId": null,
+      "storageProfile": {
+        "stockId": "STOCK-0008",
+        "quality": "A",
+        "quantity": 20,
+        "carrierType": "EU_PALLET",
+        "dimensions": {
+          "length": 120,
+          "width": 80,
+          "height": 105,
+          "weight": 245.3
+        },
+        "bestBefore": "2026-11-30T00:00:00+00:00",
+        "partial": false,
+        "storageCategories": [
+          "FINISHED_GOODS",
+          "MIXES"
+        ],
+        "customProperties": {
+          "batch": "BATCH-2026-0508",
+          "line": "LINE-02"
+        }
+      },
+      "customProperties": {
+        "sourceSystem": "Postman",
+        "priority": "NORMAL",
+        "comment": "Test orderline OL-TEST-0008 (unique id, carrierId, handlingUnitId)."
+      },
+      "carriers": null,
+      "statuses": [],
+      "id": "OL-TEST-0008",
+      "slot": 34,
+      "state": "Created"
+    },
+    {
+      "barcodes": null,
+      "scannedBarcodes": [],
+      "handlingUnitId": "0015410687254308276",
+      "gate": "I-1",
+      "relayGateId": null,
+      "storageProfile": {
+        "stockId": "5719/CT/0909062639",
+        "quality": "Q",
+        "quantity": 60,
+        "carrierType": "EU",
+        "dimensions": {
+          "length": 120,
+          "width": 80,
+          "height": 117,
+          "weight": 766.08
+        },
+        "bestBefore": "2027-01-19T00:00:00+00:00",
+        "partial": false,
+        "storageCategories": [],
+        "customProperties": null
+      },
+      "customProperties": null,
+      "carriers": null,
+      "statuses": [],
+      "id": "TO-01014034654",
+      "slot": null,
+      "state": "Created"
+    },
+    {
+      "barcodes": null,
+      "scannedBarcodes": [],
+      "handlingUnitId": "string",
+      "gate": "string",
+      "relayGateId": null,
+      "storageProfile": {
+        "stockId": "string",
+        "quality": "",
+        "quantity": null,
+        "carrierType": null,
+        "dimensions": null,
+        "bestBefore": null,
+        "partial": false,
+        "storageCategories": [],
+        "customProperties": null
+      },
+      "customProperties": {},
+      "carriers": null,
+      "statuses": [],
+      "id": "string",
+      "slot": 2147483647,
+      "state": "Created"
+    }
+  ]
+}

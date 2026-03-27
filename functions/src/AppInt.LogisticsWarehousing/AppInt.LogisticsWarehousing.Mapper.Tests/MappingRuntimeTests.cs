@@ -6,6 +6,7 @@ using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Services;
 using AppInt.LogisticsWarehousing.Mapper.Tests.Support;
 using FluentAssertions;
+using System.Xml.Linq;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Tests;
 
@@ -50,6 +51,45 @@ public sealed class MappingRuntimeTests
         result.OrderLines.Should().BeEmpty();
         context.Warnings.Should().ContainSingle()
             .Which.Should().Be("The order payload did not contain any order lines to project.");
+    }
+
+    [Fact]
+    public async Task JsonFormatReader_Should_Deserialize_Typed_Movu_Order_Model()
+    {
+        var reader = new JsonFormatReader();
+        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/movu-order-to-wmtord-order-data/input.json");
+
+        var result = await reader.ReadAsync(payload, typeof(MovuInboundOrder), CancellationToken.None);
+
+        var typedPayload = result.Should().BeOfType<MovuInboundOrder>().Subject;
+        typedPayload.Id.Should().Be("I-0003763408");
+        typedPayload.OrderLines.Should().HaveCount(10);
+        typedPayload.OrderLines![2].StorageProfile!.StockId.Should().Be("STOCK-0001");
+    }
+
+    [Fact]
+    public async Task MovuOrderToWmtordOrderDataMappingHandler_Should_Skip_Non_Sendable_Lines_And_Project_Header()
+    {
+        var reader = new JsonFormatReader();
+        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/movu-order-to-wmtord-order-data/input.json");
+        var typedPayload = (MovuInboundOrder)await reader.ReadAsync(payload, typeof(MovuInboundOrder), CancellationToken.None);
+        var handler = new MovuOrderToWmtordOrderDataMappingHandler();
+        var context = new MappingExecutionContext(
+            "corr-movu",
+            "trace-movu",
+            new Dictionary<string, string>(),
+            new Dictionary<string, string>());
+
+        var result = await handler.HandleAsync(typedPayload, context, CancellationToken.None);
+
+        result.Header.Tanum.Should().Be("I-0003763408");
+        result.Header.Betyp.Should().Be("I");
+        result.Header.Pldat.Should().Be("20260309");
+        result.Lines.Should().HaveCount(7);
+        result.Lines[0].Tapos.Should().Be("10");
+        result.Lines[0].Matnr.Should().Be("STOCK-0001");
+        result.Lines[6].Matnr.Should().Be("5719/CT/0909062639");
+        context.Warnings.Should().HaveCount(3);
     }
 
     [Fact]
@@ -107,6 +147,17 @@ public sealed class MappingRuntimeTests
                 new XmlBasicItemResult("XYZ-02", 5)
             ]);
         context.Warnings.Should().BeEmpty();
+    }
+
+    [Fact]
+    public void XmlFormatWriter_Should_Write_XDocument_Without_Result_Wrapper()
+    {
+        var writer = new XmlFormatWriter();
+        var document = new XDocument(new XElement("Root", new XElement("Value", "123")));
+
+        var xml = writer.Write(document, typeof(XDocument));
+
+        xml.Should().Be("<Root><Value>123</Value></Root>");
     }
 
     [Fact]

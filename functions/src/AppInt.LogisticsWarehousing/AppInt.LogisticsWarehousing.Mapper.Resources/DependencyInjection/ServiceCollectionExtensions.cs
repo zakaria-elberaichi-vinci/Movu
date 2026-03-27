@@ -38,6 +38,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMappingHandler, XmlToJsonBasicMappingHandler>();
         services.AddSingleton<IMappingHandler, JsonToJsonBasicMappingHandler>();
         services.AddSingleton<IMappingHandler, JsonOrderToOrderLinesMappingHandler>();
+        services.AddSingleton<IMappingHandler, MovuOrderToWmtordOrderDataMappingHandler>();
+        services.AddSingleton<IMappingHandler, WmtordOrderDataToSapXmlMappingHandler>();
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
             MappingKeys.XmlToJsonBasic,
@@ -64,6 +66,24 @@ public static class ServiceCollectionExtensions
             [FormatNames.Json, FormatNames.Xml],
             typeof(IncomingOrderEnvelope),
             typeof(OrderLinesResult),
+            "1.0.0"));
+
+        services.AddSingleton<IMappingDefinition>(new MappingDefinition(
+            MappingKeys.MovuOrderToWmtordOrderData,
+            "MOVU order payload to WMTORD order data JSON payload",
+            FormatNames.Json,
+            [FormatNames.Json],
+            typeof(MovuInboundOrder),
+            typeof(WmtordOrderDataDocument),
+            "1.0.0"));
+
+        services.AddSingleton<IMappingDefinition>(new MappingDefinition(
+            MappingKeys.WmtordOrderDataToSapXml,
+            "WMTORD order data JSON payload to SAP XML document",
+            FormatNames.Json,
+            [FormatNames.Xml],
+            typeof(WmtordOrderDataDocument),
+            typeof(XDocument),
             "1.0.0"));
 
         return services;

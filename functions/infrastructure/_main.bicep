@@ -120,7 +120,7 @@ module functionApp 'br/public:avm/res/web/site:0.15.1' = {
       OpenApi__ForceHttps: true
       MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityDetails.outputs.clientId
       MapperPlatform__ContractVersion: logisticsWarehousingSettings.contractVersion
-      MapperPlatform__SupportedMappings: 'xml-to-json-basic,json-to-json-basic,json-order-to-order-lines'
+      MapperPlatform__SupportedMappings: 'xml-to-json-basic,json-to-json-basic,json-order-to-order-lines,movu-order-to-wmtord-order-data,wmtord-order-data-to-sap-xml'
     }, logisticsWarehousingSettings.functionAppEnvVar)
     keyVaultAccessIdentityResourceId: managedIdentityDetails.outputs.resourceId
     managedIdentities: {
