@@ -29,11 +29,11 @@ public sealed class RequestContractParserAndResponseFactoryTests
         var parser = serviceProvider.GetRequiredService<IRequestContractParser>();
 
         var request = await parser.ParseAsync(
-            """
+            $$"""
             {
-              "mappingKey": "json-order-to-order-lines",
-              "sourceFormat": "json",
-              "targetFormat": "json",
+              "mappingKey": "{{MappingKeys.JsonOrderToOrderLines}}",
+              "sourceFormat": "{{FormatNames.Json}}",
+              "targetFormat": "{{FormatNames.Json}}",
               "input": {
                 "fullFilePath": "mapper-input/order.json"
               },
@@ -96,7 +96,7 @@ public sealed class RequestContractParserAndResponseFactoryTests
         var response = responseFactory.CreateSuccess(
             new MappingExecutionOutcome(
                 new MappingDefinition(
-                    "json-to-json-basic",
+                    MappingKeys.JsonToJsonBasic,
                     "JSON document to normalized JSON payload",
                     FormatNames.Json,
                     [FormatNames.Json, FormatNames.Xml],

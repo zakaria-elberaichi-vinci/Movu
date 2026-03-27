@@ -32,7 +32,7 @@ public sealed class MappingExecutionRequestValidatorTests
         var validator = CreateValidator("testaccount");
         var request = new MappingExecutionRequest
         {
-            MappingKey = "json-to-json-basic",
+            MappingKey = MappingKeys.JsonToJsonBasic,
             SourceFormat = FormatNames.Json,
             TargetFormat = FormatNames.Json,
             Input = new BlobStorageReference(),
@@ -57,7 +57,7 @@ public sealed class MappingExecutionRequestValidatorTests
         var validator = CreateValidator("testaccount");
         var request = new MappingExecutionRequest
         {
-            MappingKey = "json-order-to-order-lines",
+            MappingKey = MappingKeys.JsonOrderToOrderLines,
             SourceFormat = FormatNames.Json,
             TargetFormat = FormatNames.Json,
             Input = new BlobStorageReference
@@ -83,7 +83,7 @@ public sealed class MappingExecutionRequestValidatorTests
         var validator = CreateValidator("testaccount");
         var request = new MappingExecutionRequest
         {
-            MappingKey = "json-order-to-order-lines",
+            MappingKey = MappingKeys.JsonOrderToOrderLines,
             SourceFormat = FormatNames.Json,
             TargetFormat = FormatNames.Json,
             Input = new BlobStorageReference
@@ -126,7 +126,7 @@ public sealed class MappingExecutionRequestValidatorTests
     {
         return new MappingExecutionRequest
         {
-            MappingKey = "json-to-json-basic",
+            MappingKey = MappingKeys.JsonToJsonBasic,
             SourceFormat = FormatNames.Json,
             TargetFormat = FormatNames.Json,
             Input = new BlobStorageReference
@@ -149,7 +149,7 @@ public sealed class MappingExecutionRequestValidatorTests
     {
         return new MappingExecutionRequest
         {
-            MappingKey = "json-order-to-order-lines",
+            MappingKey = MappingKeys.JsonOrderToOrderLines,
             SourceFormat = FormatNames.Json,
             TargetFormat = FormatNames.Json,
             Input = new BlobStorageReference

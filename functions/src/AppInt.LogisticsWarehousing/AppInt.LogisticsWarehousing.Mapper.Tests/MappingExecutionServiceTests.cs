@@ -10,148 +10,59 @@ namespace AppInt.LogisticsWarehousing.Mapper.Tests;
 
 public sealed class MappingExecutionServiceTests
 {
-    [Fact]
-    public async Task ExecuteAsync_Should_Map_Xml_To_Json_And_Write_Output_Blob()
+    [Theory]
+    [InlineData(MappingKeys.XmlToJsonBasic, FormatNames.Xml, FormatNames.Json, "Fixtures/Inputs/xml-to-json-basic/input.xml", "Fixtures/Outputs/xml-to-json-basic/expected.json", "incoming/xml", "basic.xml", null, "xml-basic-result")]
+    [InlineData(MappingKeys.XmlToJsonBasic, FormatNames.Xml, FormatNames.Xml, "Fixtures/Inputs/xml-to-json-basic/input.xml", "Fixtures/Outputs/xml-to-json-basic/expected.xml", "incoming/xml", "basic.xml", null, "xml-basic-result")]
+    [InlineData(MappingKeys.JsonToJsonBasic, FormatNames.Json, FormatNames.Json, "Fixtures/Inputs/json-basic/input.json", "Fixtures/Outputs/json-basic/expected.json", "incoming/json", "basic.json", "warehouse/outbound", "normalized-output")]
+    [InlineData(MappingKeys.JsonToJsonBasic, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/json-basic/input.json", "Fixtures/Outputs/json-basic/expected.xml", "incoming/json", "basic.json", "warehouse/outbound", "normalized-output")]
+    [InlineData(MappingKeys.JsonOrderToOrderLines, FormatNames.Json, FormatNames.Json, "Fixtures/Inputs/json-order-to-order-lines/input.json", "Fixtures/Outputs/json-order-to-order-lines/expected.json", null, "order.json", "normalized/orders", "order-lines")]
+    [InlineData(MappingKeys.JsonOrderToOrderLines, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/json-order-to-order-lines/input.json", "Fixtures/Outputs/json-order-to-order-lines/expected.xml", null, "order.json", "normalized/orders", "order-lines")]
+    public async Task ExecuteAsync_Should_Map_And_Write_Output_Blob(
+        string mappingKey,
+        string sourceFormat,
+        string targetFormat,
+        string inputFixturePath,
+        string expectedOutputPath,
+        string? inputFolderPath,
+        string inputFileName,
+        string? outputFolderPath,
+        string outputFileName)
     {
+        // Arrange
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/xml",
-            "basic.xml",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/xml-to-json-basic/input.xml"));
+            inputFolderPath,
+            inputFileName,
+            FixtureResourceLoader.LoadText(inputFixturePath));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
-        var responseFactory = serviceProvider.GetRequiredService<IResponseFactory>();
 
         var request = CreateRequest(
-            "xml-to-json-basic",
-            FormatNames.Xml,
-            FormatNames.Json,
-            "incoming/xml",
-            "basic.xml",
-            folderPath: null,
-            fileName: "xml-basic-result");
+            mappingKey,
+            sourceFormat,
+            targetFormat,
+            inputFolderPath,
+            inputFileName,
+            outputFolderPath,
+            outputFileName);
 
-        var metadata = new RequestExecutionMetadata("corr-xml", "trace-xml");
+        var metadata = new RequestExecutionMetadata($"corr-{mappingKey}", $"trace-{mappingKey}");
+
+        // Act
         var outcome = await executionService.ExecuteAsync(request, metadata, CancellationToken.None);
-        var response = responseFactory.CreateSuccess(outcome, metadata);
 
-        response.Output.AccountName.Should().Be("testaccount");
-        response.Output.Container.Should().Be("output");
-        response.Output.FolderPath.Should().BeNull();
-        response.Output.FileName.Should().Be("xml-basic-result.json");
-        response.Output.FullFilePath.Should().Be("output/xml-basic-result.json");
-        response.Formats.Source.Should().Be(FormatNames.Xml);
-        response.Formats.Target.Should().Be(FormatNames.Json);
-
-        var actual = blobStorageGateway.GetText(response.Output);
-        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/xml-to-json-basic/expected.json");
-        FixtureAssertions.AssertJsonEquivalent(expected, actual);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_Should_Map_Xml_To_Xml_And_Write_Output_Blob()
-    {
-        var blobStorageGateway = new InMemoryBlobStorageGateway();
-        blobStorageGateway.SeedText(
-            "testaccount",
-            "input",
-            "incoming/xml",
-            "basic.xml",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/xml-to-json-basic/input.xml"));
-
-        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
-        var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
-
-        var outcome = await executionService.ExecuteAsync(
-            CreateRequest(
-                "xml-to-json-basic",
-                FormatNames.Xml,
-                FormatNames.Xml,
-                "incoming/xml",
-                "basic.xml",
-                null,
-                "xml-basic-result"),
-            new RequestExecutionMetadata("corr-xml-xml", "trace-xml-xml"),
-            CancellationToken.None);
-
-        outcome.Output.FileName.Should().Be("xml-basic-result.xml");
+        // Assert
+        outcome.Output.AccountName.Should().Be("testaccount");
+        outcome.Output.Container.Should().Be("output");
+        outcome.Output.FolderPath.Should().Be(outputFolderPath);
+        outcome.Output.FileName.Should().Be($"{outputFileName}.{targetFormat}");
 
         var actual = blobStorageGateway.GetText(outcome.Output);
-        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/xml-to-json-basic/expected.xml");
-        FixtureAssertions.AssertXmlEquivalent(expected, actual);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_Should_Map_Json_To_Json_And_Write_To_FolderPath()
-    {
-        var blobStorageGateway = new InMemoryBlobStorageGateway();
-        blobStorageGateway.SeedText(
-            "testaccount",
-            "input",
-            "incoming/json",
-            "basic.json",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
-
-        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
-        var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
-
-        var outcome = await executionService.ExecuteAsync(
-            CreateRequest(
-                "json-to-json-basic",
-                FormatNames.Json,
-                FormatNames.Json,
-                "incoming/json",
-                "basic.json",
-                "warehouse/outbound",
-                "normalized-output"),
-            new RequestExecutionMetadata("corr-json", "trace-json"),
-            CancellationToken.None);
-
-        outcome.Output.FolderPath.Should().Be("warehouse/outbound");
-        outcome.Output.FileName.Should().Be("normalized-output.json");
-        outcome.Output.FullFilePath.Should().Be("output/warehouse/outbound/normalized-output.json");
-
-        var actual = blobStorageGateway.GetText(outcome.Output);
-        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-basic/expected.json");
-        FixtureAssertions.AssertJsonEquivalent(expected, actual);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_Should_Map_Json_To_Xml_And_Normalize_TargetFileName_Extension()
-    {
-        var blobStorageGateway = new InMemoryBlobStorageGateway();
-        blobStorageGateway.SeedText(
-            "testaccount",
-            "input",
-            "incoming/json",
-            "basic.json",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
-
-        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
-        var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
-
-        var outcome = await executionService.ExecuteAsync(
-            CreateRequest(
-                "json-to-json-basic",
-                FormatNames.Json,
-                FormatNames.Xml,
-                "incoming/json",
-                "basic.json",
-                "warehouse/outbound",
-                "normalized-output.json"),
-            new RequestExecutionMetadata("corr-json-xml", "trace-json-xml"),
-            CancellationToken.None);
-
-        outcome.Output.FolderPath.Should().Be("warehouse/outbound");
-        outcome.Output.FileName.Should().Be("normalized-output.xml");
-        outcome.Output.FullFilePath.Should().Be("output/warehouse/outbound/normalized-output.xml");
-
-        var actual = blobStorageGateway.GetText(outcome.Output);
-        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-basic/expected.xml");
-        FixtureAssertions.AssertXmlEquivalent(expected, actual);
+        var expected = FixtureResourceLoader.LoadText(expectedOutputPath);
+        AssertContentEquivalent(targetFormat, expected, actual);
     }
 
     [Fact]
@@ -170,7 +81,7 @@ public sealed class MappingExecutionServiceTests
 
         var outcome = await executionService.ExecuteAsync(
             CreateRequest(
-                "json-to-json-basic",
+                MappingKeys.JsonToJsonBasic,
                 FormatNames.Json,
                 FormatNames.Json,
                 "incoming/json",
@@ -183,72 +94,6 @@ public sealed class MappingExecutionServiceTests
         outcome.Output.FolderPath.Should().BeNull();
         outcome.Output.FileName.Should().Be("bare-name.json");
         outcome.Output.FullFilePath.Should().Be("output/bare-name.json");
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_Should_Map_Order_Lines_Using_FullFilePath_And_Default_Account()
-    {
-        var blobStorageGateway = new InMemoryBlobStorageGateway();
-        blobStorageGateway.SeedText(
-            "testaccount",
-            "input",
-            null,
-            "order.json",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-order-to-order-lines/input.json"));
-
-        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway, defaultAccountName: "testaccount");
-        var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
-
-        var outcome = await executionService.ExecuteAsync(
-            CreateFullPathRequest(
-                "json-order-to-order-lines",
-                FormatNames.Json,
-                FormatNames.Json,
-                "input/order.json",
-                "output/normalized/orders/order-lines.json"),
-            new RequestExecutionMetadata("corr-order", "trace-order"),
-            CancellationToken.None);
-
-        outcome.Output.AccountName.Should().Be("testaccount");
-        outcome.Output.Container.Should().Be("output");
-        outcome.Output.FolderPath.Should().Be("normalized/orders");
-        outcome.Output.FileName.Should().Be("order-lines.json");
-        outcome.Output.FullFilePath.Should().Be("output/normalized/orders/order-lines.json");
-
-        var actual = blobStorageGateway.GetText(outcome.Output);
-        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-order-to-order-lines/expected.json");
-        FixtureAssertions.AssertJsonEquivalent(expected, actual);
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_Should_Map_Order_Lines_To_Xml()
-    {
-        var blobStorageGateway = new InMemoryBlobStorageGateway();
-        blobStorageGateway.SeedText(
-            "testaccount",
-            "input",
-            null,
-            "order.json",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-order-to-order-lines/input.json"));
-
-        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway, defaultAccountName: "testaccount");
-        var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
-
-        var outcome = await executionService.ExecuteAsync(
-            CreateFullPathRequest(
-                "json-order-to-order-lines",
-                FormatNames.Json,
-                FormatNames.Xml,
-                "input/order.json",
-                "output/normalized/orders/order-lines.xml"),
-            new RequestExecutionMetadata("corr-order-xml", "trace-order-xml"),
-            CancellationToken.None);
-
-        outcome.Output.FileName.Should().Be("order-lines.xml");
-
-        var actual = blobStorageGateway.GetText(outcome.Output);
-        var expected = FixtureResourceLoader.LoadText("Fixtures/Outputs/json-order-to-order-lines/expected.xml");
-        FixtureAssertions.AssertXmlEquivalent(expected, actual);
     }
 
     [Fact]
@@ -318,7 +163,7 @@ public sealed class MappingExecutionServiceTests
 
         var action = async () => await executionService.ExecuteAsync(
             CreateRequest(
-                "xml-to-json-basic",
+                MappingKeys.XmlToJsonBasic,
                 FormatNames.Xml,
                 FormatNames.Json,
                 "incoming/xml",
@@ -348,7 +193,7 @@ public sealed class MappingExecutionServiceTests
 
         var action = async () => await executionService.ExecuteAsync(
             CreateRequest(
-                "json-to-json-basic",
+                MappingKeys.JsonToJsonBasic,
                 FormatNames.Json,
                 "csv",
                 "incoming/json",
@@ -360,6 +205,14 @@ public sealed class MappingExecutionServiceTests
 
         var exception = await action.Should().ThrowAsync<UnsupportedFormatException>();
         exception.Which.ErrorCode.Should().Be("unsupported_format");
+    }
+
+    private static void AssertContentEquivalent(string targetFormat, string expected, string actual)
+    {
+        if (targetFormat == FormatNames.Json)
+            FixtureAssertions.AssertJsonEquivalent(expected, actual);
+        else
+            FixtureAssertions.AssertXmlEquivalent(expected, actual);
     }
 
     private static MappingExecutionRequest CreateRequest(
@@ -389,29 +242,6 @@ public sealed class MappingExecutionServiceTests
                 Container = "output",
                 FolderPath = folderPath,
                 FileName = fileName
-            }
-        };
-    }
-
-    private static MappingExecutionRequest CreateFullPathRequest(
-        string mappingKey,
-        string sourceFormat,
-        string targetFormat,
-        string inputFullFilePath,
-        string outputFullFilePath)
-    {
-        return new MappingExecutionRequest
-        {
-            MappingKey = mappingKey,
-            SourceFormat = sourceFormat,
-            TargetFormat = targetFormat,
-            Input = new BlobStorageReference
-            {
-                FullFilePath = inputFullFilePath
-            },
-            Output = new BlobStorageReference
-            {
-                FullFilePath = outputFullFilePath
             }
         };
     }

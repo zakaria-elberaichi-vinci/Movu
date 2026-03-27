@@ -1,3 +1,4 @@
+using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Formats;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
@@ -114,7 +115,7 @@ public sealed class MappingRuntimeTests
         var definitions = new[]
         {
             new MappingDefinition(
-                "json-to-json-basic",
+                MappingKeys.JsonToJsonBasic,
                 "JSON document to normalized JSON payload",
                 FormatNames.Json,
                 [FormatNames.Json],
