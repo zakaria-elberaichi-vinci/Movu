@@ -16,7 +16,7 @@ param logicAppResources = {
     filter: {
       domain: 'mecalux'
       action: 'receiveidoc'
-      service: 'wmtoid01'
+      service: 'wmtord'
       version: '1'
     }
   }

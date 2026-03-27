@@ -131,7 +131,7 @@
             "inputs": {
               "blobUrl": "@body('Parse_Message')?['blob-filepath']",
               "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
-              "orchestrationProfileId": "@appsetting('orchestrationProfileId')",
+              "orchestrationProfileId": "@appsetting('outboundOrchestrationProfileId')",
               "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
               "partnerKey": "@body('Parse_Interface_Response')?['interface']?['domain']",
               "idocType": "@body('Parse_Interface_Response')?['interface']?['service']"
@@ -153,7 +153,7 @@
                   "label": "@concat('engine-outbound.', outputs('Compose_Cosmos_Query')?['domain'], '.', outputs('Compose_Cosmos_Query')?['service'], '.', outputs('Compose_Cosmos_Query')?['action'], '.v', outputs('Compose_Cosmos_Query')?['version'])",
                   "userProperties": {
                     "domain": "@outputs('Compose_Cosmos_Query')?['domain']",
-                    "action": "@appsetting('orchestrationProfileId')",
+                    "action": "@appsetting('outboundOrchestrationProfileId')",
                     "service": "@outputs('Compose_Cosmos_Query')?['service']",
                     "version": "@outputs('Compose_Cosmos_Query')?['version']"
                   }

@@ -157,12 +157,9 @@
                     }
                   },
                   "body": "@outputs('Compose_Transformation_Request')"
-                }
-                ,
+                },
                 "runAfter": {
-                  "Compose_Transformation_Request": [
-                    "SUCCEEDED"
-                  ]
+                  "Compose_Transformation_Request": ["SUCCEEDED"]
                 }
               },
               "Set_current_transformation_output": {
@@ -179,9 +176,7 @@
                 "type": "Compose",
                 "inputs": "@setProperty(variables('transformationOutputByTransformationId'), coalesce(variables('currentTransformationOutput')?['transformationId'], variables('currentTransformationOutput')?['debug']?['mappingKey']), variables('currentTransformationOutput'))",
                 "runAfter": {
-                  "Set_current_transformation_output": [
-                    "SUCCEEDED"
-                  ]
+                  "Set_current_transformation_output": ["SUCCEEDED"]
                 }
               },
               "Set_transformation_output_by_transformation_id": {
@@ -241,7 +236,7 @@
                       "label": "@concat('send-movu.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_each_OrchestrationSendOutput_step')?['name'])",
                       "userProperties": {
                         "domain": "@body('Parse_Engine_Message')?['partnerKey']",
-                        "action": "@appsetting('orchestrationProfileId')",
+                        "action": "@appsetting('outboundOrchestrationProfileId')",
                         "service": "@body('Parse_Engine_Message')?['idocType']",
                         "version": "1"
                       }
@@ -254,9 +249,7 @@
                   }
                 },
                 "runAfter": {
-                  "Compose_Send_Movu_Request": [
-                    "SUCCEEDED"
-                  ]
+                  "Compose_Send_Movu_Request": ["SUCCEEDED"]
                 }
               }
             },

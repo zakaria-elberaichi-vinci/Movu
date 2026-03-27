@@ -132,7 +132,7 @@
               "blobUrl": "@body('Parse_Message')?['blob-filepath']",
               "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
               "orchestrationProfileId": "@body('Parse_Interface_Response')?['interface']?['orchestrationProfileId']",
-              "correlationId": "triggerBody()?['userProperties']?.correlationId",
+              "correlationId": "@triggerBody()?['userProperties']?.correlationId",
               "partnerKey": "@body('Parse_Interface_Response')?['interface']?['domain']",
               "idocType": "@body('Parse_Interface_Response')?['interface']?['service']"
             },
