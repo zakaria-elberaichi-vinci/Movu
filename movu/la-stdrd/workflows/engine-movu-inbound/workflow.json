@@ -386,7 +386,7 @@
                       "label": "@concat('send-rfc.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_Each_CallModel_Step')?['name'])",
                       "userProperties": {
                         "domain": "@body('Parse_Engine_Message')?['partnerKey']",
-                        "action": "@appsetting('orchestrationInboundProfileId')",
+                        "action": "@appsetting('inboundOrchestrationProfileId')",
                         "service": "@body('Parse_Engine_Message')?['idocType']",
                         "version": "1"
                       }
