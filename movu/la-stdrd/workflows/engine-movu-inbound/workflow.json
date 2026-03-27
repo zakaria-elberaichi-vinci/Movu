@@ -182,7 +182,7 @@
           },
           "Compose_Order_Blob_Name": {
             "type": "Compose",
-            "inputs": "@concat('orders/raw/', body('Parse_Engine_Message')?['orderId'], '_', body('Parse_Engine_Message')?['correlationId'], '.json')",
+            "inputs": "@concat('orders/raw/', last(split(body('Parse_Engine_Message')?['orderId'], '/')), '_', body('Parse_Engine_Message')?['correlationId'], '.json')",
             "runAfter": {
               "Get_Movu_Order": [
                 "SUCCEEDED"
