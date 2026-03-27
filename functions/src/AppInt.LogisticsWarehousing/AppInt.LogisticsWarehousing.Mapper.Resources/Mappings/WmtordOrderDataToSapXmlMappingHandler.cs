@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
+using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
 
