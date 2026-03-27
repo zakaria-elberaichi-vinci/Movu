@@ -1,6 +1,7 @@
 <policies>
   <inbound>
     <base />
+    <set-backend-service base-url="http://172.28.2.22:5000" />
   </inbound>
 
   <backend>

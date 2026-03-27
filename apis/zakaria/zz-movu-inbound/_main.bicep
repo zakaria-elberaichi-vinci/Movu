@@ -10,7 +10,28 @@ param orchestratorWorkflowName string = 'Webhook'
 param orchestratorTriggerName string = 'manual'
 param openApiSpec string
 
-var webhookCallbackUrl = replace(listCallbackUrl(resourceId(orchestratorLogicAppResourceGroupName, 'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers', orchestratorLogicAppName, 'runtime', 'workflow', 'management', orchestratorWorkflowName, orchestratorTriggerName), '2023-01-01').value, '&', '&amp;')
+var webhookCallbackUrl = listCallbackUrl(
+  resourceId(
+    orchestratorLogicAppResourceGroupName,
+    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
+    orchestratorLogicAppName,
+    'runtime',
+    'workflow',
+    'management',
+    orchestratorWorkflowName,
+    orchestratorTriggerName
+  ),
+  '2023-01-01'
+).value
+
+var parsedWebhookCallbackUrl = parseUri(webhookCallbackUrl)
+var webhookCallbackBaseUrl = '${parsedWebhookCallbackUrl.scheme}://${parsedWebhookCallbackUrl.host}${parsedWebhookCallbackUrl.port == null ? '' : ':${parsedWebhookCallbackUrl.port}'}'
+var webhookCallbackPath = parsedWebhookCallbackUrl.path
+var webhookCallbackQuery = skip(parsedWebhookCallbackUrl.query, 1)
+var webhookCallbackApiVersion = uriComponentToString(split(split(webhookCallbackQuery, 'api-version=')[1], '&')[0])
+var webhookCallbackSp = uriComponentToString(split(split(webhookCallbackQuery, 'sp=')[1], '&')[0])
+var webhookCallbackSv = uriComponentToString(split(split(webhookCallbackQuery, 'sv=')[1], '&')[0])
+var webhookCallbackSig = uriComponentToString(split(split(webhookCallbackQuery, 'sig=')[1], '&')[0])
 
 module api './modules/api.bicep' = {
   name: '${apiName}-api'
@@ -56,7 +77,7 @@ module opGetOrderById './modules/operations/Generic.bicep' = {
       }
     ]
   }
-  dependsOn: [ api ]
+  dependsOn: [api]
 }
 
 module opWebhook './modules/operations/Generic.bicep' = {
@@ -68,7 +89,31 @@ module opWebhook './modules/operations/Generic.bicep' = {
     displayName: 'Webhook'
     method: 'POST'
     urlTemplate: '/Webhook'
-    policyXml: replace(loadTextContent('./configs/policies/Webhook.xml'), '__WEBHOOK_CALLBACK_URL__', webhookCallbackUrl)
+    policyXml: replace(
+      replace(
+        replace(
+          replace(
+            replace(
+              replace(
+                loadTextContent('./configs/policies/Webhook.xml'),
+                '__WEBHOOK_CALLBACK_BASE_URL__',
+                webhookCallbackBaseUrl
+              ),
+              '__WEBHOOK_CALLBACK_PATH__',
+              webhookCallbackPath
+            ),
+            '__WEBHOOK_CALLBACK_API_VERSION__',
+            webhookCallbackApiVersion
+          ),
+          '__WEBHOOK_CALLBACK_SP__',
+          webhookCallbackSp
+        ),
+        '__WEBHOOK_CALLBACK_SV__',
+        webhookCallbackSv
+      ),
+      '__WEBHOOK_CALLBACK_SIG__',
+      webhookCallbackSig
+    )
     templateParameters: []
     responses: [
       {
@@ -77,5 +122,5 @@ module opWebhook './modules/operations/Generic.bicep' = {
       }
     ]
   }
-  dependsOn: [ api ]
+  dependsOn: [api]
 }
