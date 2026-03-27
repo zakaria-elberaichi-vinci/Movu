@@ -92,8 +92,8 @@ module logicApp 'la-stdrd/la-standard-movu.bicep' = {
     logicAppResources: logicAppResources
     mappingFunction: mappingFunction
     movuApimGatewayUrl: movuApimGatewayUrl
-    orchestrationOutboundProfileId: logicAppResources.serviceBus.outboundOrchestrationProfileId
-    orchestrationInboundProfileId: logicAppResources.serviceBus.inboundOrchestrationProfileId
+    outboundOrchestrationProfileId: logicAppResources.serviceBus.outboundOrchestrationProfileId
+    inboundOrchestrationProfileId: logicAppResources.serviceBus.inboundOrchestrationProfileId
     appServicePlan: {
       name: catalog.outputs.Common.appServicePlans.laStandard02.name
       resourceGroup: catalog.outputs.Common.resourceGroupName

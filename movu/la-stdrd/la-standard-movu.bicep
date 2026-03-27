@@ -12,8 +12,8 @@ param appInsightsName string
 param cosmosLogicApp object
 param mappingFunction object
 param movuApimGatewayUrl string
-param orchestrationOutboundProfileId string
-param orchestrationInboundProfileId string
+param outboundOrchestrationProfileId string
+param inboundOrchestrationProfileId string
 param logicAppResources object
 param location string = resourceGroup().location
 param appServicePlan object
@@ -47,12 +47,7 @@ var cosmosGetInterfaceCallbackUrl = listCallbackUrl(
   '2023-01-01'
 ).value
 var mappingExecuteFunctionHostDefaultKey = listKeys(
-  resourceId(
-    mappingFunction.resourceGroupName,
-    'Microsoft.Web/sites/host',
-    mappingFunction.appName,
-    'default'
-  ),
+  resourceId(mappingFunction.resourceGroupName, 'Microsoft.Web/sites/host', mappingFunction.appName, 'default'),
   '2022-09-01'
 ).functionKeys.default
 var mappingExecuteFunctionUrl = 'https://${mappingFunction.appName}.azurewebsites.net/api/${mappingFunction.route}?code=${mappingExecuteFunctionHostDefaultKey}'
@@ -158,8 +153,8 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     mappingExecuteFunctionUrl: mappingExecuteFunctionUrl
     movuApimGatewayUrl: movuApimGatewayUrl
     movuApimSubscriptionKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/movu-apim-subscription-key)'
-    orchestrationOutboundProfileId: orchestrationOutboundProfileId
-    orchestrationInboundProfileId: orchestrationInboundProfileId
+    outboundOrchestrationProfileId: outboundOrchestrationProfileId
+    inboundOrchestrationProfileId: inboundOrchestrationProfileId
   }
 }
 
