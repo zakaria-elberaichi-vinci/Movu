@@ -83,7 +83,7 @@ public static class ServiceCollectionExtensions
             "WMTORD order data JSON payload to SAP XML document",
             FormatNames.Json,
             [FormatNames.Xml],
-            typeof(WmtordOrderDataDocument),
+            typeof(JsonElement),
             typeof(XDocument),
             "1.0.0"));
 

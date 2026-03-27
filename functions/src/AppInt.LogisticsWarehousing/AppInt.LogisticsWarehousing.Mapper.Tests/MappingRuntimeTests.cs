@@ -7,6 +7,7 @@ using AppInt.LogisticsWarehousing.Mapper.Resources.Services;
 using AppInt.LogisticsWarehousing.Mapper.Tests.Support;
 using FluentAssertions;
 using System.Xml.Linq;
+using System.Text.Json;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Tests;
 
@@ -158,6 +159,26 @@ public sealed class MappingRuntimeTests
         var xml = writer.Write(document, typeof(XDocument));
 
         xml.Should().Be("<Root><Value>123</Value></Root>");
+    }
+
+    [Fact]
+    public async Task WmtordOrderDataToSapXmlMappingHandler_Should_Project_Header_And_Lines_From_Json()
+    {
+        var reader = new JsonFormatReader();
+        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/wmtord-order-data-to-sap-xml/input.json");
+        var typedPayload = (JsonElement)await reader.ReadAsync(payload, typeof(JsonElement), CancellationToken.None);
+        var handler = new WmtordOrderDataToSapXmlMappingHandler();
+        var context = new MappingExecutionContext(
+            "corr-wmtord",
+            "trace-wmtord",
+            new Dictionary<string, string>(),
+            new Dictionary<string, string>());
+
+        var result = await handler.HandleAsync(typedPayload, context, CancellationToken.None);
+
+        result.Root!.Element("IDOC")!.Element("E1LTORH")!.Element("TANUM")!.Value.Should().Be("I-0003763408");
+        result.Descendants("E1LTORI").Should().HaveCount(7);
+        result.Descendants("Z1MOVU_STCAT").Should().NotBeEmpty();
     }
 
     [Fact]
