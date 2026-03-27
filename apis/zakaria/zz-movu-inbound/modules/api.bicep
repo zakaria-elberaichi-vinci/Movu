@@ -20,7 +20,7 @@ resource api 'Microsoft.ApiManagement/service/apis@2022-08-01' = {
     protocols: [
       'https'
     ]
-    subscriptionRequired: true
+    subscriptionRequired: false
     format: 'openapi+json'
     value: openApiSpec
   }
