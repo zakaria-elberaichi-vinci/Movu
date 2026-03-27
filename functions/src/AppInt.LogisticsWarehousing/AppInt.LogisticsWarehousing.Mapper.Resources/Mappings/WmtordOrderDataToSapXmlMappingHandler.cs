@@ -20,7 +20,7 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
         CancellationToken cancellationToken)
     {
         var headerInput = GetPropertyOrDefault(input, "header");
-        var header = CreateSegment("E1LTORH",
+        var header = CreateTypesElement("E2LTORH004",
             CreateTypesElement("TANUM", GetString(headerInput, "tanum")),
             CreateTypesElement("BETYP", GetString(headerInput, "betyp")),
             CreateTypesElement("LZNUM", GetString(headerInput, "lznum")),
@@ -33,7 +33,8 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
 
         foreach (var line in EnumerateArrayOrEmpty(input, "lines"))
         {
-            var lineElement = CreateSegment("E1LTORI",
+            var lineGroup = CreateTypesElement("E2LTORI005GRP");
+            var lineElement = CreateTypesElement("E2LTORI005",
                 CreateTypesElement("TAPOS", GetString(line, "tapos")),
                 CreateTypesElement("MATNR", GetString(line, "matnr")),
                 CreateTypesElement("CHARG", GetString(line, "charg")),
@@ -53,30 +54,31 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
                 !string.IsNullOrWhiteSpace(grossWeight) ||
                 !string.IsNullOrWhiteSpace(palletCount))
             {
-                var metrics = CreateSegment("Z1LTORI");
+                var metrics = CreateTypesElement("Z1LTORI000");
                 AddOptionalTypesElement(metrics, "NTGEW", netWeight);
                 AddOptionalTypesElement(metrics, "BRGEW", grossWeight);
                 AddOptionalTypesElement(metrics, "PAL_COUNT", palletCount);
-                lineElement.Add(metrics);
+                lineGroup.Add(metrics);
             }
 
             foreach (var classification in EnumerateArrayOrEmpty(line, "zmatmasClaf"))
             {
-                lineElement.Add(CreateSegment("ZMATMAS_CLAF",
+                lineGroup.Add(CreateTypesElement("ZMATMAS_CLAF000",
                     CreateTypesElement("ATNAM", GetString(classification, "atnam")),
                     CreateTypesElement("AUSP1", GetString(classification, "ausp1"))));
             }
 
             foreach (var storageCategory in EnumerateArrayOrEmpty(line, "z1movuStcat"))
             {
-                var storageCategoryElement = CreateSegment("Z1MOVU_STCAT");
+                var storageCategoryElement = CreateTypesElement("Z1MOVU_STCAT000");
                 AddOptionalTypesElement(storageCategoryElement, "MOV_CRTYP", GetOptionalString(storageCategory, "movCrtyp"));
                 AddOptionalTypesElement(storageCategoryElement, "MOV_STCAT", GetOptionalString(storageCategory, "movStcat"));
                 AddOptionalTypesElement(storageCategoryElement, "MOV_CPROP", GetOptionalString(storageCategory, "movCprop"));
-                lineElement.Add(storageCategoryElement);
+                lineGroup.Add(storageCategoryElement);
             }
 
-            header.Add(lineElement);
+            lineGroup.AddFirst(lineElement);
+            header.Add(lineGroup);
         }
 
         var controlRecord = CreateSegment("EDI_DC40",
@@ -110,6 +112,9 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
 
     private static XElement CreateTypesElement(string name, string value)
         => new(TypesNamespace + name, value);
+
+    private static XElement CreateTypesElement(string name, params object[] content)
+        => new(TypesNamespace + name, content);
 
     private static XElement CreateCommonElement(string name, string value)
         => new(CommonNamespace + name, value);

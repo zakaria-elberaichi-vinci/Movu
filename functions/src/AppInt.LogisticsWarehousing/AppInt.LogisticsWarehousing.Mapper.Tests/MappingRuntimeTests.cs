@@ -179,9 +179,11 @@ public sealed class MappingRuntimeTests
         result.Root!.Name.LocalName.Should().Be("Send");
         result.Descendants().Count(element => element.Name.LocalName == "EDI_DC40").Should().Be(1);
         result.Descendants().Single(element => element.Name.LocalName == "TANUM").Value.Should().Be("I-0003763408");
-        result.Descendants().Count(element => element.Name.LocalName == "E1LTORI").Should().Be(7);
+        result.Descendants().Count(element => element.Name.LocalName == "E2LTORH004").Should().Be(1);
+        result.Descendants().Count(element => element.Name.LocalName == "E2LTORI005GRP").Should().Be(7);
+        result.Descendants().Count(element => element.Name.LocalName == "E2LTORI005").Should().Be(7);
         result.Descendants().Any(element => element.Name.LocalName == "ARCKEY").Should().BeTrue();
-        result.Descendants().Count(element => element.Name.LocalName == "Z1MOVU_STCAT").Should().BeGreaterThan(0);
+        result.Descendants().Count(element => element.Name.LocalName == "Z1MOVU_STCAT000").Should().BeGreaterThan(0);
     }
 
     [Fact]
