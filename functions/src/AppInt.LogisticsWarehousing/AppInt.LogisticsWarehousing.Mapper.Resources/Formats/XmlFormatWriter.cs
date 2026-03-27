@@ -18,18 +18,18 @@ public sealed class XmlFormatWriter : IFormatWriter
 
     public string Write(object? value, Type declaredType)
     {
-        if (value is XDocument document)
+        if (value is XDocument xmlDocument)
         {
-            return document.ToString(SaveOptions.DisableFormatting);
+            return xmlDocument.ToString(SaveOptions.DisableFormatting);
         }
 
-        if (value is XElement element)
+        if (value is XElement xmlElement)
         {
-            return element.ToString(SaveOptions.DisableFormatting);
+            return xmlElement.ToString(SaveOptions.DisableFormatting);
         }
 
-        var document = new XDocument(BuildElement("result", value, declaredType));
-        return document.ToString(SaveOptions.DisableFormatting);
+        var outputDocument = new XDocument(BuildElement("result", value, declaredType));
+        return outputDocument.ToString(SaveOptions.DisableFormatting);
     }
 
     private static XElement BuildElement(string elementName, object? value, Type? declaredType = null)
