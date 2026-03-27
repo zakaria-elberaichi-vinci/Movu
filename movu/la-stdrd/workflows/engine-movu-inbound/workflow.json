@@ -85,6 +85,20 @@
               "value": {}
             },
             {
+              "name": "transformationOutputByTransformationId",
+              "type": "object",
+              "value": {}
+            },
+            {
+              "name": "currentSapSendRequest",
+              "type": "object",
+              "value": {}
+            },
+            {
+              "name": "sapSendRequestsPreview",
+              "type": "array"
+            },
+            {
               "name": "engineState",
               "type": "object",
               "value": {
@@ -258,21 +272,104 @@
                     "SUCCEEDED"
                   ]
                 }
+              },
+              "Compose_transformation_output_by_transformation_id": {
+                "type": "Compose",
+                "inputs": "@setProperty(variables('transformationOutputByTransformationId'), coalesce(variables('currentTransformationOutput')?['transformationId'], variables('currentTransformationOutput')?['debug']?['mappingKey']), variables('currentTransformationOutput'))",
+                "runAfter": {
+                  "Append_to_array_variable": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Set_transformation_output_by_transformation_id": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "transformationOutputByTransformationId",
+                  "value": "@outputs('Compose_transformation_output_by_transformation_id')"
+                },
+                "runAfter": {
+                  "Compose_transformation_output_by_transformation_id": [
+                    "SUCCEEDED"
+                  ]
+                }
+              }
+            }
+          },
+          "For_Each_CallModel_Step": {
+            "type": "Foreach",
+            "foreach": "@body('Cosmos_Get_CallModel_Artifact')?.callModel?.steps",
+            "runAfter": {
+              "For_Each_Transformation_Step": [
+                "SUCCEEDED"
+              ]
+            },
+            "operationOptions": "Sequential",
+            "actions": {
+              "Compose_Sap_Send_Request_Preview": {
+                "type": "Compose",
+                "inputs": {
+                  "step": {
+                    "id": "@items('For_Each_CallModel_Step')?['id']",
+                    "name": "@items('For_Each_CallModel_Step')?['name']",
+                    "transport": "@items('For_Each_CallModel_Step')?['transport']",
+                    "method": "@items('For_Each_CallModel_Step')?['method']",
+                    "contentType": "@items('For_Each_CallModel_Step')?['contentType']",
+                    "rfcName": "@items('For_Each_CallModel_Step')?['rfcName']"
+                  },
+                  "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                  "partnerKey": "@body('Parse_Engine_Message')?['partnerKey']",
+                  "idocType": "@body('Parse_Engine_Message')?['idocType']",
+                  "payload": {
+                    "fullFilePath": "@variables('transformationOutputByTransformationId')?[coalesce(items('For_Each_CallModel_Step')?['payloadTransformationId'], items('For_Each_CallModel_Step')?['payloadMappingKey'])]?['output']?['fullFilePath']"
+                  },
+                  "debug": {
+                    "stepId": "@items('For_Each_CallModel_Step')?['id']",
+                    "stepName": "@items('For_Each_CallModel_Step')?['name']",
+                    "payloadTransformationId": "@coalesce(items('For_Each_CallModel_Step')?['payloadTransformationId'], items('For_Each_CallModel_Step')?['payloadMappingKey'])"
+                  }
+                }
+              },
+              "Set_current_sap_send_request": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "currentSapSendRequest",
+                  "value": "@outputs('Compose_Sap_Send_Request_Preview')"
+                },
+                "runAfter": {
+                  "Compose_Sap_Send_Request_Preview": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Append_sap_send_request_preview": {
+                "type": "AppendToArrayVariable",
+                "inputs": {
+                  "name": "sapSendRequestsPreview",
+                  "value": "@variables('currentSapSendRequest')"
+                },
+                "runAfter": {
+                  "Set_current_sap_send_request": [
+                    "SUCCEEDED"
+                  ]
+                }
               }
             }
           },
           "Compose_Placeholder_Sap_Send": {
             "type": "Compose",
             "inputs": {
-              "status": "placeholder",
+              "status": "preview-ready",
               "endpointProfileId": "@body('Parse_Engine_Message')?['endpointProfileId']",
               "callModel": "@body('Cosmos_Get_CallModel_Artifact')?['callModel']",
               "notificationType": "@body('Parse_Engine_Message')?['notificationType']",
               "orderId": "@body('Parse_Engine_Message')?['orderId']",
-              "payload": "@variables('currentTransformationOutput')"
+              "payload": "@variables('currentTransformationOutput')",
+              "sapSendRequestsPreview": "@variables('sapSendRequestsPreview')",
+              "transformationOutputByTransformationId": "@variables('transformationOutputByTransformationId')"
             },
             "runAfter": {
-              "For_Each_Transformation_Step": [
+              "For_Each_CallModel_Step": [
                 "SUCCEEDED"
               ]
             }
@@ -287,7 +384,9 @@
                 "orderId": "@{body('Parse_Engine_Message')?['orderId']}",
                 "orderBlobPath": "@outputs('Compose_Order_Full_File_Path')",
                 "placeholderSapResult": "@outputs('Compose_Placeholder_Sap_Send')",
-                "transformationOutput": "@variables('transformationOutput')"
+                "transformationOutput": "@variables('transformationOutput')",
+                "transformationOutputByTransformationId": "@variables('transformationOutputByTransformationId')",
+                "sapSendRequestsPreview": "@variables('sapSendRequestsPreview')"
               }
             },
             "runAfter": {
