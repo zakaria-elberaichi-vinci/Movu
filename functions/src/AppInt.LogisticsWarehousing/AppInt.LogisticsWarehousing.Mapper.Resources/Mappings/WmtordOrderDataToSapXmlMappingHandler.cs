@@ -8,6 +8,10 @@ namespace AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
 
 public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<JsonElement, XDocument>
 {
+    private static readonly XNamespace SendNamespace = "http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTOID01//750/Send";
+    private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTOID01//750";
+    private static readonly XNamespace CommonNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/";
+
     public override string MappingKey => MappingKeys.WmtordOrderDataToSapXml;
 
     public override Task<XDocument> HandleAsync(
@@ -16,30 +20,30 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
         CancellationToken cancellationToken)
     {
         var headerInput = GetPropertyOrDefault(input, "header");
-        var header = new XElement("E1LTORH",
-            new XElement("TANUM", GetString(headerInput, "tanum")),
-            new XElement("BETYP", GetString(headerInput, "betyp")),
-            new XElement("LZNUM", GetString(headerInput, "lznum")),
-            new XElement("TAPRI", GetString(headerInput, "tapri")),
-            new XElement("BENUM", GetString(headerInput, "benum")));
+        var header = CreateSegment("E1LTORH",
+            CreateTypesElement("TANUM", GetString(headerInput, "tanum")),
+            CreateTypesElement("BETYP", GetString(headerInput, "betyp")),
+            CreateTypesElement("LZNUM", GetString(headerInput, "lznum")),
+            CreateTypesElement("TAPRI", GetString(headerInput, "tapri")),
+            CreateTypesElement("BENUM", GetString(headerInput, "benum")));
 
-        AddOptional(header, "REFNR", GetOptionalString(headerInput, "refnr"));
-        AddOptional(header, "PLDAT", GetOptionalString(headerInput, "pldat"));
-        AddOptional(header, "PZEIT", GetOptionalString(headerInput, "pzeit"));
+        AddOptionalTypesElement(header, "REFNR", GetOptionalString(headerInput, "refnr"));
+        AddOptionalTypesElement(header, "PLDAT", GetOptionalString(headerInput, "pldat"));
+        AddOptionalTypesElement(header, "PZEIT", GetOptionalString(headerInput, "pzeit"));
 
         foreach (var line in EnumerateArrayOrEmpty(input, "lines"))
         {
-            var lineElement = new XElement("E1LTORI",
-                new XElement("TAPOS", GetString(line, "tapos")),
-                new XElement("MATNR", GetString(line, "matnr")),
-                new XElement("CHARG", GetString(line, "charg")),
-                new XElement("LETYP", GetString(line, "letyp")));
+            var lineElement = CreateSegment("E1LTORI",
+                CreateTypesElement("TAPOS", GetString(line, "tapos")),
+                CreateTypesElement("MATNR", GetString(line, "matnr")),
+                CreateTypesElement("CHARG", GetString(line, "charg")),
+                CreateTypesElement("LETYP", GetString(line, "letyp")));
 
-            AddOptional(lineElement, "NLENR", GetOptionalString(line, "nlenr"));
-            AddOptional(lineElement, "LGTOR", GetOptionalString(line, "lgtor"));
-            AddOptional(lineElement, "BESTQ", GetOptionalString(line, "bestq"));
-            AddOptional(lineElement, "NSOLA", GetOptionalString(line, "nsola"));
-            AddOptional(lineElement, "VFDAT", GetOptionalString(line, "vfdat"));
+            AddOptionalTypesElement(lineElement, "NLENR", GetOptionalString(line, "nlenr"));
+            AddOptionalTypesElement(lineElement, "LGTOR", GetOptionalString(line, "lgtor"));
+            AddOptionalTypesElement(lineElement, "BESTQ", GetOptionalString(line, "bestq"));
+            AddOptionalTypesElement(lineElement, "NSOLA", GetOptionalString(line, "nsola"));
+            AddOptionalTypesElement(lineElement, "VFDAT", GetOptionalString(line, "vfdat"));
 
             var metricsInput = GetPropertyOrDefault(line, "z1ltori");
             var netWeight = GetOptionalString(metricsInput, "ntgew");
@@ -49,45 +53,75 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
                 !string.IsNullOrWhiteSpace(grossWeight) ||
                 !string.IsNullOrWhiteSpace(palletCount))
             {
-                var metrics = new XElement("Z1LTORI");
-                AddOptional(metrics, "NTGEW", netWeight);
-                AddOptional(metrics, "BRGEW", grossWeight);
-                AddOptional(metrics, "PAL_COUNT", palletCount);
+                var metrics = CreateSegment("Z1LTORI");
+                AddOptionalTypesElement(metrics, "NTGEW", netWeight);
+                AddOptionalTypesElement(metrics, "BRGEW", grossWeight);
+                AddOptionalTypesElement(metrics, "PAL_COUNT", palletCount);
                 lineElement.Add(metrics);
             }
 
             foreach (var classification in EnumerateArrayOrEmpty(line, "zmatmasClaf"))
             {
-                lineElement.Add(new XElement("ZMATMAS_CLAF",
-                    new XElement("ATNAM", GetString(classification, "atnam")),
-                    new XElement("AUSP1", GetString(classification, "ausp1"))));
+                lineElement.Add(CreateSegment("ZMATMAS_CLAF",
+                    CreateTypesElement("ATNAM", GetString(classification, "atnam")),
+                    CreateTypesElement("AUSP1", GetString(classification, "ausp1"))));
             }
 
             foreach (var storageCategory in EnumerateArrayOrEmpty(line, "z1movuStcat"))
             {
-                var storageCategoryElement = new XElement("Z1MOVU_STCAT");
-                AddOptional(storageCategoryElement, "MOV_CRTYP", GetOptionalString(storageCategory, "movCrtyp"));
-                AddOptional(storageCategoryElement, "MOV_STCAT", GetOptionalString(storageCategory, "movStcat"));
-                AddOptional(storageCategoryElement, "MOV_CPROP", GetOptionalString(storageCategory, "movCprop"));
+                var storageCategoryElement = CreateSegment("Z1MOVU_STCAT");
+                AddOptionalTypesElement(storageCategoryElement, "MOV_CRTYP", GetOptionalString(storageCategory, "movCrtyp"));
+                AddOptionalTypesElement(storageCategoryElement, "MOV_STCAT", GetOptionalString(storageCategory, "movStcat"));
+                AddOptionalTypesElement(storageCategoryElement, "MOV_CPROP", GetOptionalString(storageCategory, "movCprop"));
                 lineElement.Add(storageCategoryElement);
             }
 
             header.Add(lineElement);
         }
 
+        var controlRecord = CreateSegment("EDI_DC40",
+            CreateCommonElement("TABNAM", "EDI_DC40"),
+            CreateCommonElement("MANDT", "100"),
+            CreateCommonElement("DOCNUM", string.Empty),
+            CreateCommonElement("DIRECT", "2"),
+            CreateCommonElement("IDOCTYP", "WMTOID01"),
+            CreateCommonElement("CIMTYP", "ZWMTOID01_EWMS"),
+            CreateCommonElement("MESTYP", "WMTORD"),
+            CreateCommonElement("STDMES", "WMTORD"),
+            CreateCommonElement("SNDPRT", "LS"),
+            CreateCommonElement("CREDAT", GetOptionalString(headerInput, "pldat") ?? string.Empty),
+            CreateCommonElement("CRETIM", GetOptionalString(headerInput, "pzeit") ?? string.Empty),
+            CreateCommonElement("REFMES", FirstNonEmpty(GetOptionalString(headerInput, "refnr"), GetOptionalString(headerInput, "tanum"))),
+            CreateCommonElement("ARCKEY", "PENDING_CORRELATION"));
+
         return Task.FromResult(new XDocument(
-            new XElement("ZWMTOID01_EWMS",
-                new XElement("IDOC", header))));
+            new XElement(SendNamespace + "Send",
+                new XElement(SendNamespace + "idocData",
+                    controlRecord,
+                    header))));
     }
 
-    private static void AddOptional(XElement parent, string elementName, string? value)
+    private static XElement CreateSegment(string name, params object[] content)
+    {
+        var element = new XElement(TypesNamespace + name, content);
+        element.SetAttributeValue("SEGMENT", "1");
+        return element;
+    }
+
+    private static XElement CreateTypesElement(string name, string value)
+        => new(TypesNamespace + name, value);
+
+    private static XElement CreateCommonElement(string name, string value)
+        => new(CommonNamespace + name, value);
+
+    private static void AddOptionalTypesElement(XElement parent, string elementName, string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
         {
             return;
         }
 
-        parent.Add(new XElement(elementName, value));
+        parent.Add(CreateTypesElement(elementName, value));
     }
 
     private static JsonElement GetPropertyOrDefault(JsonElement element, string propertyName)
@@ -128,5 +162,18 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
         }
 
         return property.EnumerateArray();
+    }
+
+    private static string FirstNonEmpty(params string?[] values)
+    {
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value.Trim();
+            }
+        }
+
+        return string.Empty;
     }
 }

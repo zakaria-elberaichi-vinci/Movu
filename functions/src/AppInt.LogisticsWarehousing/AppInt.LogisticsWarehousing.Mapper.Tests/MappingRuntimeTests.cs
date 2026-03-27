@@ -176,9 +176,12 @@ public sealed class MappingRuntimeTests
 
         var result = await handler.HandleAsync(typedPayload, context, CancellationToken.None);
 
-        result.Root!.Element("IDOC")!.Element("E1LTORH")!.Element("TANUM")!.Value.Should().Be("I-0003763408");
-        result.Descendants("E1LTORI").Should().HaveCount(7);
-        result.Descendants("Z1MOVU_STCAT").Should().NotBeEmpty();
+        result.Root!.Name.LocalName.Should().Be("Send");
+        result.Descendants().Count(element => element.Name.LocalName == "EDI_DC40").Should().Be(1);
+        result.Descendants().Single(element => element.Name.LocalName == "TANUM").Value.Should().Be("I-0003763408");
+        result.Descendants().Count(element => element.Name.LocalName == "E1LTORI").Should().Be(7);
+        result.Descendants().Any(element => element.Name.LocalName == "ARCKEY").Should().BeTrue();
+        result.Descendants().Count(element => element.Name.LocalName == "Z1MOVU_STCAT").Should().BeGreaterThan(0);
     }
 
     [Fact]
