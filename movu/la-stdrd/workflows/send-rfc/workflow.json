@@ -1,0 +1,267 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "When_messages_are_available_in_a_topic": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "topicName": "sbst-mesh-warehousing-send",
+            "subscriptionName": "send-rfc",
+            "isSessionsEnabled": false
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "receiveTopicMessages",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "Parse_Send_Rfc_Message": {
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData'])",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "step": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "transport": {
+                    "type": "string"
+                  },
+                  "method": {
+                    "type": "string"
+                  },
+                  "contentType": {
+                    "type": "string"
+                  },
+                  "rfcName": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "transport",
+                  "method",
+                  "contentType",
+                  "rfcName"
+                ]
+              },
+              "correlationId": {
+                "type": "string"
+              },
+              "partnerKey": {
+                "type": "string"
+              },
+              "idocType": {
+                "type": "string"
+              },
+              "payload": {
+                "type": "object",
+                "properties": {
+                  "fullFilePath": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "fullFilePath"
+                ]
+              },
+              "debug": {
+                "type": "object"
+              }
+            },
+            "required": [
+              "step",
+              "correlationId",
+              "partnerKey",
+              "idocType",
+              "payload"
+            ]
+          }
+        },
+        "runAfter": {}
+      },
+      "Try": {
+        "type": "Scope",
+        "actions": {
+          "Read_Payload_Blob": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "containerName": "@first(split(body('Parse_Send_Rfc_Message')?['payload']?['fullFilePath'], '/'))",
+                "blobName": "@join(skip(split(body('Parse_Send_Rfc_Message')?['payload']?['fullFilePath'], '/'), 1), '/')",
+                "inferContentType": "true"
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "blobStorage",
+                "operationId": "readBlob",
+                "serviceProviderId": "/serviceProviders/AzureBlob"
+              }
+            }
+          },
+          "Call_Sap_Idoc_Rfc_Sync": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('sapIdocRfcSyncCallbackUrl')",
+              "method": "@body('Parse_Send_Rfc_Message')?['step']?['method']",
+              "headers": {
+                "Content-Type": "@body('Parse_Send_Rfc_Message')?['step']?['contentType']",
+                "X-SAP-RFC-Name": "@toUpper(body('Parse_Send_Rfc_Message')?['step']?['rfcName'])"
+              },
+              "body": "@xml(string(body('Read_Payload_Blob')?['content']))",
+              "retryPolicy": {
+                "type": "none"
+              }
+            },
+            "runAfter": {
+              "Read_Payload_Blob": [
+                "SUCCEEDED"
+              ]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Compose_Raw_Response_Blob_Name": {
+            "type": "Compose",
+            "inputs": "@concat('sap/responses/raw/', body('Parse_Send_Rfc_Message')?['correlationId'], '_', workflow()['run']['name'], '.json')",
+            "runAfter": {
+              "Call_Sap_Idoc_Rfc_Sync": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Upload_Raw_Response_Blob": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "containerName": "mapper-output",
+                "blobName": "@outputs('Compose_Raw_Response_Blob_Name')",
+                "content": "@string(body('Call_Sap_Idoc_Rfc_Sync'))",
+                "overrideIfExists": "true"
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "blobStorage",
+                "operationId": "uploadBlob",
+                "serviceProviderId": "/serviceProviders/AzureBlob"
+              }
+            },
+            "runAfter": {
+              "Compose_Raw_Response_Blob_Name": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Decode_Sap_Response": {
+            "type": "Compose",
+            "inputs": "@xml(replace(replace(decodeBase64(body('Call_Sap_Idoc_Rfc_Sync')?['$content']), 'xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Rfc/\"', ''), 'xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Rfc/\"', ''))",
+            "runAfter": {
+              "Upload_Raw_Response_Blob": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Compose_Decoded_Response_Blob_Name": {
+            "type": "Compose",
+            "inputs": "@concat('sap/responses/decoded/', body('Parse_Send_Rfc_Message')?['correlationId'], '_', workflow()['run']['name'], '.xml')",
+            "runAfter": {
+              "Decode_Sap_Response": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Upload_Decoded_Response_Blob": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "containerName": "mapper-output",
+                "blobName": "@outputs('Compose_Decoded_Response_Blob_Name')",
+                "content": "@string(outputs('Decode_Sap_Response'))",
+                "overrideIfExists": "true"
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "blobStorage",
+                "operationId": "uploadBlob",
+                "serviceProviderId": "/serviceProviders/AzureBlob"
+              }
+            },
+            "runAfter": {
+              "Compose_Decoded_Response_Blob_Name": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "If_Sap_Response_Contains_Error": {
+            "type": "If",
+            "expression": {
+              "greater": [
+                "@length(xpath(outputs('Decode_Sap_Response'), '//*[local-name()=\"TYPE\" and text()=\"E\"]'))",
+                0
+              ]
+            },
+            "actions": {
+              "Terminate_Business_Error": {
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Failed",
+                  "runError": {
+                    "code": "SAP_BUSINESS_ERROR",
+                    "message": "@if(empty(join(xpath(outputs('Decode_Sap_Response'), '//*[local-name()=\"MESSAGE\"]/text()'), '; ')), concat('SAP business error. CorrelationId: ', body('Parse_Send_Rfc_Message')?['correlationId']), join(xpath(outputs('Decode_Sap_Response'), '//*[local-name()=\"MESSAGE\"]/text()'), '; '))"
+                  }
+                }
+              }
+            },
+            "runAfter": {
+              "Upload_Decoded_Response_Blob": [
+                "SUCCEEDED"
+              ]
+            }
+          }
+        },
+        "runAfter": {
+          "Parse_Send_Rfc_Message": [
+            "SUCCEEDED"
+          ]
+        }
+      },
+      "Catch": {
+        "type": "Scope",
+        "actions": {
+          "Terminate_Failed": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "SEND_RFC_ERROR",
+                "message": "Send RFC failed. CorrelationId: @{body('Parse_Send_Rfc_Message')?['correlationId']}"
+              }
+            }
+          }
+        },
+        "runAfter": {
+          "Try": [
+            "Failed",
+            "TimedOut"
+          ]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}
