@@ -238,7 +238,7 @@
                         "domain": "@body('Parse_Engine_Message')?['partnerKey']",
                         "action": "@appsetting('outboundOrchestrationProfileId')",
                         "service": "@body('Parse_Engine_Message')?['idocType']",
-                        "version": "1"
+                        "version": "@triggerBody()?['userProperties']?.version"
                       }
                     }
                   },
