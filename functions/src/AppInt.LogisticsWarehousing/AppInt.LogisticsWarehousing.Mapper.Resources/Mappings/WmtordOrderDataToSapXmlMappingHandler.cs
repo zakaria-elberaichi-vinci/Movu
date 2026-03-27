@@ -29,7 +29,6 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
 
         AddOptionalTypesElement(header, "REFNR", GetOptionalString(headerInput, "refnr"));
         AddOptionalTypesElement(header, "PLDAT", GetOptionalString(headerInput, "pldat"));
-        AddOptionalTypesElement(header, "PZEIT", GetOptionalString(headerInput, "pzeit"));
 
         foreach (var line in EnumerateArrayOrEmpty(input, "lines"))
         {
