@@ -84,7 +84,7 @@ module subscriptionEngineMovuOutbound '../../_modules/subscriptions-existing-top
       rules: [
         {
           name: 'movu-outbound-filter'
-          sqlFilter: 'domain = \'bemovu1120\' AND action = \'${outboundOrchestrationProfileId}\' AND service = \'wmtord\' AND version = \'1\''
+          sqlFilter: 'domain = \'bemovu1120\' AND action = \'${outboundOrchestrationProfileId}\' AND service = \'wmtoid01\' AND version = \'1\''
         }
       ]
     }
@@ -122,7 +122,7 @@ module subscriptionSendMovu '../../_modules/subscriptions-existing-topic.bicep' 
       rules: [
         {
           name: 'send-movu-filter'
-          sqlFilter: 'domain = \'bemovu1120\' AND action = \'${outboundOrchestrationProfileId}\' AND service = \'wmtord\' AND version = \'1\''
+          sqlFilter: 'domain = \'bemovu1120\' AND action = \'${outboundOrchestrationProfileId}\' AND service = \'wmtoid01\' AND version = \'1\''
         }
       ]
     }
@@ -141,7 +141,7 @@ module subscriptionSendRfc '../../_modules/subscriptions-existing-topic.bicep' =
       rules: [
         {
           name: 'send-rfc-filter'
-          sqlFilter: 'domain = \'movu\' AND action = \'${inboundOrchestrationProfileId}\' AND service = \'wmtord\' AND version = \'1\''
+          sqlFilter: 'domain = \'movu\' AND action = \'${inboundOrchestrationProfileId}\' AND service = \'wmtoid01\' AND version = \'1\''
         }
       ]
     }
