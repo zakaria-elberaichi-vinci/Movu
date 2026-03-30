@@ -2,15 +2,15 @@
     <inbound>
         <base />
         <set-variable name="orderId" value="@(context.Request.MatchedParameters["id"])" />
+
         <send-request mode="new" response-variable-name="orderCheck" timeout="20" ignore-error="true">
-            <set-url>@{
-        return "http://172.28.2.22:5000/api/v3/orders/" + (string)context.Variables["orderId"];
-      }</set-url>
+            <set-url>@("http://172.28.2.22:5000/api/v3/orders/" + (string)context.Variables["orderId"])</set-url>
             <set-method>GET</set-method>
             <set-header name="Accept" exists-action="override">
                 <value>application/json</value>
             </set-header>
         </send-request>
+
         <choose>
             <when condition="@(!context.Variables.ContainsKey("orderCheck") || context.Variables["orderCheck"] == null)">
                 <return-response>
@@ -18,9 +18,7 @@
                     <set-header name="Content-Type" exists-action="override">
                         <value>application/json</value>
                     </set-header>
-                    <set-body>@{
-            return "{\"error\":\"Backend unreachable during order check.\"}";
-          }</set-body>
+                    <set-body>{"error":"Backend unreachable during order check."}</set-body>
                 </return-response>
             </when>
             <when condition="@(((IResponse)context.Variables["orderCheck"]).StatusCode == 404)">
@@ -29,9 +27,7 @@
                     <set-header name="Content-Type" exists-action="override">
                         <value>application/json</value>
                     </set-header>
-                    <set-body>@{
-            return "{\"error\":\"Order not found. Try with another id\"}";
-          }</set-body>
+                    <set-body>{"error":"Order not found. Try with another id"}</set-body>
                 </return-response>
             </when>
             <when condition="@(((IResponse)context.Variables["orderCheck"]).StatusCode != 200)">
@@ -40,15 +36,12 @@
                     <set-header name="Content-Type" exists-action="override">
                         <value>application/json</value>
                     </set-header>
-                    <set-body>@{
-            return "{\"error\":\"Order check failed.\"}";
-          }</set-body>
+                    <set-body>{"error":"Order check failed."}</set-body>
                 </return-response>
             </when>
         </choose>
-        <rewrite-uri template="@{
-      return "/api/v3/orders/" + (string)context.Variables["orderId"] + "/orderlines";
-    }" copy-unmatched-params="false" />
+
+        <rewrite-uri template="@("/api/v3/orders/" + (string)context.Variables["orderId"] + "/orderlines")" copy-unmatched-params="false" />
         <set-method>POST</set-method>
         <set-header name="Content-Type" exists-action="override">
             <value>application/json</value>

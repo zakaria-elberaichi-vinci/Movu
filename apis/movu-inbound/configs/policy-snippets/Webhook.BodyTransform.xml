@@ -1,0 +1,23 @@
+@{
+    var requestBody = context.Request.Body.As&lt;JObject&gt;(preserveContent: true);
+    var notification = requestBody?["notifications"]?[0] as JObject;
+    var payload = notification?["payload"] as JObject;
+    var correlationId = context.Request.Headers.GetValueOrDefault("x-correlation-id", context.RequestId.ToString());
+    var orderId = (string)(payload?["order"] ?? payload?["id"]);
+
+    return new JObject
+    {
+        ["domain"] = "movu",
+        ["action"] = "inbound",
+        ["service"] = "wmtord",
+        ["version"] = "1",
+        ["correlationId"] = correlationId,
+        ["orderId"] = orderId,
+        ["notificationType"] = (string)notification?["notificationType"],
+        ["notificationId"] = (string)notification?["notificationId"],
+        ["timeStamp"] = (string)notification?["timeStamp"],
+        ["contextType"] = (string)notification?["contextType"],
+        ["payload"] = payload,
+        ["notifications"] = requestBody?["notifications"]
+    }.ToString();
+}

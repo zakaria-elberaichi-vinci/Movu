@@ -1,0 +1,15 @@
+@{
+    var backendBody = context.Response.Body.As<string>(preserveContent: true);
+    var backendJson = JObject.Parse(string.IsNullOrEmpty(backendBody) ? "{}" : backendBody);
+    var requestBody = context.Variables.GetValueOrDefault("requestBody", null) as JObject;
+    var requestLines = requestBody?["orderLines"] as JArray;
+    var backendLines = backendJson["orderLines"] as JArray;
+
+    if ((backendLines == null || backendLines.Count == 0) && requestLines != null)
+    {
+        backendJson["orderLines"] = requestLines;
+        backendJson["orderLineCount"] = requestBody?["orderLineCount"] ?? requestLines.Count;
+    }
+
+    return backendJson.ToString();
+}

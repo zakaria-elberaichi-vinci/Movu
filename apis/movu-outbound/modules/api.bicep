@@ -5,7 +5,6 @@ param apiName string
 param apiDisplayName string
 param apiPath string
 param openApiSpec string
-param defaultPolicyXml string
 param subscriptionKeyVaultName string = ''
 param subscriptionKeySecretName string = 'movu-apim-subscription-key'
 
@@ -35,7 +34,7 @@ resource apiPolicy 'Microsoft.ApiManagement/service/apis/policies@2022-08-01' = 
   name: 'policy'
   properties: {
     format: 'rawxml'
-    value: defaultPolicyXml
+    value: loadTextContent('../configs/policies/default.xml')
   }
 }
 
