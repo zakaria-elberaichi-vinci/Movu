@@ -26,7 +26,7 @@ public sealed class ResponseFactory : IResponseFactory
             TraceId = executionMetadata.TraceId,
             Version = MapperPlatformMetadata.ContractVersion,
             Warnings = outcome.Warnings,
-            Output = outcome.Output
+            Output = CreateResponseOutput(outcome.Output)
         };
     }
 
@@ -63,6 +63,18 @@ public sealed class ResponseFactory : IResponseFactory
             CorrelationId = correlationId,
             TraceId = traceId,
             TimestampUtc = DateTimeOffset.UtcNow
+        };
+    }
+
+    private static BlobStorageReference CreateResponseOutput(BlobStorageReference output)
+    {
+        return new BlobStorageReference
+        {
+            AccountName = output.AccountName,
+            FullFilePath = BlobStorageReferenceParser.GetNormalizedFullFilePath(output),
+            Container = output.Container,
+            FolderPath = BlobStoragePathBuilder.NormalizeFolderPath(output.FolderPath),
+            FileName = output.FileName
         };
     }
 }

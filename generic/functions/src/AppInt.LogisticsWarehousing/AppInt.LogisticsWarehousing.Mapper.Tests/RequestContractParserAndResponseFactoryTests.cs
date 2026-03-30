@@ -23,6 +23,34 @@ public sealed class RequestContractParserAndResponseFactoryTests
     }
 
     [Fact]
+    public async Task ParseAsync_Should_Deserialize_FullFilePath_References()
+    {
+        await using var serviceProvider = TestServiceProviderFactory.Create();
+        var parser = serviceProvider.GetRequiredService<IRequestContractParser>();
+
+        var request = await parser.ParseAsync(
+            $$"""
+            {
+              "mappingKey": "{{MappingKeys.JsonOrderToOrderLines}}",
+              "sourceFormat": "{{FormatNames.Json}}",
+              "targetFormat": "{{FormatNames.Json}}",
+              "input": {
+                "fullFilePath": "mapper-input/order.json"
+              },
+              "output": {
+                "fullFilePath": "mapper-output/normalized/orders/order-lines.json"
+              }
+            }
+            """,
+            CancellationToken.None);
+
+        request.Input!.FullFilePath.Should().Be("mapper-input/order.json");
+        request.Input.AccountName.Should().BeNull();
+        request.Output!.FullFilePath.Should().Be("mapper-output/normalized/orders/order-lines.json");
+        request.Output.Container.Should().BeNull();
+    }
+
+    [Fact]
     public void CreateError_Should_Return_Standardized_Error_Envelope()
     {
         using var serviceProvider = TestServiceProviderFactory.Create();
@@ -68,7 +96,7 @@ public sealed class RequestContractParserAndResponseFactoryTests
         var response = responseFactory.CreateSuccess(
             new MappingExecutionOutcome(
                 new MappingDefinition(
-                    "json-to-json-basic",
+                    MappingKeys.JsonToJsonBasic,
                     "JSON document to normalized JSON payload",
                     FormatNames.Json,
                     [FormatNames.Json, FormatNames.Xml],
@@ -93,6 +121,7 @@ public sealed class RequestContractParserAndResponseFactoryTests
         response.Output.Container.Should().Be("output");
         response.Output.FolderPath.Should().Be("normalized/results");
         response.Output.FileName.Should().Be("result.json");
+        response.Output.FullFilePath.Should().Be("output/normalized/results/result.json");
         response.Formats.Target.Should().Be(FormatNames.Json);
     }
 }

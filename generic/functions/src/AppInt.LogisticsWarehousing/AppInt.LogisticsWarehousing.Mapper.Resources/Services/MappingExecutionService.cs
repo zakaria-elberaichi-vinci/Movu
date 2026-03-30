@@ -5,11 +5,13 @@ using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Resources.Services;
 
 public sealed class MappingExecutionService : IMappingExecutionService
 {
+    private readonly string? _defaultAccountName;
     private readonly IBlobStorageGateway _blobStorageGateway;
     private readonly ILogger<MappingExecutionService> _logger;
     private readonly IMappingRegistry _mappingRegistry;
@@ -22,9 +24,11 @@ public sealed class MappingExecutionService : IMappingExecutionService
         IEnumerable<IFormatWriter> formatWriters,
         IBlobStorageGateway blobStorageGateway,
         IMappingRegistry mappingRegistry,
+        IOptions<MapperStorageOptions> storageOptions,
         IValidator<MappingExecutionRequest> requestValidator,
         ILogger<MappingExecutionService> logger)
     {
+        _defaultAccountName = storageOptions.Value.DefaultAccountName;
         _blobStorageGateway = blobStorageGateway;
         _logger = logger;
         _mappingRegistry = mappingRegistry;
@@ -48,28 +52,29 @@ public sealed class MappingExecutionService : IMappingExecutionService
                     .ToList());
         }
 
-        var registration = _mappingRegistry.Get(request.MappingKey!);
+        var normalizedRequest = NormalizeRequest(request);
+        var registration = _mappingRegistry.Get(normalizedRequest.MappingKey!);
 
-        if (!string.Equals(request.SourceFormat, registration.Definition.SourceFormat, StringComparison.OrdinalIgnoreCase))
+        if (!string.Equals(normalizedRequest.SourceFormat, registration.Definition.SourceFormat, StringComparison.OrdinalIgnoreCase))
         {
             throw new RequestValidationException(
                 "The requested formats do not match the selected mapping definition.",
                 [
-                    new ErrorDetail("sourceFormat", $"Expected source format '{registration.Definition.SourceFormat}'.", request.SourceFormat)
+                    new ErrorDetail("sourceFormat", $"Expected source format '{registration.Definition.SourceFormat}'.", normalizedRequest.SourceFormat)
                 ]);
         }
 
-        if (!_formatReaders.TryGetValue(request.SourceFormat!, out var formatReader))
+        if (!_formatReaders.TryGetValue(normalizedRequest.SourceFormat!, out var formatReader))
         {
-            throw new UnsupportedFormatException(request.SourceFormat!, "source");
+            throw new UnsupportedFormatException(normalizedRequest.SourceFormat!, "source");
         }
 
-        if (!_formatWriters.TryGetValue(request.TargetFormat!, out var formatWriter))
+        if (!_formatWriters.TryGetValue(normalizedRequest.TargetFormat!, out var formatWriter))
         {
-            throw new UnsupportedFormatException(request.TargetFormat!, "target");
+            throw new UnsupportedFormatException(normalizedRequest.TargetFormat!, "target");
         }
 
-        if (!registration.Definition.SupportedTargetFormats.Contains(request.TargetFormat!, StringComparer.OrdinalIgnoreCase))
+        if (!registration.Definition.SupportedTargetFormats.Contains(normalizedRequest.TargetFormat!, StringComparer.OrdinalIgnoreCase))
         {
             throw new RequestValidationException(
                 "The requested target format is not supported for the selected mapping definition.",
@@ -77,7 +82,7 @@ public sealed class MappingExecutionService : IMappingExecutionService
                     new ErrorDetail(
                         "targetFormat",
                         $"Supported target formats are '{string.Join(", ", registration.Definition.SupportedTargetFormats)}'.",
-                        request.TargetFormat)
+                        normalizedRequest.TargetFormat)
                 ]);
         }
 
@@ -86,17 +91,17 @@ public sealed class MappingExecutionService : IMappingExecutionService
         var executionContext = new MappingExecutionContext(
             executionMetadata.CorrelationId,
             executionMetadata.TraceId,
-            request.Options ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
-            request.Metadata ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
+            normalizedRequest.Options ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase),
+            normalizedRequest.Metadata ?? new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase));
 
         _logger.LogInformation(
             "Executing mapping {MappingKey} from {SourceFormat} to {TargetFormat}",
-            request.MappingKey,
-            request.SourceFormat,
-            request.TargetFormat);
+            normalizedRequest.MappingKey,
+            normalizedRequest.SourceFormat,
+            normalizedRequest.TargetFormat);
 
-        var inputPayload = await _blobStorageGateway.ReadTextAsync(request.Input!, cancellationToken);
-        var parsedPayload = await formatReader.ReadAsync(inputPayload, cancellationToken);
+        var inputPayload = await _blobStorageGateway.ReadTextAsync(normalizedRequest.Input!, cancellationToken);
+        var parsedPayload = await formatReader.ReadAsync(inputPayload, registration.Definition.SourceType, cancellationToken);
         object? mappedPayload;
 
         try
@@ -119,7 +124,7 @@ public sealed class MappingExecutionService : IMappingExecutionService
 
         var serializedPayload = formatWriter.Write(mappedPayload, registration.Handler.TargetType);
         var outputReference = await _blobStorageGateway.WriteTextAsync(
-            request.Output!,
+            normalizedRequest.Output!,
             formatWriter.FileExtension,
             serializedPayload,
             formatWriter.ContentType,
@@ -127,10 +132,78 @@ public sealed class MappingExecutionService : IMappingExecutionService
 
         return new MappingExecutionOutcome(
             registration.Definition,
-            request.TargetFormat!,
+            normalizedRequest.TargetFormat!,
             startedAt,
             stopwatch.Elapsed.TotalMilliseconds,
             executionContext.Warnings,
             outputReference);
+    }
+
+    private MappingExecutionRequest NormalizeRequest(MappingExecutionRequest request)
+    {
+        return new MappingExecutionRequest
+        {
+            MappingKey = request.MappingKey,
+            SourceFormat = request.SourceFormat,
+            TargetFormat = request.TargetFormat,
+            Input = NormalizeReference(request.Input!, "input"),
+            Output = NormalizeReference(request.Output!, "output"),
+            Options = request.Options,
+            Metadata = request.Metadata
+        };
+    }
+
+    private BlobStorageReference NormalizeReference(BlobStorageReference reference, string fieldPathPrefix)
+    {
+        if (BlobStorageReferenceParser.UsesFullFilePath(reference))
+        {
+            if (!BlobStorageReferenceParser.TryParseFullFilePath(reference.FullFilePath, out var parsedPath))
+            {
+                throw new RequestValidationException(
+                    "The mapping request is invalid.",
+                    [
+                        new ErrorDetail(
+                            $"{fieldPathPrefix}.fullFilePath",
+                            $"The {fieldPathPrefix}.fullFilePath field must include both a container and file name.",
+                            reference.FullFilePath)
+                    ]);
+            }
+
+            return new BlobStorageReference
+            {
+                AccountName = ResolveAccountName(reference.AccountName, fieldPathPrefix),
+                Container = parsedPath.Container,
+                FolderPath = BlobStoragePathBuilder.NormalizeFolderPath(parsedPath.FolderPath),
+                FileName = parsedPath.FileName
+            };
+        }
+
+        return new BlobStorageReference
+        {
+            AccountName = ResolveAccountName(reference.AccountName, fieldPathPrefix),
+            Container = reference.Container!.Trim(),
+            FolderPath = BlobStoragePathBuilder.NormalizeFolderPath(reference.FolderPath),
+            FileName = reference.FileName!.Trim()
+        };
+    }
+
+    private string ResolveAccountName(string? accountName, string fieldPathPrefix)
+    {
+        var resolvedAccountName = string.IsNullOrWhiteSpace(accountName)
+            ? _defaultAccountName
+            : accountName.Trim();
+
+        if (string.IsNullOrWhiteSpace(resolvedAccountName))
+        {
+            throw new RequestValidationException(
+                "The mapping request is invalid.",
+                [
+                    new ErrorDetail(
+                        $"{fieldPathPrefix}.accountName",
+                        $"The {fieldPathPrefix}.accountName field is required when no default storage account is configured.")
+                ]);
+        }
+
+        return resolvedAccountName;
     }
 }

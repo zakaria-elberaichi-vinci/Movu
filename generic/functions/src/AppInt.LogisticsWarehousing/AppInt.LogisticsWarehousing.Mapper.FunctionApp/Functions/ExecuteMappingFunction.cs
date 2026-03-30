@@ -50,7 +50,7 @@ public sealed class ExecuteMappingFunction
         contentType: "application/json",
         bodyType: typeof(MappingExecutionRequest),
         Required = true,
-        Description = "Mapping request contract containing mappingKey, sourceFormat, targetFormat, an input blob reference, and an output blob target. Example mapping keys include xml-to-json-basic, json-to-json-basic, and json-order-to-order-lines.")]
+        Description = "Mapping request contract containing mappingKey, sourceFormat, targetFormat, and input/output blob references. Each blob reference may use either fullFilePath or the structured container/folderPath/fileName fields. accountName is optional when a default storage account is configured for the environment.")]
     [OpenApiResponseWithBody(
         statusCode: HttpStatusCode.OK,
         contentType: "application/json",

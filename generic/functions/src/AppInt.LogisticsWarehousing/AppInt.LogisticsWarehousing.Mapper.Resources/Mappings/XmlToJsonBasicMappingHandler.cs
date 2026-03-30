@@ -1,47 +1,37 @@
 using System.Globalization;
-using System.Xml.Linq;
+using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Transformations;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
 
-public sealed class XmlToJsonBasicMappingHandler : MappingHandlerBase<XDocument, Dictionary<string, object?>>
+public sealed class XmlToJsonBasicMappingHandler : MappingHandlerBase<XmlBasicInputDocument, XmlBasicResult>
 {
-    public override string MappingKey => "xml-to-json-basic";
+    public override string MappingKey => MappingKeys.XmlToJsonBasic;
 
-    public override Task<Dictionary<string, object?>> HandleAsync(
-        XDocument input,
+    public override Task<XmlBasicResult> HandleAsync(
+        XmlBasicInputDocument input,
         MappingExecutionContext context,
         CancellationToken cancellationToken)
     {
-        var root = input.Root ?? new XElement("document");
-        var itemElements = root.Element("items")?.Elements("item").ToList() ?? [];
+        var items = (input.Items ?? [])
+            .Select(item => new XmlBasicItemResult(
+                item.Sku.NormalizeWhitespace(),
+                ParseQuantity(item.Quantity)))
+            .ToList();
 
-        var items = itemElements
-            .Select(item => new Dictionary<string, object?>
-            {
-                ["sku"] = item.Attribute("sku")?.Value.NormalizeWhitespace(),
-                ["quantity"] = ParseQuantity(item.Value)
-            })
-            .ToList<object>();
-
-        var result = new Dictionary<string, object?>
-        {
-            ["displayName"] = root.Element("name")?.Value.NormalizeWhitespace(),
-            ["categoryCode"] = root.Element("category")?.Value.ToUpperSlug(),
-            ["itemCount"] = itemElements.Count,
-            ["items"] = items
-        };
-
-        return Task.FromResult(result);
+        return Task.FromResult(new XmlBasicResult(
+            input.Name.NormalizeWhitespace(),
+            input.Category.ToUpperSlug(),
+            items.Count,
+            items));
     }
 
-    private static int ParseQuantity(string rawQuantity)
+    private static int ParseQuantity(string? rawQuantity)
     {
         return int.TryParse(rawQuantity.NormalizeWhitespace(), NumberStyles.Integer, CultureInfo.InvariantCulture, out var quantity)
             ? quantity
             : 0;
     }
 }
-

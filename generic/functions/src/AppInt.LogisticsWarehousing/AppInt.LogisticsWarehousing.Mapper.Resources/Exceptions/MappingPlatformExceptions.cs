@@ -47,6 +47,15 @@ public sealed class UnsupportedFormatException : MappingPlatformException
 
 public sealed class PayloadParsingException : MappingPlatformException
 {
+    public PayloadParsingException(string format, string message)
+        : base(
+            HttpStatusCode.BadRequest,
+            "payload_parse_failed",
+            message,
+            [new ErrorDetail("payload", $"Failed to parse payload as {format}.")])
+    {
+    }
+
     public PayloadParsingException(string format, string message, Exception innerException)
         : base(
             HttpStatusCode.BadRequest,

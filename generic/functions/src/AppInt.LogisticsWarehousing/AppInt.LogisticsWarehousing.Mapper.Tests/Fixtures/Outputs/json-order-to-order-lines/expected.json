@@ -1,0 +1,22 @@
+{
+  "orderLines": [
+    {
+      "lineNumber": 10,
+      "sku": "VEST-001",
+      "description": "High Visibility Safety Vest",
+      "requestedQuantity": 24,
+      "unitOfMeasure": "EA",
+      "warehouseCode": "WH-NORTH-01",
+      "statusCode": "READY-TO-PICK"
+    },
+    {
+      "lineNumber": 20,
+      "sku": "HELM-002",
+      "description": "Protective Helmet",
+      "requestedQuantity": 8,
+      "unitOfMeasure": "EA",
+      "warehouseCode": "WH-SOUTH-02",
+      "statusCode": "AWAITING-CARRIER"
+    }
+  ]
+}

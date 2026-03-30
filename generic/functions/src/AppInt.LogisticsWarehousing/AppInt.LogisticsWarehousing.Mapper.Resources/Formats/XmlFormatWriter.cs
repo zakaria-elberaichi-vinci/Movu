@@ -4,6 +4,7 @@ using System.Text.Json;
 using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
+using AppInt.LogisticsWarehousing.Mapper.Resources.Serialization;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Resources.Formats;
 
@@ -17,11 +18,21 @@ public sealed class XmlFormatWriter : IFormatWriter
 
     public string Write(object? value, Type declaredType)
     {
-        var document = new XDocument(BuildElement("result", value));
-        return document.ToString(SaveOptions.DisableFormatting);
+        if (value is XDocument xmlDocument)
+        {
+            return xmlDocument.ToString(SaveOptions.DisableFormatting);
+        }
+
+        if (value is XElement xmlElement)
+        {
+            return xmlElement.ToString(SaveOptions.DisableFormatting);
+        }
+
+        var outputDocument = new XDocument(BuildElement("result", value, declaredType));
+        return outputDocument.ToString(SaveOptions.DisableFormatting);
     }
 
-    private static XElement BuildElement(string elementName, object? value)
+    private static XElement BuildElement(string elementName, object? value, Type? declaredType = null)
     {
         var element = new XElement(elementName);
 
@@ -56,9 +67,37 @@ public sealed class XmlFormatWriter : IFormatWriter
 
                 return element;
             default:
-                element.Value = ConvertToInvariantString(value);
+                if (!IsComplexType(value.GetType()))
+                {
+                    element.Value = ConvertToInvariantString(value);
+                    return element;
+                }
+
+                AppendJsonElementContent(
+                    element,
+                    JsonSerializer.SerializeToElement(
+                        value,
+                        declaredType ?? value.GetType(),
+                        MapperJsonSerializer.Options));
+
                 return element;
         }
+    }
+
+    private static bool IsComplexType(Type type)
+    {
+        var effectiveType = Nullable.GetUnderlyingType(type) ?? type;
+
+        return !(effectiveType.IsPrimitive
+            || effectiveType.IsEnum
+            || effectiveType == typeof(string)
+            || effectiveType == typeof(decimal)
+            || effectiveType == typeof(Guid)
+            || effectiveType == typeof(DateTime)
+            || effectiveType == typeof(DateTimeOffset)
+            || effectiveType == typeof(DateOnly)
+            || effectiveType == typeof(TimeOnly)
+            || effectiveType == typeof(TimeSpan));
     }
 
     private static void AppendJsonElementContent(XElement parent, JsonElement element)
