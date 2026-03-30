@@ -39,7 +39,6 @@ module logisticsWarehousingResourceGroup 'br/public:avm/res/resources/resource-g
     location: catalog.outputs.infra.location.name
     lock: null
     roleAssignments: null
-    tags: logisticsWarehousingSettings.tags
   }
 }
 
