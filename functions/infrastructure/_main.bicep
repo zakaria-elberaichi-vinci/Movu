@@ -9,11 +9,19 @@ param sharedSettings object
 param baseTime string = utcNow('yyMMddHHmm')
 
 var deploymentName = baseTime
-var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
+var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+)
 var managedIdentityResourceId = extensionResourceId(
-  format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, sharedSettings.managedIdentity.resourceGroupName),
+  format(
+    '/subscriptions/{0}/resourceGroups/{1}',
+    subscription().subscriptionId,
+    sharedSettings.managedIdentity.resourceGroupName
+  ),
   'Microsoft.ManagedIdentity/userAssignedIdentities',
-  sharedSettings.managedIdentity.name)
+  sharedSettings.managedIdentity.name
+)
 var managedIdentityClientId = reference(managedIdentityResourceId, '2023-01-31', 'full').clientId
 var managedIdentityPrincipalId = reference(managedIdentityResourceId, '2023-01-31', 'full').principalId
 
@@ -63,6 +71,17 @@ module appInsights 'br/public:avm/res/insights/component:0.6.0' = {
   }
 }
 
+// Application Insights Billing — Daily Cap (0.1 GB)
+module appInsightsBilling 'modules/appinsights-billing.bicep' = {
+  name: '${deployment().name}_ai_bil'
+  params: {
+    appInsightsName: appInsightsName
+  }
+  dependsOn: [
+    appInsights
+  ]
+}
+
 var storageAccountName = take('sta${replace(catalog.outputs.infra.naming.infix, '-', '')}falwh01', 24)
 module storageAccount 'br/public:avm/res/storage/storage-account:0.13.2' = {
   name: take('${deploymentName}-sta', 58)
@@ -102,17 +121,20 @@ module functionApp 'br/public:avm/res/web/site:0.15.1' = {
     appInsightResourceId: appInsights.outputs.resourceId
     storageAccountResourceId: storageAccount.outputs.resourceId
     enableTelemetry: false
-    appSettingsKeyValuePairs: union({
-      FUNCTIONS_EXTENSION_VERSION: '~4'
-      FUNCTIONS_WORKER_RUNTIME: 'dotnet-isolated'
-      WEBSITES_ENABLE_APP_SERVICE_STORAGE: true
-      AzureWebJobsStorage__accountName: storageAccountName
-      AzureWebJobsStorage__credential: 'managedidentity'
-      APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.outputs.connectionString
-      MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityClientId
-      MapperPlatform__ContractVersion: logisticsWarehousingSettings.contractVersion
-      MapperPlatform__SupportedMappings: 'xml-to-json-basic,json-to-json-basic,json-order-to-order-lines'
-    }, logisticsWarehousingSettings.functionAppEnvVar)
+    appSettingsKeyValuePairs: union(
+      {
+        FUNCTIONS_EXTENSION_VERSION: '~4'
+        FUNCTIONS_WORKER_RUNTIME: 'dotnet-isolated'
+        WEBSITES_ENABLE_APP_SERVICE_STORAGE: true
+        AzureWebJobsStorage__accountName: storageAccountName
+        AzureWebJobsStorage__credential: 'managedidentity'
+        APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.outputs.connectionString
+        MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityClientId
+        MapperPlatform__ContractVersion: logisticsWarehousingSettings.contractVersion
+        MapperPlatform__SupportedMappings: 'xml-to-json-basic,json-to-json-basic,json-order-to-order-lines'
+      },
+      logisticsWarehousingSettings.functionAppEnvVar
+    )
     keyVaultAccessIdentityResourceId: managedIdentityResourceId
     managedIdentities: {
       userAssignedResourceIds: [

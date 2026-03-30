@@ -7,21 +7,18 @@ param environment string
 param logisticsWarehousingSettings object
 param baseTime string = utcNow('yyMMddHHmm')
 
-var deploymentName = baseTime
-var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
-var managedIdentityResourceId = extensionResourceId(
-  format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, catalog.outputs.infra.managedIdentity.primary.resourceGroupName),
-  'Microsoft.ManagedIdentity/userAssignedIdentities',
-  catalog.outputs.infra.managedIdentity.primary.name)
-var managedIdentityClientId = reference(managedIdentityResourceId, '2023-01-31', 'full').clientId
-var managedIdentityPrincipalId = reference(managedIdentityResourceId, '2023-01-31', 'full').principalId
-
 module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.8-preview' = {
   name: 'catalog'
   params: {
     env: environment
   }
 }
+
+var deploymentName = baseTime
+var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId(
+  'Microsoft.Authorization/roleDefinitions',
+  'ba92f5b4-2d11-453d-a403-e96b0029c9fe'
+)
 
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
   name: catalog.outputs.logAnalytics.workspaceName
@@ -46,6 +43,7 @@ module logisticsWarehousingResourceGroup 'br/public:avm/res/resources/resource-g
   }
 }
 
+var functionAppName = 'func-${catalog.outputs.infra.naming.infix}-${logisticsWarehousingSettings.resourceGroupNameSuffix}01'
 var appInsightsName = 'appi-${catalog.outputs.infra.naming.infix}-${logisticsWarehousingSettings.resourceGroupNameSuffix}01'
 module appInsights 'br/public:avm/res/insights/component:0.6.0' = {
   name: take('${deploymentName}-appi', 58)
@@ -60,6 +58,17 @@ module appInsights 'br/public:avm/res/insights/component:0.6.0' = {
       'hidden-title': 'Application Insights for ${functionAppName}'
     }
   }
+}
+
+// Application Insights Billing — Daily Cap (0.1 GB)
+module appInsightsBilling 'modules/appinsights-billing.bicep' = {
+  name: '${deployment().name}_ai_bil'
+  params: {
+    appInsightsName: appInsightsName
+  }
+  dependsOn: [
+    appInsights
+  ]
 }
 
 var storageAccountName = take('sta${replace(catalog.outputs.infra.naming.infix, '-', '')}falwh01', 24)
@@ -80,44 +89,28 @@ module storageAccount 'br/public:avm/res/storage/storage-account:0.13.2' = {
 
 module commonStorageBlobDataContributorAssignment 'modules/storage-role-assignment.bicep' = {
   name: take('${deploymentName}-commonsta-role', 58)
-  scope: resourceGroup(catalog.outputs.Common.resourceGroupName)
   params: {
     storageAccountName: catalog.outputs.cosmosDb.accountName
-    principalId: managedIdentityPrincipalId
-    principalResourceId: managedIdentityResourceId
+    managedIdentity: catalog.outputs.infra.managedIdentity.primary
     roleDefinitionId: storageBlobDataContributorRoleDefinitionId
+    commonResourceGroupName: catalog.outputs.Common.resourceGroupName
   }
 }
 
-var functionAppName = 'func-${catalog.outputs.infra.naming.infix}-${logisticsWarehousingSettings.resourceGroupNameSuffix}01'
-module functionApp 'br/public:avm/res/web/site:0.15.1' = {
+module functionApp 'modules/function-app.bicep' = {
   name: take('${deploymentName}-func', 58)
   scope: resourceGroup(logisticsWarehousingSettings.resourceGroupName)
   params: {
-    name: functionAppName
+    functionAppName: functionAppName
     location: catalog.outputs.infra.location.name
-    kind: 'functionapp'
     serverFarmResourceId: commonAppServicePlan.id
     appInsightResourceId: appInsights.outputs.resourceId
     storageAccountResourceId: storageAccount.outputs.resourceId
-    enableTelemetry: false
-    appSettingsKeyValuePairs: union({
-      FUNCTIONS_EXTENSION_VERSION: '~4'
-      FUNCTIONS_WORKER_RUNTIME: 'dotnet-isolated'
-      WEBSITES_ENABLE_APP_SERVICE_STORAGE: true
-      AzureWebJobsStorage__accountName: storageAccountName
-      AzureWebJobsStorage__credential: 'managedidentity'
-      APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.outputs.connectionString
-      MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityClientId
-      MapperPlatform__ContractVersion: logisticsWarehousingSettings.contractVersion
-      MapperPlatform__SupportedMappings: 'xml-to-json-basic,json-to-json-basic,json-order-to-order-lines'
-    }, logisticsWarehousingSettings.functionAppEnvVar)
-    keyVaultAccessIdentityResourceId: managedIdentityResourceId
-    managedIdentities: {
-      userAssignedResourceIds: [
-        managedIdentityResourceId
-      ]
-    }
+    storageAccountName: storageAccountName
+    managedIdentity: catalog.outputs.infra.managedIdentity.primary
+    contractVersion: logisticsWarehousingSettings.contractVersion
+    supportedMappings: 'xml-to-json-basic,json-to-json-basic,json-order-to-order-lines'
+    functionAppEnvVar: logisticsWarehousingSettings.functionAppEnvVar
   }
 }
 
