@@ -1,0 +1,11 @@
+using './_main.bicep'
+
+param apimServiceName = 'apim-appint-qpa-we'
+param customerName = 'customer'
+param customerDisplayName = 'Customer'
+param apiName = 'customer-outbound'
+param apiDisplayName = 'Customer-Outbound'
+param apiPath = 'customer-outbound'
+param backendUrl = 'http://172.28.2.22:5000'
+param subscriptionKeyVaultName = 'kv-appint-qpa-we'
+param subscriptionKeySecretName = 'customer-apim-subscription-key'

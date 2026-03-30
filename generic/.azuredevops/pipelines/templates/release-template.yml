@@ -1,0 +1,50 @@
+parameters:
+  - name: azureServiceConnection
+    type: string
+  - name: azureSubscriptionName
+    type: string
+  - name: resourceGroupName
+    type: string
+  - name: environment
+    type: string
+  - name: location
+    type: string
+
+steps:
+  - checkout: self
+    clean: true
+    displayName: "Checkout Repository"
+
+  - task: AzureCLI@2
+    displayName: "Deploy Generic Outbound API"
+    inputs:
+      azureSubscription: "${{ parameters.azureServiceConnection }}"
+      scriptType: bash
+      scriptLocation: inlineScript
+      useGlobalConfig: false
+      inlineScript: |
+        az config set bicep.use_binary_from_path=false
+        az deployment group create \
+          --name "deploy-${{ parameters.environment }}-generic-outbound-api" \
+          --mode "Incremental" \
+          --subscription "${{ parameters.azureSubscriptionName }}" \
+          --resource-group "${{ parameters.resourceGroupName }}" \
+          --template-file "./generic/api-outbound/_main.bicep" \
+          --parameters "./generic/api-outbound/_main_${{ parameters.environment }}.bicepparam"
+
+  - task: AzureCLI@2
+    displayName: "Deploy Generic Inbound API"
+    inputs:
+      azureSubscription: "${{ parameters.azureServiceConnection }}"
+      scriptType: bash
+      scriptLocation: inlineScript
+      useGlobalConfig: false
+      inlineScript: |
+        az config set bicep.use_binary_from_path=false
+        az deployment group create \
+          --name "deploy-${{ parameters.environment }}-generic-inbound-api" \
+          --mode "Incremental" \
+          --subscription "${{ parameters.azureSubscriptionName }}" \
+          --resource-group "${{ parameters.resourceGroupName }}" \
+          --template-file "./generic/api-inbound/_main.bicep" \
+          --parameters "./generic/api-inbound/_main_${{ parameters.environment }}.bicepparam"

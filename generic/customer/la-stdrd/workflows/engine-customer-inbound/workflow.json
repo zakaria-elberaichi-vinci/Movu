@@ -1,0 +1,496 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "When_messages_are_available_in_a_topic": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "topicName": "@appsetting('engineOutboundTopicName')",
+            "subscriptionName": "@appsetting('engineInboundSubscriptionName')",
+            "isSessionsEnabled": false
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "receiveTopicMessages",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "Parse_Engine_Message": {
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData'])",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "notificationBlobUrl": {
+                "type": "string"
+              },
+              "orderId": {
+                "type": "string"
+              },
+              "notificationType": {
+                "type": "string"
+              },
+              "notificationId": {
+                "type": "string"
+              },
+              "transformationProfileId": {
+                "type": "string"
+              },
+              "orchestrationProfileId": {
+                "type": "string"
+              },
+              "endpointProfileId": {
+                "type": "string"
+              },
+              "correlationId": {
+                "type": "string"
+              },
+              "partnerKey": {
+                "type": "string"
+              },
+              "idocType": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "orderId",
+              "transformationProfileId",
+              "orchestrationProfileId",
+              "correlationId",
+              "partnerKey",
+              "idocType"
+            ]
+          }
+        },
+        "runAfter": {}
+      },
+      "Initialize_variables": {
+        "type": "InitializeVariable",
+        "inputs": {
+          "variables": [
+            {
+              "name": "transformationOutput",
+              "type": "array"
+            },
+            {
+              "name": "currentTransformationOutput",
+              "type": "object",
+              "value": {}
+            },
+            {
+              "name": "transformationOutputByTransformationId",
+              "type": "object",
+              "value": {}
+            },
+            {
+              "name": "currentSapSendRequest",
+              "type": "object",
+              "value": {}
+            },
+            {
+              "name": "sapSendRequestsPreview",
+              "type": "array"
+            },
+            {
+              "name": "engineState",
+              "type": "object",
+              "value": {
+                "status": "started",
+                "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                "orderId": "@{body('Parse_Engine_Message')?['orderId']}"
+              }
+            }
+          ]
+        },
+        "runAfter": {
+          "Parse_Engine_Message": [
+            "SUCCEEDED"
+          ]
+        }
+      },
+      "Try": {
+        "type": "Scope",
+        "actions": {
+          "Cosmos_Get_Transformation_Artifact": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('cosmos_getArtifactCallbackUrl')",
+              "method": "POST",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "artifactId": "@body('Parse_Engine_Message')?['transformationProfileId']"
+              }
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Cosmos_Get_CallModel_Artifact": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('cosmos_getArtifactCallbackUrl')",
+              "method": "POST",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "artifactId": "@body('Parse_Engine_Message')?['orchestrationProfileId']"
+              }
+            },
+            "runAfter": {
+              "Cosmos_Get_Transformation_Artifact": [
+                "SUCCEEDED"
+              ]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Get_Customer_Order": {
+            "type": "Http",
+            "inputs": {
+              "method": "GET",
+              "uri": "@concat(appsetting('customerApimGatewayUrl'), '/', appsetting('customerName'), '-inbound/api/v3/orders/', encodeUriComponent(body('Parse_Engine_Message')?['orderId']))",
+              "headers": {
+                "Accept": "application/json",
+                "Ocp-Apim-Subscription-Key": "@appsetting('customerApimSubscriptionKey')"
+              }
+            },
+            "runAfter": {
+              "Cosmos_Get_CallModel_Artifact": [
+                "SUCCEEDED"
+              ]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Compose_Order_Blob_Name": {
+            "type": "Compose",
+            "inputs": "@concat('orders/raw/', last(split(body('Parse_Engine_Message')?['orderId'], '/')), '_', body('Parse_Engine_Message')?['correlationId'], '.json')",
+            "runAfter": {
+              "Get_Customer_Order": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Upload_Order_Blob": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "containerName": "@concat(appsetting('customerName'), '-inbound-orders')",
+                "blobName": "@outputs('Compose_Order_Blob_Name')",
+                "content": "@string(body('Get_Customer_Order'))",
+                "overrideIfExists": "true"
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "blobStorage",
+                "operationId": "uploadBlob",
+                "serviceProviderId": "/serviceProviders/AzureBlob"
+              }
+            },
+            "runAfter": {
+              "Compose_Order_Blob_Name": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Compose_Order_Full_File_Path": {
+            "type": "Compose",
+            "inputs": "@concat(appsetting('customerName'), '-inbound-orders/', outputs('Compose_Order_Blob_Name'))",
+            "runAfter": {
+              "Upload_Order_Blob": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "For_Each_Transformation_Step": {
+            "type": "Foreach",
+            "foreach": "@body('Cosmos_Get_Transformation_Artifact')?.transformation?.steps",
+            "runAfter": {
+              "Compose_Order_Full_File_Path": [
+                "SUCCEEDED"
+              ]
+            },
+            "operationOptions": "Sequential",
+            "actions": {
+              "Compose_Transformation_Request": {
+                "type": "Compose",
+                "inputs": {
+                  "step": {
+                    "id": "@items('For_Each_Transformation_Step')?['id']",
+                    "transformationId": "@items('For_Each_Transformation_Step')?['transformationId']",
+                    "name": "@items('For_Each_Transformation_Step')?['name']",
+                    "type": "@items('For_Each_Transformation_Step')?['type']",
+                    "mappingKey": "@items('For_Each_Transformation_Step')?['mappingKey']",
+                    "sourceFormat": "@items('For_Each_Transformation_Step')?['sourceFormat']",
+                    "targetFormat": "@items('For_Each_Transformation_Step')?['targetFormat']",
+                    "xsltMapName": "@items('For_Each_Transformation_Step')?['xsltMapName']",
+                    "mapName": "@items('For_Each_Transformation_Step')?['mapName']"
+                  },
+                  "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                  "input": {
+                    "fullFilePath": "@if(empty(variables('currentTransformationOutput')?['stepId']), outputs('Compose_Order_Full_File_Path'), variables('currentTransformationOutput')?['output']?['fullFilePath'])"
+                  },
+                  "output": {
+                    "fullFilePath": "@replace(replace(replace(replace(items('For_Each_Transformation_Step')?['output']?['fullFilePath'], '{stepId}', string(items('For_Each_Transformation_Step')?['id'])), '{correlationId}', body('Parse_Engine_Message')?['correlationId']), '{targetFormat}', items('For_Each_Transformation_Step')?['targetFormat']), '{sourceFormat}', items('For_Each_Transformation_Step')?['sourceFormat'])"
+                  }
+                }
+              },
+              "Call_transformation_workflow": {
+                "type": "Workflow",
+                "inputs": {
+                  "host": {
+                    "workflow": {
+                      "id": "transformator"
+                    }
+                  },
+                  "body": "@outputs('Compose_Transformation_Request')"
+                },
+                "runAfter": {
+                  "Compose_Transformation_Request": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Set_current_transformation_output": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "currentTransformationOutput",
+                  "value": "@first(body('Call_transformation_workflow'))"
+                },
+                "runAfter": {
+                  "Call_transformation_workflow": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Append_to_array_variable": {
+                "type": "AppendToArrayVariable",
+                "inputs": {
+                  "name": "transformationOutput",
+                  "value": "@variables('currentTransformationOutput')"
+                },
+                "runAfter": {
+                  "Set_current_transformation_output": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Compose_transformation_output_by_transformation_id": {
+                "type": "Compose",
+                "inputs": "@setProperty(variables('transformationOutputByTransformationId'), coalesce(variables('currentTransformationOutput')?['transformationId'], variables('currentTransformationOutput')?['debug']?['mappingKey']), variables('currentTransformationOutput'))",
+                "runAfter": {
+                  "Append_to_array_variable": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Set_transformation_output_by_transformation_id": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "transformationOutputByTransformationId",
+                  "value": "@outputs('Compose_transformation_output_by_transformation_id')"
+                },
+                "runAfter": {
+                  "Compose_transformation_output_by_transformation_id": [
+                    "SUCCEEDED"
+                  ]
+                }
+              }
+            }
+          },
+          "For_Each_CallModel_Step": {
+            "type": "Foreach",
+            "foreach": "@body('Cosmos_Get_CallModel_Artifact')?.callModel?.steps",
+            "runAfter": {
+              "For_Each_Transformation_Step": [
+                "SUCCEEDED"
+              ]
+            },
+            "operationOptions": "Sequential",
+            "actions": {
+              "Compose_Sap_Send_Request_Preview": {
+                "type": "Compose",
+                "inputs": {
+                  "step": {
+                    "id": "@items('For_Each_CallModel_Step')?['id']",
+                    "name": "@items('For_Each_CallModel_Step')?['name']",
+                    "transport": "@items('For_Each_CallModel_Step')?['transport']",
+                    "method": "@items('For_Each_CallModel_Step')?['method']",
+                    "contentType": "@items('For_Each_CallModel_Step')?['contentType']",
+                    "rfcName": "@items('For_Each_CallModel_Step')?['rfcName']"
+                  },
+                  "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                  "partnerKey": "@body('Parse_Engine_Message')?['partnerKey']",
+                  "idocType": "@body('Parse_Engine_Message')?['idocType']",
+                  "payload": {
+                    "fullFilePath": "@variables('transformationOutputByTransformationId')?[coalesce(items('For_Each_CallModel_Step')?['payloadTransformationId'], items('For_Each_CallModel_Step')?['payloadMappingKey'])]?['output']?['fullFilePath']"
+                  },
+                  "debug": {
+                    "stepId": "@items('For_Each_CallModel_Step')?['id']",
+                    "stepName": "@items('For_Each_CallModel_Step')?['name']",
+                    "payloadTransformationId": "@coalesce(items('For_Each_CallModel_Step')?['payloadTransformationId'], items('For_Each_CallModel_Step')?['payloadMappingKey'])"
+                  }
+                }
+              },
+              "Set_current_sap_send_request": {
+                "type": "SetVariable",
+                "inputs": {
+                  "name": "currentSapSendRequest",
+                  "value": "@outputs('Compose_Sap_Send_Request_Preview')"
+                },
+                "runAfter": {
+                  "Compose_Sap_Send_Request_Preview": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Append_sap_send_request_preview": {
+                "type": "AppendToArrayVariable",
+                "inputs": {
+                  "name": "sapSendRequestsPreview",
+                  "value": "@variables('currentSapSendRequest')"
+                },
+                "runAfter": {
+                  "Set_current_sap_send_request": [
+                    "SUCCEEDED"
+                  ]
+                }
+              },
+              "Send_Rfc_Message": {
+                "type": "ServiceProvider",
+                "inputs": {
+                  "parameters": {
+                    "entityName": "@appsetting('sendTopicName')",
+                    "message": {
+                      "contentData": "@string(outputs('Compose_Sap_Send_Request_Preview'))",
+                      "contentType": "application/json",
+                      "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                      "messageId": "@guid()",
+                      "label": "@concat('send-rfc.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_Each_CallModel_Step')?['name'])",
+                      "userProperties": {
+                        "domain": "@body('Parse_Engine_Message')?['partnerKey']",
+                        "action": "@appsetting('inboundOrchestrationProfileId')",
+                        "service": "@body('Parse_Engine_Message')?['idocType']",
+                        "version": "1"
+                      }
+                    }
+                  },
+                  "serviceProviderConfiguration": {
+                    "connectionName": "serviceBus",
+                    "operationId": "sendMessage",
+                    "serviceProviderId": "/serviceProviders/serviceBus"
+                  }
+                },
+                "runAfter": {
+                  "Append_sap_send_request_preview": [
+                    "SUCCEEDED"
+                  ]
+                }
+              }
+            }
+          },
+          "Compose_Placeholder_Sap_Send": {
+            "type": "Compose",
+            "inputs": {
+              "status": "queued-for-send",
+              "endpointProfileId": "@body('Parse_Engine_Message')?['endpointProfileId']",
+              "callModel": "@body('Cosmos_Get_CallModel_Artifact')?['callModel']",
+              "notificationType": "@body('Parse_Engine_Message')?['notificationType']",
+              "orderId": "@body('Parse_Engine_Message')?['orderId']",
+              "payload": "@variables('currentTransformationOutput')",
+              "sapSendRequestsPreview": "@variables('sapSendRequestsPreview')",
+              "transformationOutputByTransformationId": "@variables('transformationOutputByTransformationId')"
+            },
+            "runAfter": {
+              "For_Each_CallModel_Step": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "Set_engineState_Completed": {
+            "type": "SetVariable",
+            "inputs": {
+              "name": "engineState",
+              "value": {
+                "status": "completed",
+                "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                "orderId": "@{body('Parse_Engine_Message')?['orderId']}",
+                "orderBlobPath": "@outputs('Compose_Order_Full_File_Path')",
+                "placeholderSapResult": "@outputs('Compose_Placeholder_Sap_Send')",
+                "transformationOutput": "@variables('transformationOutput')",
+                "transformationOutputByTransformationId": "@variables('transformationOutputByTransformationId')",
+                "sapSendRequestsPreview": "@variables('sapSendRequestsPreview')"
+              }
+            },
+            "runAfter": {
+              "Compose_Placeholder_Sap_Send": [
+                "SUCCEEDED"
+              ]
+            }
+          }
+        },
+        "runAfter": {
+          "Initialize_variables": [
+            "SUCCEEDED"
+          ]
+        }
+      },
+      "Catch": {
+        "type": "Scope",
+        "actions": {
+          "Set_engineState_Failed": {
+            "type": "SetVariable",
+            "inputs": {
+              "name": "engineState",
+              "value": {
+                "status": "failed",
+                "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                "orderId": "@{body('Parse_Engine_Message')?['orderId']}"
+              }
+            }
+          },
+          "Terminate_Failed": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "ENGINE_INBOUND_ERROR",
+                "message": "Engine inbound failed. CorrelationId: @{body('Parse_Engine_Message')?['correlationId']}"
+              }
+            },
+            "runAfter": {
+              "Set_engineState_Failed": [
+                "SUCCEEDED"
+              ]
+            }
+          }
+        },
+        "runAfter": {
+          "Try": [
+            "Failed",
+            "TimedOut"
+          ]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

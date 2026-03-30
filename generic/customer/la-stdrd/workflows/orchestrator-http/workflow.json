@@ -1,0 +1,282 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "manual": {
+        "type": "Request",
+        "kind": "Http",
+        "inputs": {
+          "schema": {
+            "type": "object",
+            "properties": {
+              "domain": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string"
+              },
+              "service": {
+                "type": "string"
+              },
+              "version": {
+                "type": "string"
+              },
+              "correlationId": {
+                "type": "string"
+              },
+              "notificationType": {
+                "type": "string"
+              },
+              "notificationId": {
+                "type": "string"
+              },
+              "timeStamp": {
+                "type": "string"
+              },
+              "contextType": {
+                "type": "string"
+              },
+              "orderId": {
+                "type": "string"
+              },
+              "payload": {
+                "type": "object"
+              },
+              "notifications": {
+                "type": "array",
+                "items": {
+                  "type": "object"
+                }
+              }
+            },
+            "required": ["orderId"]
+          }
+        }
+      }
+    },
+    "actions": {
+      "Try": {
+        "type": "Scope",
+        "actions": {
+          "Parse_Message": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@triggerBody()",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "domain": {
+                    "type": "string"
+                  },
+                  "action": {
+                    "type": "string"
+                  },
+                  "service": {
+                    "type": "string"
+                  },
+                  "version": {
+                    "type": "string"
+                  },
+                  "notificationType": {
+                    "type": "string"
+                  },
+                  "notificationId": {
+                    "type": "string"
+                  },
+                  "timeStamp": {
+                    "type": "string"
+                  },
+                  "contextType": {
+                    "type": "string"
+                  },
+                  "orderId": {
+                    "type": "string"
+                  },
+                  "correlationId": {
+                    "type": "string"
+                  },
+                  "payload": {
+                    "type": "object"
+                  },
+                  "notifications": {
+                    "type": "array",
+                    "items": {
+                      "type": "object"
+                    }
+                  }
+                },
+                "required": ["orderId"]
+              }
+            }
+          },
+          "Compose_Cosmos_Query": {
+            "type": "Compose",
+            "inputs": {
+              "domain": "@coalesce(body('Parse_Message')?['domain'], appsetting('customerName'))",
+              "action": "@coalesce(body('Parse_Message')?['action'], 'inbound')",
+              "service": "@coalesce(body('Parse_Message')?['service'], 'wmtord')",
+              "version": "@coalesce(body('Parse_Message')?['version'], '1')"
+            },
+            "runAfter": {
+              "Parse_Message": ["SUCCEEDED"]
+            }
+          },
+          "Cosmos_Get_Interface": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('cosmos_getInterfaceCallbackUrl')",
+              "method": "POST",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "domain": "@outputs('Compose_Cosmos_Query')?['domain']",
+                "service": "@outputs('Compose_Cosmos_Query')?['service']",
+                "action": "@outputs('Compose_Cosmos_Query')?['action']",
+                "version": "@outputs('Compose_Cosmos_Query')?['version']"
+              }
+            },
+            "runAfter": {
+              "Compose_Cosmos_Query": ["SUCCEEDED"]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "Parse_Interface_Response": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@body('Cosmos_Get_Interface')",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "found": {
+                    "type": "boolean"
+                  },
+                  "interface": {
+                    "type": "object",
+                    "properties": {
+                      "domain": {
+                        "type": "string"
+                      },
+                      "service": {
+                        "type": "string"
+                      },
+                      "action": {
+                        "type": "string"
+                      },
+                      "vendorKey": {
+                        "type": "string"
+                      },
+                      "transformationProfileId": {
+                        "type": "string"
+                      },
+                      "orchestrationProfileId": {
+                        "type": "string"
+                      },
+                      "endpointProfileId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "runAfter": {
+              "Cosmos_Get_Interface": ["SUCCEEDED"]
+            }
+          },
+          "Compose_Engine_Inbound_Request": {
+            "type": "Compose",
+            "inputs": {
+              "orderId": "@body('Parse_Message')?['orderId']",
+              "notificationType": "@body('Parse_Message')?['notificationType']",
+              "notificationId": "@body('Parse_Message')?['notificationId']",
+              "transformationProfileId": "@body('Parse_Interface_Response')?['interface']?['transformationProfileId']",
+              "orchestrationProfileId": "@appsetting('inboundOrchestrationProfileId')",
+              "endpointProfileId": "@body('Parse_Interface_Response')?['interface']?['endpointProfileId']",
+              "correlationId": "@coalesce(body('Parse_Message')?['correlationId'], triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])",
+              "partnerKey": "@body('Parse_Interface_Response')?['interface']?['domain']",
+              "idocType": "@body('Parse_Interface_Response')?['interface']?['service']"
+            },
+            "runAfter": {
+              "Parse_Interface_Response": ["SUCCEEDED"]
+            }
+          },
+          "Send_Engine_Inbound_Message": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "entityName": "@appsetting('engineOutboundTopicName')",
+                "message": {
+                  "contentData": "@string(outputs('Compose_Engine_Inbound_Request'))",
+                  "contentType": "application/json",
+                  "correlationId": "@coalesce(body('Parse_Message')?['correlationId'], triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])",
+                  "messageId": "@guid()",
+                  "label": "@concat('engine-inbound.', outputs('Compose_Cosmos_Query')?['domain'], '.', outputs('Compose_Cosmos_Query')?['service'], '.', outputs('Compose_Cosmos_Query')?['action'], '.v', outputs('Compose_Cosmos_Query')?['version'])",
+                  "userProperties": {
+                    "domain": "@outputs('Compose_Cosmos_Query')?['domain']",
+                    "action": "@appsetting('inboundOrchestrationProfileId')",
+                    "service": "@outputs('Compose_Cosmos_Query')?['service']",
+                    "version": "@outputs('Compose_Cosmos_Query')?['version']",
+                    "notificationType": "@body('Parse_Message')?['notificationType']",
+                    "orderId": "@body('Parse_Message')?['orderId']"
+                  }
+                }
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "serviceBus",
+                "operationId": "sendMessage",
+                "serviceProviderId": "/serviceProviders/serviceBus"
+              }
+            },
+            "runAfter": {
+              "Compose_Engine_Inbound_Request": ["SUCCEEDED"]
+            }
+          },
+          "Response_Accepted": {
+            "type": "Response",
+            "kind": "Http",
+            "inputs": {
+              "statusCode": 202,
+              "body": {
+                "status": "accepted",
+                "source": "@outputs('Compose_Cosmos_Query')?['domain']",
+                "orderId": "@body('Parse_Message')?['orderId']",
+                "correlationId": "@outputs('Compose_Engine_Inbound_Request')?['correlationId']"
+              }
+            },
+            "runAfter": {
+              "Send_Engine_Inbound_Message": ["SUCCEEDED"]
+            }
+          }
+        },
+        "runAfter": {}
+      },
+      "Catch": {
+        "type": "Scope",
+        "actions": {
+          "Response_Failed": {
+            "type": "Response",
+            "kind": "Http",
+            "inputs": {
+              "statusCode": 500,
+              "body": {
+                "code": "ORCHESTRATOR_HTTP_FAILED",
+                "message": "Orchestrator inbound failed"
+              }
+            }
+          }
+        },
+        "runAfter": {
+          "Try": ["Failed", "TimedOut"]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

@@ -1,0 +1,8 @@
+<document>
+  <name>  Generic   Example  </name>
+  <category>priority item</category>
+  <items>
+    <item sku="ABC-01">2</item>
+    <item sku="XYZ-02">5</item>
+  </items>
+</document>
