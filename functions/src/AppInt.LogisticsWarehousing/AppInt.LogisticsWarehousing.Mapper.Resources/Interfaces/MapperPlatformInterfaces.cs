@@ -52,7 +52,7 @@ public interface IFormatReader
 {
     string Format { get; }
 
-    Task<object> ReadAsync(string payload, CancellationToken cancellationToken);
+    Task<object> ReadAsync(string payload, Type declaredType, CancellationToken cancellationToken);
 }
 
 public interface IFormatWriter

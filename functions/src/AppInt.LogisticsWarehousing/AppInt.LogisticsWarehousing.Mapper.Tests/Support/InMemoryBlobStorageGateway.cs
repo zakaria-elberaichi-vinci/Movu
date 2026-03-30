@@ -44,6 +44,12 @@ internal sealed class InMemoryBlobStorageGateway : IBlobStorageGateway
         return Task.FromResult(new BlobStorageReference
         {
             AccountName = target.AccountName,
+            FullFilePath = BlobStorageReferenceParser.GetNormalizedFullFilePath(new BlobStorageReference
+            {
+                Container = target.Container,
+                FolderPath = target.FolderPath,
+                FileName = Path.GetFileName(blobName)
+            }),
             Container = target.Container,
             FolderPath = BlobStoragePathBuilder.NormalizeFolderPath(target.FolderPath),
             FileName = Path.GetFileName(blobName)

@@ -3,10 +3,12 @@ using '_main.bicep'
 param environment = 'qpa'
 
 param logisticsWarehousingSettings = {
-  resourceGroupName: 'rg-appint-qpa-we-logisticswarehousing'
+  resourceGroupName: 'rg-appint-qpa-we-lw'
   resourceGroupNameSuffix: 'logisticswarehousing'
   contractVersion: '1.0.0'
-  functionAppEnvVar: {}
+  functionAppEnvVar: {
+    MapperPlatform__Storage__DefaultAccountName: 'staappintegrationqpa01'
+  }
   tags: {
     CostCenter: '1100X70301'
     Environment: 'qpa'
@@ -15,12 +17,7 @@ param logisticsWarehousingSettings = {
 }
 
 param sharedSettings = {
-  commonResourceGroupName: 'rg-appint-qpa-we-common'
-  commonStorageAccountName: 'cdbs-appint-qpa-we-common'
-  managedIdentity: {
-    name: 'uami-appint-qpa-we-infra'
-    resourceGroupName: 'rg-appint-qpa-we-infra'
-  }
+  commonStorageAccountName: 'staappintqpawefacommon03'
   logAnalytics: {
     workspaceName: 'log-appint-qpa-we'
     resourceGroupName: 'rg-appint-qpa-we-infra'

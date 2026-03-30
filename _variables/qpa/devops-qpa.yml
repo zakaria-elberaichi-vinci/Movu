@@ -4,7 +4,7 @@ variables:
   APPINT_LOCATION_NAME: "westeurope"
   APPINT_SERVICECONNECTION_NAME: "PuratosIntegration-QPA-Pipeline"
   APPINT_COMMON_RESOURCEGROUP: "rg-appint-qpa-we-common"
-  APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP: "rg-appint-qpa-we-logisticswarehousing"
+  APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP: "rg-appint-qpa-we-lw-common"
   APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME: "func-appint-qpa-we-logisticswarehousing01"
   APPINT_APIMSERVICE_RESOURCEGROUP: "rg-appint-qpa-we-infra"
   APPINT_LOCATION_ABREVIATION: "we"

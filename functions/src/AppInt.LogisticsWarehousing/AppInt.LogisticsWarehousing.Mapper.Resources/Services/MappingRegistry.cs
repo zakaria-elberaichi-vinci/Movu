@@ -27,6 +27,18 @@ public sealed class MappingRegistry : IMappingRegistry
                     throw new InvalidOperationException($"No handler was registered for mapping '{pair.Key}'.");
                 }
 
+                if (pair.Value.SourceType != handler.SourceType)
+                {
+                    throw new InvalidOperationException(
+                        $"Mapping '{pair.Key}' defines source type '{pair.Value.SourceType.Name}' but handler '{handler.GetType().Name}' expects '{handler.SourceType.Name}'.");
+                }
+
+                if (pair.Value.TargetType != handler.TargetType)
+                {
+                    throw new InvalidOperationException(
+                        $"Mapping '{pair.Key}' defines target type '{pair.Value.TargetType.Name}' but handler '{handler.GetType().Name}' produces '{handler.TargetType.Name}'.");
+                }
+
                 return new MappingRegistration(pair.Value, handler);
             },
             StringComparer.OrdinalIgnoreCase);
@@ -47,4 +59,3 @@ public sealed class MappingRegistry : IMappingRegistry
         return _registrations.Values.Select(registration => registration.Definition).ToList();
     }
 }
-

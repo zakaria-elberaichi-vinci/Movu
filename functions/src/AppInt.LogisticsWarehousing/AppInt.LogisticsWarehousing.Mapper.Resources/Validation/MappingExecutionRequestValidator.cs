@@ -1,12 +1,19 @@
 using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
+using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
+using AppInt.LogisticsWarehousing.Mapper.Resources.Services;
 using FluentValidation;
+using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Resources.Validation;
 
 public sealed class MappingExecutionRequestValidator : AbstractValidator<MappingExecutionRequest>
 {
-    public MappingExecutionRequestValidator()
+    private readonly string? _defaultAccountName;
+
+    public MappingExecutionRequestValidator(IOptions<MapperStorageOptions>? storageOptions = null)
     {
+        _defaultAccountName = storageOptions?.Value.DefaultAccountName;
+
         RuleFor(request => request.MappingKey)
             .NotEmpty()
             .WithMessage("The mappingKey field is required.");
@@ -29,41 +36,86 @@ public sealed class MappingExecutionRequestValidator : AbstractValidator<Mapping
 
         When(request => request.Input is not null, () =>
         {
-            RuleFor(request => request.Input!.AccountName)
-                .NotEmpty()
-                .WithMessage("The input.accountName field is required.");
-
-            RuleFor(request => request.Input!.Container)
-                .NotEmpty()
-                .WithMessage("The input.container field is required.");
-
-            RuleFor(request => request.Input!.FileName)
-                .NotEmpty()
-                .WithMessage("The input.fileName field is required.")
-                .Must(fileName => !ContainsPathSeparator(fileName))
-                .WithMessage("The input.fileName field cannot contain path separators.")
-                .Must(fileName => !string.IsNullOrWhiteSpace(fileName))
-                .WithMessage("The input.fileName field must contain a file name.");
+            RuleFor(request => request.Input!)
+                .Custom((reference, context) => ValidateReference(reference, "input", context));
         });
 
         When(request => request.Output is not null, () =>
         {
-            RuleFor(request => request.Output!.AccountName)
-                .NotEmpty()
-                .WithMessage("The output.accountName field is required.");
-
-            RuleFor(request => request.Output!.Container)
-                .NotEmpty()
-                .WithMessage("The output.container field is required.");
-
-            RuleFor(request => request.Output!.FileName)
-                .NotEmpty()
-                .WithMessage("The output.fileName field is required.")
-                .Must(fileName => !ContainsPathSeparator(fileName))
-                .WithMessage("The output.fileName field cannot contain path separators.")
-                .Must(fileName => !string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(fileName)))
-                .WithMessage("The output.fileName field must contain a file name.");
+            RuleFor(request => request.Output!)
+                .Custom((reference, context) => ValidateReference(reference, "output", context));
         });
+    }
+
+    private void ValidateReference(BlobStorageReference reference, string fieldPathPrefix, ValidationContext<MappingExecutionRequest> context)
+    {
+        var usesFullFilePath = BlobStorageReferenceParser.UsesFullFilePath(reference);
+        var usesStructuredFields = BlobStorageReferenceParser.UsesStructuredFields(reference);
+
+        if (usesFullFilePath && usesStructuredFields)
+        {
+            context.AddFailure(
+                $"{fieldPathPrefix}.fullFilePath",
+                $"The {fieldPathPrefix}.fullFilePath field cannot be combined with {fieldPathPrefix}.container, {fieldPathPrefix}.folderPath, or {fieldPathPrefix}.fileName.");
+            return;
+        }
+
+        if (!usesFullFilePath && !usesStructuredFields)
+        {
+            context.AddFailure(
+                fieldPathPrefix,
+                $"The {fieldPathPrefix} field must provide either {fieldPathPrefix}.fullFilePath or {fieldPathPrefix}.container and {fieldPathPrefix}.fileName.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(reference.AccountName) && string.IsNullOrWhiteSpace(_defaultAccountName))
+        {
+            context.AddFailure(
+                $"{fieldPathPrefix}.accountName",
+                $"The {fieldPathPrefix}.accountName field is required when no default storage account is configured.");
+        }
+
+        if (usesFullFilePath)
+        {
+            if (!BlobStorageReferenceParser.TryParseFullFilePath(reference.FullFilePath, out _))
+            {
+                context.AddFailure(
+                    $"{fieldPathPrefix}.fullFilePath",
+                    $"The {fieldPathPrefix}.fullFilePath field must include both a container and file name.");
+            }
+
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(reference.Container))
+        {
+            context.AddFailure($"{fieldPathPrefix}.container", $"The {fieldPathPrefix}.container field is required.");
+        }
+
+        if (string.IsNullOrWhiteSpace(reference.FileName))
+        {
+            context.AddFailure($"{fieldPathPrefix}.fileName", $"The {fieldPathPrefix}.fileName field is required.");
+            return;
+        }
+
+        if (ContainsPathSeparator(reference.FileName))
+        {
+            context.AddFailure(
+                $"{fieldPathPrefix}.fileName",
+                $"The {fieldPathPrefix}.fileName field cannot contain path separators.");
+        }
+
+        var fileName = reference.FileName.Trim();
+        var hasValidFileName = string.Equals(fieldPathPrefix, "output", StringComparison.OrdinalIgnoreCase)
+            ? !string.IsNullOrWhiteSpace(Path.GetFileNameWithoutExtension(fileName))
+            : !string.IsNullOrWhiteSpace(fileName);
+
+        if (!hasValidFileName)
+        {
+            context.AddFailure(
+                $"{fieldPathPrefix}.fileName",
+                $"The {fieldPathPrefix}.fileName field must contain a file name.");
+        }
     }
 
     private static bool ContainsPathSeparator(string? value)

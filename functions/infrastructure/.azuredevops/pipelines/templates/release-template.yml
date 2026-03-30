@@ -2,9 +2,6 @@ parameters:
   - name: azureServiceConnection
     type: string
     default: ""
-  - name: azureSubscriptionName
-    type: string
-    default: ""
   - name: azureResourceGroupName
     type: string
     default: ""
@@ -44,11 +41,10 @@ steps:
       useGlobalConfig: false
       inlineScript: |
         az config set bicep.use_binary_from_path=false
+        az account show --query "{subscriptionName:name, subscriptionId:id}" -o table
         az deployment group create \
           --name "$(Build.BuildNumber)_Functions" \
           --mode "Incremental" \
-          --subscription "${{ parameters.azureSubscriptionName }}" \
           --template-file "$(Pipeline.Workspace)/functions/_main.bicep" \
           --parameters "$(Pipeline.Workspace)/functions/_main_${{ parameters.environment }}.bicepparam" \
           --resource-group "${{ parameters.azureResourceGroupName }}"
-

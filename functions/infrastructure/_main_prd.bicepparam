@@ -3,10 +3,12 @@ using '_main.bicep'
 param environment = 'prd'
 
 param logisticsWarehousingSettings = {
-  resourceGroupName: 'rg-appint-prd-ne-logisticswarehousing'
+  resourceGroupName: 'rg-appint-prd-ne-lw'
   resourceGroupNameSuffix: 'logisticswarehousing'
   contractVersion: '1.0.0'
-  functionAppEnvVar: {}
+  functionAppEnvVar: {
+    MapperPlatform__Storage__DefaultAccountName: 'staappintegrationprd01'
+  }
   tags: {
     CostCenter: '1100X70301'
     Environment: 'prd'
@@ -15,12 +17,7 @@ param logisticsWarehousingSettings = {
 }
 
 param sharedSettings = {
-  commonResourceGroupName: 'rg-appint-prd-ne-common'
-  commonStorageAccountName: 'cdbs-appint-prd-ne-common'
-  managedIdentity: {
-    name: 'uami-appint-prd-ne-infra'
-    resourceGroupName: 'rg-appint-prd-ne-infra'
-  }
+  commonStorageAccountName: 'staappintprdnefacommon03'
   logAnalytics: {
     workspaceName: 'log-appint-prd-ne'
     resourceGroupName: 'rg-appint-prd-ne-infra'
