@@ -54,6 +54,94 @@ public sealed class MappingRuntimeTests
     }
 
     [Fact]
+    public async Task JsonFormatReader_Should_Deserialize_Typed_Webhook_Notification_Model()
+    {
+        var reader = new JsonFormatReader();
+        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound-processed-input.json");
+
+        var result = await reader.ReadAsync(payload, typeof(WebhookNotificationEnvelope), CancellationToken.None);
+
+        var typedPayload = result.Should().BeOfType<WebhookNotificationEnvelope>().Subject;
+        typedPayload.Notifications.Should().BeNull();
+        typedPayload.NotificationsType.Should().Be("OrderLineProcessed");
+        typedPayload.Payload.Should().NotBeNull();
+        typedPayload.Payload!.Id.Should().Be("4500098765");
+        typedPayload.Payload.Order.Should().Be("O-1234");
+        typedPayload.Payload.HandlingUnitId.Should().Be("HU-20002");
+    }
+
+    [Fact]
+    public async Task JsonWebhookNotificationToWmtocoMappingHandler_Should_Filter_Unsupported_Notifications_And_Map_Inbound_And_Outbound()
+    {
+        var handler = new JsonWebhookNotificationToWmtocoMappingHandler();
+        var context = new MappingExecutionContext(
+            "corr-webhook",
+            "trace-webhook",
+            new Dictionary<string, string>(),
+            new Dictionary<string, string>());
+        var result = await handler.HandleAsync(
+            new WebhookNotificationEnvelope
+            {
+                Notifications =
+                [
+                    new WebhookNotification
+                    {
+                        NotificationsType = "OrderLineRejected",
+                        Payload = new WebhookNotificationPayload
+                        {
+                            Id = "4500012345",
+                            Order = "I-7890",
+                            HandlingUnitId = "HU-10001"
+                        }
+                    },
+                    new WebhookNotification
+                    {
+                        NotificationsType = "OrderLineProcessed",
+                        Payload = new WebhookNotificationPayload
+                        {
+                            Id = "4500098765",
+                            Order = "O-1234",
+                            HandlingUnitId = "HU-20002"
+                        }
+                    },
+                    new WebhookNotification
+                    {
+                        NotificationsType = "OrderCreated",
+                        Payload = new WebhookNotificationPayload
+                        {
+                            Id = "4500011111",
+                            Order = "I-1111",
+                            HandlingUnitId = "HU-99999"
+                        }
+                    }
+                ]
+            },
+            context,
+            CancellationToken.None);
+
+        result.MessageType.Should().Be("WMTOCO");
+        result.BasicType.Should().Be("WMTCID03");
+        result.Confirmations.Should().HaveCount(2);
+
+        result.Confirmations[0].E1LTCOX.Should().BeEquivalentTo(
+            new WmtocoStorageUnitConfirmationSegment("112", "HU-10001", "X", "MOVUREJECT"));
+        result.Confirmations[0].E1LCOHU.Should().BeNull();
+        result.Confirmations[0].E1LTCOH.Should().BeNull();
+        result.Confirmations[0].E1LTCOI.Should().BeNull();
+
+        result.Confirmations[1].E1LCOHU.Should().BeEquivalentTo(
+            new WmtocoHuDataSegment("4500098765", "0001", "HU-20002", "HU-20002", "X"));
+        result.Confirmations[1].E1LTCOH.Should().BeEquivalentTo(
+            new WmtocoTransferOrderHeaderSegment("112", "4500098765"));
+        result.Confirmations[1].E1LTCOI.Should().BeEquivalentTo(
+            new WmtocoTransferOrderItemSegment("0001", "HU-20002", "X"));
+        result.Confirmations[1].E1LTCOX.Should().BeNull();
+
+        context.Warnings.Should().ContainSingle()
+            .Which.Should().Be("Skipped webhook notification with unsupported type 'OrderCreated'.");
+    }
+
+    [Fact]
     public async Task XmlFormatReader_Should_Deserialize_Typed_Xml_Model()
     {
         var reader = new XmlFormatReader();

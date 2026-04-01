@@ -1,4 +1,3 @@
-using System.Text.Json;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Formats;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
@@ -38,6 +37,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMappingHandler, XmlToJsonBasicMappingHandler>();
         services.AddSingleton<IMappingHandler, JsonToJsonBasicMappingHandler>();
         services.AddSingleton<IMappingHandler, JsonOrderToOrderLinesMappingHandler>();
+        services.AddSingleton<IMappingHandler, JsonWebhookNotificationToWmtocoMappingHandler>();
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
             MappingKeys.XmlToJsonBasic,
@@ -64,6 +64,15 @@ public static class ServiceCollectionExtensions
             [FormatNames.Json, FormatNames.Xml],
             typeof(IncomingOrderEnvelope),
             typeof(OrderLinesResult),
+            "1.0.0"));
+
+        services.AddSingleton<IMappingDefinition>(new MappingDefinition(
+            MappingKeys.JsonWebhookNotificationToWmtoco,
+            "Webhook notification payload to WMTOCO transfer order confirmation payload",
+            FormatNames.Json,
+            [FormatNames.Json, FormatNames.Xml],
+            typeof(WebhookNotificationEnvelope),
+            typeof(WmtocoWebhookResult),
             "1.0.0"));
 
         return services;
