@@ -17,8 +17,6 @@ public sealed class MappingExecutionServiceTests
     [InlineData(MappingKeys.JsonToJsonBasic, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/json-basic/input.json", "Fixtures/Outputs/json-basic/expected.xml", "incoming/json", "basic.json", "warehouse/outbound", "normalized-output")]
     [InlineData(MappingKeys.JsonOrderToOrderLines, FormatNames.Json, FormatNames.Json, "Fixtures/Inputs/json-order-to-order-lines/input.json", "Fixtures/Outputs/json-order-to-order-lines/expected.json", null, "order.json", "normalized/orders", "order-lines")]
     [InlineData(MappingKeys.JsonOrderToOrderLines, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/json-order-to-order-lines/input.json", "Fixtures/Outputs/json-order-to-order-lines/expected.xml", null, "order.json", "normalized/orders", "order-lines")]
-    [InlineData(MappingKeys.MovuOrderConfirmationToSapJsonWmtoco, FormatNames.Json, FormatNames.Json, "Fixtures/Inputs/movu-order-to-wmtord-order-data/input.json", "Fixtures/Outputs/movu-order-to-wmtord-order-data/expected.json", null, "movu-order.json", "normalized/orders", "wmtord-order-data")]
-    [InlineData(MappingKeys.SapWmtocoToSapXmlWmtoco, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/wmtord-order-data-to-sap-xml/input.json", "Fixtures/Outputs/wmtord-order-data-to-sap-xml/expected.xml", null, "wmtord-order-data.json", "sap/orders", "sap-order")]
     public async Task ExecuteAsync_Should_Map_And_Write_Output_Blob(
         string mappingKey,
         string sourceFormat,

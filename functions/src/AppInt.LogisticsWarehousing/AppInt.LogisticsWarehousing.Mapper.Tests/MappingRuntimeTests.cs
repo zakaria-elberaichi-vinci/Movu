@@ -7,7 +7,6 @@ using AppInt.LogisticsWarehousing.Mapper.Resources.Services;
 using AppInt.LogisticsWarehousing.Mapper.Tests.Support;
 using FluentAssertions;
 using System.Xml.Linq;
-using System.Text.Json;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Tests;
 
@@ -52,44 +51,6 @@ public sealed class MappingRuntimeTests
         result.OrderLines.Should().BeEmpty();
         context.Warnings.Should().ContainSingle()
             .Which.Should().Be("The order payload did not contain any order lines to project.");
-    }
-
-    [Fact]
-    public async Task JsonFormatReader_Should_Deserialize_Typed_Movu_Order_Model()
-    {
-        var reader = new JsonFormatReader();
-        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/movu-order-to-wmtord-order-data/input.json");
-
-        var result = await reader.ReadAsync(payload, typeof(MovuInboundOrder), CancellationToken.None);
-
-        var typedPayload = result.Should().BeOfType<MovuInboundOrder>().Subject;
-        typedPayload.Id.Should().Be("I-0003763408");
-        typedPayload.OrderLines.Should().HaveCount(10);
-        typedPayload.OrderLines![2].StorageProfile!.StockId.Should().Be("STOCK-0001");
-    }
-
-    [Fact]
-    public async Task MovuOrderToWmtordOrderDataMappingHandler_Should_Project_Sendable_Notifications_From_Order_Lines()
-    {
-        var reader = new JsonFormatReader();
-        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/movu-order-to-wmtord-order-data/input.json");
-        var typedPayload = (MovuInboundOrder)await reader.ReadAsync(payload, typeof(MovuInboundOrder), CancellationToken.None);
-        var handler = new MovuOrderToWmtordOrderDataMappingHandler();
-        var context = new MappingExecutionContext(
-            "corr-movu",
-            "trace-movu",
-            new Dictionary<string, string>(),
-            new Dictionary<string, string>());
-
-        var result = await handler.HandleAsync(typedPayload, context, CancellationToken.None);
-
-        result.Notifications.Should().HaveCount(9);
-        result.Notifications[0].Payload.Order.Should().Be("I-0003763408");
-        result.Notifications[0].Payload.TerminalId.Should().Be("T-CARR-I");
-        result.Notifications[0].Payload.HandlingUnitId.Should().Be("hu-fmi6nml8i979cnhpcz7v0");
-        result.Notifications[2].Payload.GateId.Should().Be("GATE-A");
-        result.Notifications[8].Payload.HandlingUnitId.Should().Be("0015410687254308276");
-        context.Warnings.Should().ContainSingle();
     }
 
     [Fact]
@@ -158,32 +119,6 @@ public sealed class MappingRuntimeTests
         var xml = writer.Write(document, typeof(XDocument));
 
         xml.Should().Be("<Root><Value>123</Value></Root>");
-    }
-
-    [Fact]
-    public async Task WmtordOrderDataToSapXmlMappingHandler_Should_Project_Wmtoco_Idoc_From_Json()
-    {
-        var reader = new JsonFormatReader();
-        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/wmtord-order-data-to-sap-xml/input.json");
-        var typedPayload = (JsonElement)await reader.ReadAsync(payload, typeof(JsonElement), CancellationToken.None);
-        var handler = new WmtordOrderDataToSapXmlMappingHandler();
-        var context = new MappingExecutionContext(
-            "corr-wmtord",
-            "trace-wmtord",
-            new Dictionary<string, string>(),
-            new Dictionary<string, string>());
-
-        var result = await handler.HandleAsync(typedPayload, context, CancellationToken.None);
-
-        result.Root!.Name.LocalName.Should().Be("Send");
-        result.Descendants().Count(element => element.Name.LocalName == "EDI_DC40").Should().Be(3);
-        result.Descendants().Count(element => element.Name.LocalName == "E2LTCOX002").Should().Be(2);
-        result.Descendants().Count(element => element.Name.LocalName == "E2LTCOH003").Should().Be(1);
-        result.Descendants().Count(element => element.Name.LocalName == "E2LTCOI004").Should().Be(1);
-        result.Descendants().Count(element => element.Name.LocalName == "E2LCOHU000").Should().Be(1);
-        result.Descendants().Single(element => element.Name.LocalName == "NLPLA").Value.Should().Be("MOVUREJECT");
-        result.Descendants().Any(element => element.Name.LocalName == "ARCKEY").Should().BeTrue();
-        context.Warnings.Should().BeEmpty();
     }
 
     [Fact]

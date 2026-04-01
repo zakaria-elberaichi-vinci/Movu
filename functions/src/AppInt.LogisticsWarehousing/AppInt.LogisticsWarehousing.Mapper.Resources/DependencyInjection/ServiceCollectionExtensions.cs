@@ -1,5 +1,4 @@
 using System.Text.Json;
-using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Formats;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
@@ -39,8 +38,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMappingHandler, XmlToJsonBasicMappingHandler>();
         services.AddSingleton<IMappingHandler, JsonToJsonBasicMappingHandler>();
         services.AddSingleton<IMappingHandler, JsonOrderToOrderLinesMappingHandler>();
-        services.AddSingleton<IMappingHandler, MovuOrderToWmtordOrderDataMappingHandler>();
-        services.AddSingleton<IMappingHandler, WmtordOrderDataToSapXmlMappingHandler>();
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
             MappingKeys.XmlToJsonBasic,
@@ -67,24 +64,6 @@ public static class ServiceCollectionExtensions
             [FormatNames.Json, FormatNames.Xml],
             typeof(IncomingOrderEnvelope),
             typeof(OrderLinesResult),
-            "1.0.0"));
-
-        services.AddSingleton<IMappingDefinition>(new MappingDefinition(
-            MappingKeys.MovuOrderConfirmationToSapJsonWmtoco,
-            "MOVU order payload to webhook notification JSON payload",
-            FormatNames.Json,
-            [FormatNames.Json],
-            typeof(MovuInboundOrder),
-            typeof(MovuWebhookNotificationDocument),
-            "1.0.0"));
-
-        services.AddSingleton<IMappingDefinition>(new MappingDefinition(
-            MappingKeys.SapWmtocoToSapXmlWmtoco,
-            "Webhook notification JSON payload to SAP WMTOCO XML document",
-            FormatNames.Json,
-            [FormatNames.Xml],
-            typeof(JsonElement),
-            typeof(XDocument),
             "1.0.0"));
 
         return services;
