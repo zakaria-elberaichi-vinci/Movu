@@ -9,7 +9,7 @@
     {
         ["domain"] = "bemovu1120",
         ["action"] = "inbound",
-        ["service"] = "wmtord",
+        ["service"] = "wmtoid01",
         ["version"] = "1",
         ["correlationId"] = correlationId,
         ["orderId"] = orderId,

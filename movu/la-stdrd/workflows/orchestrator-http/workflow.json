@@ -117,10 +117,10 @@
           "Compose_Cosmos_Query": {
             "type": "Compose",
             "inputs": {
-              "domain": "@coalesce(body('Parse_Message')?['domain'], 'movu')",
-              "action": "@coalesce(body('Parse_Message')?['action'], 'inbound')",
-              "service": "@coalesce(body('Parse_Message')?['service'], 'wmtord')",
-              "version": "@coalesce(body('Parse_Message')?['version'], '1')"
+              "domain": "body('Parse_Message')?['domain']",
+              "action": "body('Parse_Message')?['action']",
+              "service": "body('Parse_Message')?['service']",
+              "version": "body('Parse_Message')?['version']"
             },
             "runAfter": {
               "Parse_Message": [
