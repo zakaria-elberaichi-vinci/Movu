@@ -95,15 +95,8 @@
         <null key="typeId"/>
         <boolean key="released">true</boolean>
 
-        <xsl:choose>
-          <xsl:when test="exists($priorityValue)">
-            <number key="priority">{$priorityValue}</number>
-          </xsl:when>
-          <xsl:otherwise>
-            <null key="priority"/>
-          </xsl:otherwise>
-        </xsl:choose>
-
+        <null key="priority"/>
+         
         <number key="orderLineCount">{$orderLineCount}</number>
         <boolean key="open">true</boolean>
         <null key="barcode"/>
@@ -202,13 +195,15 @@
                 <xsl:otherwise>
                   <map key="storageProfile">
                     
-                    <string key="stockId">{
+                   
+                  <string key="stockId">{
                       replace(normalize-space(string($line/MATNR)), '^0+', '')
-                      || '/'
+                      || '-'
                       || normalize-space(string($line/Z1LTORI/ALTME))
-                      || '/'
+                      || '-'
                       || normalize-space(string($line/CHARG))
-                    }</string>
+                  }</string>
+
 
                    
                     <array key="categories">
