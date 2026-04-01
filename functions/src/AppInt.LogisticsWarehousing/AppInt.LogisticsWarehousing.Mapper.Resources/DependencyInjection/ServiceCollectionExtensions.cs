@@ -71,16 +71,16 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
             MappingKeys.MovuOrderToWmtordOrderData,
-            "MOVU order payload to WMTORD order data JSON payload",
+            "MOVU order payload to webhook notification JSON payload",
             FormatNames.Json,
             [FormatNames.Json],
             typeof(MovuInboundOrder),
-            typeof(WmtordOrderDataDocument),
+            typeof(MovuWebhookNotificationDocument),
             "1.0.0"));
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
             MappingKeys.WmtordOrderDataToSapXml,
-            "WMTORD order data JSON payload to SAP XML document",
+            "Webhook notification JSON payload to SAP WMTOCO XML document",
             FormatNames.Json,
             [FormatNames.Xml],
             typeof(JsonElement),

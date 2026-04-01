@@ -17,6 +17,8 @@ public sealed class MovuInboundOrder
 
     public string? Type { get; init; }
 
+    public string? State { get; init; }
+
     public DateTimeOffset? Due { get; init; }
 
     public IReadOnlyList<MovuInboundOrderLine>? OrderLines { get; init; }
@@ -31,6 +33,10 @@ public sealed class MovuInboundOrderLine
     public string? HandlingUnitId { get; init; }
 
     public string? Gate { get; init; }
+
+    public string? State { get; init; }
+
+    public Dictionary<string, JsonElement>? CustomProperties { get; init; }
 
     public MovuInboundStorageProfile? StorageProfile { get; init; }
 }

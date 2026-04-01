@@ -69,7 +69,7 @@ public sealed class MappingRuntimeTests
     }
 
     [Fact]
-    public async Task MovuOrderToWmtordOrderDataMappingHandler_Should_Skip_Non_Sendable_Lines_And_Project_Header()
+    public async Task MovuOrderToWmtordOrderDataMappingHandler_Should_Project_Sendable_Notifications_From_Order_Lines()
     {
         var reader = new JsonFormatReader();
         var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/movu-order-to-wmtord-order-data/input.json");
@@ -83,14 +83,13 @@ public sealed class MappingRuntimeTests
 
         var result = await handler.HandleAsync(typedPayload, context, CancellationToken.None);
 
-        result.Header.Tanum.Should().Be("I-0003763408");
-        result.Header.Betyp.Should().Be("I");
-        result.Header.Pldat.Should().Be("20260309");
-        result.Lines.Should().HaveCount(7);
-        result.Lines[0].Tapos.Should().Be("10");
-        result.Lines[0].Matnr.Should().Be("STOCK-0001");
-        result.Lines[6].Matnr.Should().Be("5719/CT/0909062639");
-        context.Warnings.Should().HaveCount(3);
+        result.Notifications.Should().HaveCount(9);
+        result.Notifications[0].Payload.Order.Should().Be("I-0003763408");
+        result.Notifications[0].Payload.TerminalId.Should().Be("T-CARR-I");
+        result.Notifications[0].Payload.HandlingUnitId.Should().Be("hu-fmi6nml8i979cnhpcz7v0");
+        result.Notifications[2].Payload.GateId.Should().Be("GATE-A");
+        result.Notifications[8].Payload.HandlingUnitId.Should().Be("0015410687254308276");
+        context.Warnings.Should().ContainSingle();
     }
 
     [Fact]
@@ -162,7 +161,7 @@ public sealed class MappingRuntimeTests
     }
 
     [Fact]
-    public async Task WmtordOrderDataToSapXmlMappingHandler_Should_Project_Header_And_Lines_From_Json()
+    public async Task WmtordOrderDataToSapXmlMappingHandler_Should_Project_Wmtoco_Idoc_From_Json()
     {
         var reader = new JsonFormatReader();
         var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/wmtord-order-data-to-sap-xml/input.json");
@@ -177,13 +176,14 @@ public sealed class MappingRuntimeTests
         var result = await handler.HandleAsync(typedPayload, context, CancellationToken.None);
 
         result.Root!.Name.LocalName.Should().Be("Send");
-        result.Descendants().Count(element => element.Name.LocalName == "EDI_DC40").Should().Be(1);
-        result.Descendants().Single(element => element.Name.LocalName == "TANUM").Value.Should().Be("I-0003763408");
-        result.Descendants().Count(element => element.Name.LocalName == "E2LTORH004").Should().Be(1);
-        result.Descendants().Count(element => element.Name.LocalName == "E2LTORI005GRP").Should().Be(7);
-        result.Descendants().Count(element => element.Name.LocalName == "E2LTORI005").Should().Be(7);
+        result.Descendants().Count(element => element.Name.LocalName == "EDI_DC40").Should().Be(3);
+        result.Descendants().Count(element => element.Name.LocalName == "E2LTCOX002").Should().Be(2);
+        result.Descendants().Count(element => element.Name.LocalName == "E2LTCOH003").Should().Be(1);
+        result.Descendants().Count(element => element.Name.LocalName == "E2LTCOI004").Should().Be(1);
+        result.Descendants().Count(element => element.Name.LocalName == "E2LCOHU000").Should().Be(1);
+        result.Descendants().Single(element => element.Name.LocalName == "NLPLA").Value.Should().Be("MOVUREJECT");
         result.Descendants().Any(element => element.Name.LocalName == "ARCKEY").Should().BeTrue();
-        result.Descendants().Count(element => element.Name.LocalName == "Z1MOVU_STCAT000").Should().BeGreaterThan(0);
+        context.Warnings.Should().BeEmpty();
     }
 
     [Fact]

@@ -1,178 +1,207 @@
 using System.Globalization;
+using System.Text.Json;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
 
-public sealed class MovuOrderToWmtordOrderDataMappingHandler : MappingHandlerBase<MovuInboundOrder, WmtordOrderDataDocument>
+public sealed class MovuOrderToWmtordOrderDataMappingHandler : MappingHandlerBase<MovuInboundOrder, MovuWebhookNotificationDocument>
 {
     private const string PlaceholderLiteral = "string";
+    private const string TransferOrderPrefix = "TO-";
 
     public override string MappingKey => MappingKeys.MovuOrderToWmtordOrderData;
 
-    public override Task<WmtordOrderDataDocument> HandleAsync(
+    public override Task<MovuWebhookNotificationDocument> HandleAsync(
         MovuInboundOrder input,
         MappingExecutionContext context,
         CancellationToken cancellationToken)
     {
-        var lines = new List<WmtordOrderLine>();
+        var notifications = new List<MovuWebhookNotification>();
+        var orderIdentifier = SanitizeRequired(input.Id);
+        var orderType = ResolveOrderType(input.Type, orderIdentifier);
+
+        if (string.IsNullOrWhiteSpace(orderIdentifier))
+        {
+            context.AddWarning("Skipped the MOVU order payload because the order id is missing.");
+            return Task.FromResult(new MovuWebhookNotificationDocument());
+        }
 
         foreach (var candidate in input.OrderLines ?? [])
         {
-            if (!TryMapLine(candidate, lines.Count + 1, context, out var mappedLine) || mappedLine is null)
+            if (!TryMapNotification(input, candidate, orderIdentifier, orderType, context, out var mappedNotification) ||
+                mappedNotification is null)
             {
                 continue;
             }
 
-            lines.Add(mappedLine);
+            notifications.Add(mappedNotification);
         }
 
-        if (lines.Count == 0)
+        if (notifications.Count == 0)
         {
-            context.AddWarning("The MOVU order payload did not contain any sendable order lines.");
+            context.AddWarning("The MOVU order payload did not contain any sendable webhook notifications.");
         }
 
-        return Task.FromResult(new WmtordOrderDataDocument
+        return Task.FromResult(new MovuWebhookNotificationDocument
         {
-            Header = new WmtordHeader
-            {
-                Tanum = SanitizeRequired(input.Id),
-                Betyp = ResolveOrderType(input.Type),
-                Lznum = SanitizeRequired(input.Terminal),
-                Tapri = input.Priority?.ToString(CultureInfo.InvariantCulture) ?? string.Empty,
-                Benum = SanitizeRequired(input.Barcode),
-                Refnr = SanitizeOptional(input.Id),
-                Pldat = input.Due?.UtcDateTime.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
-                Pzeit = input.Due?.UtcDateTime.ToString("HHmmss", CultureInfo.InvariantCulture)
-            },
-            Lines = lines
+            Notifications = notifications
         });
     }
 
-    private static bool TryMapLine(
+    private static bool TryMapNotification(
+        MovuInboundOrder order,
         MovuInboundOrderLine candidate,
-        int lineIndex,
+        string orderIdentifier,
+        string orderType,
         MappingExecutionContext context,
-        out WmtordOrderLine? mappedLine)
+        out MovuWebhookNotification? mappedNotification)
     {
-        mappedLine = null;
+        mappedNotification = null;
 
-        if (candidate.StorageProfile is null)
+        var handlingUnitId = SanitizeRequired(candidate.HandlingUnitId);
+        if (string.IsNullOrWhiteSpace(handlingUnitId))
         {
-            context.AddWarning($"Skipped MOVU order line '{candidate.Id ?? "<missing>"}' because storageProfile is missing.");
+            context.AddWarning($"Skipped MOVU order line '{candidate.Id ?? "<missing>"}' because handlingUnitId is missing.");
             return false;
         }
 
-        if (IsPlaceholderValue(candidate.Id) ||
-            IsPlaceholderValue(candidate.HandlingUnitId) ||
-            IsPlaceholderValue(candidate.StorageProfile.StockId))
+        if (string.IsNullOrWhiteSpace(orderType))
         {
-            context.AddWarning($"Skipped MOVU order line '{candidate.Id ?? "<missing>"}' because it only contains placeholder values.");
+            context.AddWarning($"Skipped MOVU order line '{candidate.Id ?? "<missing>"}' because the order type could not be resolved.");
             return false;
         }
 
-        mappedLine = new WmtordOrderLine
+        var transferOrderNumber = orderType == "Out"
+            ? ResolveTransferOrderNumber(candidate.Id, order.Id)
+            : null;
+
+        if (orderType == "Out" && string.IsNullOrWhiteSpace(transferOrderNumber))
         {
-            Tapos = (lineIndex * 10).ToString(CultureInfo.InvariantCulture),
-            Matnr = SanitizeRequired(candidate.StorageProfile.StockId),
-            Charg = ResolveBatch(candidate.StorageProfile.CustomProperties),
-            Letyp = SanitizeRequired(candidate.StorageProfile.CarrierType),
-            Nlenr = SanitizeRequired(candidate.HandlingUnitId),
-            Lgtor = SanitizeOptional(candidate.Gate),
-            Bestq = SanitizeOptional(candidate.StorageProfile.Quality),
-            Nsola = FormatNumber(candidate.StorageProfile.Quantity),
-            Vfdat = candidate.StorageProfile.BestBefore?.UtcDateTime.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
-            Z1ltori = CreateMetrics(candidate.StorageProfile.Dimensions?.Weight),
-            ZmatmasClaf = CreateDimensions(candidate.StorageProfile.Dimensions),
-            Z1movuStcat = CreateStorageCategories(candidate.StorageProfile)
+            context.AddWarning($"Skipped MOVU order line '{candidate.Id ?? "<missing>"}' because no transfer order number could be resolved for an outbound notification.");
+            return false;
+        }
+
+        mappedNotification = new MovuWebhookNotification
+        {
+            NotificationsType = FirstNonEmpty(
+                ResolveCustomProperty(candidate.CustomProperties, "notificationsType"),
+                ResolveCustomProperty(candidate.CustomProperties, "notificationType"),
+                ResolveCustomProperty(order.CustomProperties, "notificationsType"),
+                ResolveCustomProperty(order.CustomProperties, "notificationType")),
+            NotificationsId = FirstNonEmpty(
+                ResolveCustomProperty(candidate.CustomProperties, "notificationsId"),
+                ResolveCustomProperty(candidate.CustomProperties, "notificationId"),
+                ResolveCustomProperty(order.CustomProperties, "notificationsId"),
+                ResolveCustomProperty(order.CustomProperties, "notificationId")),
+            TimeStamp = FirstNonEmpty(
+                ResolveCustomProperty(candidate.CustomProperties, "timeStamp"),
+                ResolveCustomProperty(order.CustomProperties, "timeStamp")),
+            ContextType = FirstNonEmpty(
+                ResolveCustomProperty(candidate.CustomProperties, "contextType"),
+                ResolveCustomProperty(order.CustomProperties, "contextType")),
+            Payload = new MovuWebhookNotificationPayload
+            {
+                Id = transferOrderNumber,
+                Order = orderIdentifier,
+                TerminalId = SanitizeOptional(order.Terminal),
+                GateId = SanitizeOptional(candidate.Gate),
+                HandlingUnitId = handlingUnitId
+            }
         };
 
         return true;
     }
 
-    private static WmtordLineMetrics CreateMetrics(double? weight)
+    private static string? ResolveCustomProperty(Dictionary<string, JsonElement>? properties, string key)
     {
-        var weightValue = FormatNumber(weight);
-
-        return new WmtordLineMetrics
+        if (properties is null)
         {
-            Ntgew = weightValue,
-            Brgew = weightValue,
-            PalCount = "1"
+            return null;
+        }
+
+        if (!TryGetCaseInsensitive(properties, key, out var value))
+        {
+            return null;
+        }
+
+        return ExtractScalarValue(value);
+    }
+
+    private static bool TryGetCaseInsensitive(
+        Dictionary<string, JsonElement> values,
+        string key,
+        out JsonElement value)
+    {
+        if (values.TryGetValue(key, out value))
+        {
+            return true;
+        }
+
+        foreach (var pair in values)
+        {
+            if (pair.Key.Equals(key, StringComparison.OrdinalIgnoreCase))
+            {
+                value = pair.Value;
+                return true;
+            }
+        }
+
+        value = default;
+        return false;
+    }
+
+    private static string? ExtractScalarValue(JsonElement value)
+    {
+        return value.ValueKind switch
+        {
+            JsonValueKind.Null => null,
+            JsonValueKind.Undefined => null,
+            JsonValueKind.String => SanitizeOptional(value.GetString()),
+            JsonValueKind.Number => value.ToString(),
+            JsonValueKind.True => bool.TrueString,
+            JsonValueKind.False => bool.FalseString,
+            JsonValueKind.Object when value.TryGetProperty("root", out var rootValue) => ExtractScalarValue(rootValue),
+            _ => SanitizeOptional(value.ToString())
         };
     }
 
-    private static IReadOnlyList<WmtordClassification> CreateDimensions(MovuInboundDimensions? dimensions)
+    private static string ResolveOrderType(string? type, string? orderIdentifier)
     {
-        var classifications = new List<WmtordClassification>();
-
-        AddDimension(classifications, "PALLET_LENGTH_CM", dimensions?.Length);
-        AddDimension(classifications, "PALLET_WIDTH_CM", dimensions?.Width);
-        AddDimension(classifications, "PALLET_HEIGHT_CM", dimensions?.Height);
-
-        return classifications;
-    }
-
-    private static void AddDimension(List<WmtordClassification> target, string name, double? value)
-    {
-        var formattedValue = FormatNumber(value);
-        if (string.IsNullOrEmpty(formattedValue))
+        if (!string.IsNullOrWhiteSpace(type))
         {
-            return;
+            return type.Trim().StartsWith("in", StringComparison.OrdinalIgnoreCase)
+                ? "In"
+                : type.Trim().StartsWith("out", StringComparison.OrdinalIgnoreCase)
+                    ? "Out"
+                    : string.Empty;
         }
 
-        target.Add(new WmtordClassification
+        if (!string.IsNullOrWhiteSpace(orderIdentifier))
         {
-            Atnam = name,
-            Ausp1 = formattedValue
-        });
-    }
-
-    private static IReadOnlyList<WmtordStorageCategory> CreateStorageCategories(MovuInboundStorageProfile storageProfile)
-    {
-        return (storageProfile.StorageCategories ?? [])
-            .Where(category => !string.IsNullOrWhiteSpace(category))
-            .Select(category => new WmtordStorageCategory
-            {
-                MovCrtyp = SanitizeOptional(storageProfile.CarrierType),
-                MovStcat = category.Trim()
-            })
-            .ToList();
-    }
-
-    private static string ResolveBatch(IReadOnlyDictionary<string, string>? customProperties)
-    {
-        if (customProperties is null)
-        {
-            return string.Empty;
+            return orderIdentifier.Trim().StartsWith("I-", StringComparison.OrdinalIgnoreCase)
+                ? "In"
+                : orderIdentifier.Trim().StartsWith("O-", StringComparison.OrdinalIgnoreCase)
+                    ? "Out"
+                    : string.Empty;
         }
 
-        return FirstNonEmpty(
-            GetDictionaryValue(customProperties, "batch"),
-            GetDictionaryValue(customProperties, "lot"),
-            GetDictionaryValue(customProperties, "supplierLot"));
+        return string.Empty;
     }
 
-    private static string? GetDictionaryValue(IReadOnlyDictionary<string, string> values, string key)
+    private static string? ResolveTransferOrderNumber(string? lineIdentifier, string? orderIdentifier)
     {
-        return values.TryGetValue(key, out var value)
-            ? value
-            : values.FirstOrDefault(pair => pair.Key.Equals(key, StringComparison.OrdinalIgnoreCase)).Value;
-    }
-
-    private static string ResolveOrderType(string? type)
-    {
-        if (string.IsNullOrWhiteSpace(type))
+        var candidate = FirstNonEmpty(lineIdentifier, orderIdentifier);
+        if (string.IsNullOrWhiteSpace(candidate))
         {
-            return string.Empty;
+            return null;
         }
 
-        return type.Trim().StartsWith("in", StringComparison.OrdinalIgnoreCase)
-            ? "I"
-            : type.Trim().StartsWith("out", StringComparison.OrdinalIgnoreCase)
-                ? "O"
-                : type.Trim().ToUpperInvariant();
+        var trimmedCandidate = candidate.Trim();
+        return trimmedCandidate.StartsWith(TransferOrderPrefix, StringComparison.OrdinalIgnoreCase)
+            ? trimmedCandidate[TransferOrderPrefix.Length..]
+            : trimmedCandidate;
     }
 
     private static string SanitizeRequired(string? value)
@@ -195,7 +224,7 @@ public sealed class MovuOrderToWmtordOrderDataMappingHandler : MappingHandlerBas
             value.Trim().Equals(PlaceholderLiteral, StringComparison.OrdinalIgnoreCase);
     }
 
-    private static string FirstNonEmpty(params string?[] values)
+    private static string? FirstNonEmpty(params string?[] values)
     {
         foreach (var value in values)
         {
@@ -206,19 +235,6 @@ public sealed class MovuOrderToWmtordOrderDataMappingHandler : MappingHandlerBas
             }
         }
 
-        return string.Empty;
-    }
-
-    private static string? FormatNumber(double? value)
-    {
-        if (value is null)
-        {
-            return null;
-        }
-
-        var roundedValue = Math.Round(value.Value, 3, MidpointRounding.AwayFromZero);
-        return Math.Abs(roundedValue % 1) < double.Epsilon
-            ? roundedValue.ToString("0", CultureInfo.InvariantCulture)
-            : roundedValue.ToString("0.###", CultureInfo.InvariantCulture);
+        return null;
     }
 }

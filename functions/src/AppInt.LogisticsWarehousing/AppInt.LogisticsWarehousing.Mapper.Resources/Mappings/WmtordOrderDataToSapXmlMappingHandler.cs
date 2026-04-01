@@ -8,8 +8,13 @@ namespace AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
 
 public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<JsonElement, XDocument>
 {
-    private static readonly XNamespace SendNamespace = "http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTOID01//750/Send";
-    private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTOID01//750";
+    private const string WarehouseNumber = "112";
+    private const string ConfirmedValue = "X";
+    private const string RejectStorageBin = "MOVUREJECT";
+    private const string TransferOrderItem = "0001";
+
+    private static readonly XNamespace SendNamespace = "http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send";
+    private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750";
     private static readonly XNamespace CommonNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/";
 
     public override string MappingKey => MappingKeys.WmtordOrderDataToSapXml;
@@ -19,87 +24,57 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
         MappingExecutionContext context,
         CancellationToken cancellationToken)
     {
-        var headerInput = GetPropertyOrDefault(input, "header");
-        var header = CreateTypesElement("E2LTORH004",
-            CreateTypesElement("TANUM", GetString(headerInput, "tanum")),
-            CreateTypesElement("BETYP", GetString(headerInput, "betyp")),
-            CreateTypesElement("LZNUM", GetString(headerInput, "lznum")),
-            CreateTypesElement("TAPRI", GetString(headerInput, "tapri")),
-            CreateTypesElement("BENUM", GetString(headerInput, "benum")));
+        var sendElement = new XElement(SendNamespace + "Send");
+        var notifications = EnumerateNotifications(input).ToList();
 
-        AddOptionalTypesElement(header, "REFNR", GetOptionalString(headerInput, "refnr"));
-        AddOptionalTypesElement(header, "PLDAT", GetOptionalString(headerInput, "pldat"));
-
-        foreach (var line in EnumerateArrayOrEmpty(input, "lines"))
+        if (notifications.Count == 0)
         {
-            var lineGroup = CreateTypesElement("E2LTORI005GRP");
-            var lineElement = CreateTypesElement("E2LTORI005",
-                CreateTypesElement("TAPOS", GetString(line, "tapos")),
-                CreateTypesElement("MATNR", GetString(line, "matnr")),
-                CreateTypesElement("CHARG", GetString(line, "charg")),
-                CreateTypesElement("LETYP", GetString(line, "letyp")));
-
-            AddOptionalTypesElement(lineElement, "NLENR", GetOptionalString(line, "nlenr"));
-            AddOptionalTypesElement(lineElement, "LGTOR", GetOptionalString(line, "lgtor"));
-            AddOptionalTypesElement(lineElement, "BESTQ", GetOptionalString(line, "bestq"));
-            AddOptionalTypesElement(lineElement, "NSOLA", GetOptionalString(line, "nsola"));
-            AddOptionalTypesElement(lineElement, "VFDAT", GetOptionalString(line, "vfdat"));
-
-            var metricsInput = GetPropertyOrDefault(line, "z1ltori");
-            var netWeight = GetOptionalString(metricsInput, "ntgew");
-            var grossWeight = GetOptionalString(metricsInput, "brgew");
-            var palletCount = GetOptionalString(metricsInput, "palCount");
-            if (!string.IsNullOrWhiteSpace(netWeight) ||
-                !string.IsNullOrWhiteSpace(grossWeight) ||
-                !string.IsNullOrWhiteSpace(palletCount))
-            {
-                var metrics = CreateTypesElement("Z1LTORI000");
-                AddOptionalTypesElement(metrics, "NTGEW", netWeight);
-                AddOptionalTypesElement(metrics, "BRGEW", grossWeight);
-                AddOptionalTypesElement(metrics, "PAL_COUNT", palletCount);
-                lineGroup.Add(metrics);
-            }
-
-            foreach (var classification in EnumerateArrayOrEmpty(line, "zmatmasClaf"))
-            {
-                lineGroup.Add(CreateTypesElement("ZMATMAS_CLAF000",
-                    CreateTypesElement("ATNAM", GetString(classification, "atnam")),
-                    CreateTypesElement("AUSP1", GetString(classification, "ausp1"))));
-            }
-
-            foreach (var storageCategory in EnumerateArrayOrEmpty(line, "z1movuStcat"))
-            {
-                var storageCategoryElement = CreateTypesElement("Z1MOVU_STCAT000");
-                AddOptionalTypesElement(storageCategoryElement, "MOV_CRTYP", GetOptionalString(storageCategory, "movCrtyp"));
-                AddOptionalTypesElement(storageCategoryElement, "MOV_STCAT", GetOptionalString(storageCategory, "movStcat"));
-                AddOptionalTypesElement(storageCategoryElement, "MOV_CPROP", GetOptionalString(storageCategory, "movCprop"));
-                lineGroup.Add(storageCategoryElement);
-            }
-
-            lineGroup.AddFirst(lineElement);
-            header.Add(lineGroup);
+            context.AddWarning("The webhook notification payload did not contain any sendable notifications.");
         }
 
-        var controlRecord = CreateSegment("EDI_DC40",
-            CreateCommonElement("TABNAM", "EDI_DC40"),
-            CreateCommonElement("MANDT", "100"),
-            CreateCommonElement("DOCNUM", string.Empty),
-            CreateCommonElement("DIRECT", "2"),
-            CreateCommonElement("IDOCTYP", "WMTOID01"),
-            CreateCommonElement("CIMTYP", "ZWMTOID01_EWMS"),
-            CreateCommonElement("MESTYP", "WMTORD"),
-            CreateCommonElement("STDMES", "WMTORD"),
-            CreateCommonElement("SNDPRT", "LS"),
-            CreateCommonElement("CREDAT", GetOptionalString(headerInput, "pldat") ?? string.Empty),
-            CreateCommonElement("CRETIM", GetOptionalString(headerInput, "pzeit") ?? string.Empty),
-            CreateCommonElement("REFMES", FirstNonEmpty(GetOptionalString(headerInput, "refnr"), GetOptionalString(headerInput, "tanum"))),
-            CreateCommonElement("ARCKEY", "PENDING_CORRELATION"));
+        for (var index = 0; index < notifications.Count; index++)
+        {
+            var notification = notifications[index];
+            var payload = GetPropertyOrDefault(notification, "payload");
+            var order = GetOptionalString(payload, "order");
+            var handlingUnitId = GetOptionalString(payload, "handlingUnitId");
 
-        return Task.FromResult(new XDocument(
-            new XElement(SendNamespace + "Send",
-                new XElement(SendNamespace + "idocData",
-                    controlRecord,
-                    header))));
+            if (string.IsNullOrWhiteSpace(order) || string.IsNullOrWhiteSpace(handlingUnitId))
+            {
+                context.AddWarning("Skipped a webhook notification because payload.order or payload.handlingUnitId is missing.");
+                continue;
+            }
+
+            var timestamp = ResolveTimestamp(notification);
+            var docNumber = (index + 1).ToString();
+            var idocData = new XElement(SendNamespace + "idocData",
+                CreateControlRecord(docNumber, timestamp, payload));
+
+            if (order.StartsWith("I-", StringComparison.OrdinalIgnoreCase))
+            {
+                idocData.Add(CreateInboundConfirmationSegment(docNumber, notification, payload));
+            }
+            else if (order.StartsWith("O-", StringComparison.OrdinalIgnoreCase))
+            {
+                var transferOrderNumber = GetOptionalString(payload, "id");
+                if (string.IsNullOrWhiteSpace(transferOrderNumber))
+                {
+                    context.AddWarning($"Skipped outbound webhook notification for order '{order}' because payload.id is missing.");
+                    continue;
+                }
+
+                idocData.Add(CreateOutboundConfirmationSegment(docNumber, transferOrderNumber, handlingUnitId));
+            }
+            else
+            {
+                context.AddWarning($"Skipped webhook notification because payload.order '{order}' does not identify an inbound or outbound order.");
+                continue;
+            }
+
+            sendElement.Add(idocData);
+        }
+
+        return Task.FromResult(new XDocument(sendElement));
     }
 
     private static XElement CreateSegment(string name, params object[] content)
@@ -126,6 +101,83 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
         }
 
         parent.Add(CreateTypesElement(elementName, value));
+    }
+
+    private static XElement CreateTypesValueElement(string docNumber, string name, params object[] content)
+        => CreateSegment(name, CreateTypesElement("DATAHEADERCOLUMN_DOCNUM", docNumber), content);
+
+    private static XElement CreateControlRecord(string docNumber, DateTimeOffset timestamp, JsonElement payload)
+    {
+        return CreateSegment("EDI_DC40",
+            CreateCommonElement("TABNAM", "EDI_DC40"),
+            CreateCommonElement("MANDT", "100"),
+            CreateCommonElement("DOCNUM", docNumber),
+            CreateCommonElement("DIRECT", "2"),
+            CreateCommonElement("IDOCTYP", "WMTCID03"),
+            CreateCommonElement("MESTYP", "WMTOCO"),
+            CreateCommonElement("SNDPOR", string.Empty),
+            CreateCommonElement("SNDPRT", "LS"),
+            CreateCommonElement("SNDPRN", "BEMOVU1120"),
+            CreateCommonElement("RCVPOR", string.Empty),
+            CreateCommonElement("RCVPRT", string.Empty),
+            CreateCommonElement("RCVPRN", string.Empty),
+            CreateCommonElement("CREDAT", timestamp.UtcDateTime.ToString("yyyyMMdd")),
+            CreateCommonElement("CRETIM", timestamp.UtcDateTime.ToString("HHmmss")),
+            CreateCommonElement("REFMES", FirstNonEmpty(GetOptionalString(payload, "order"), GetOptionalString(payload, "id"))),
+            CreateCommonElement("ARCKEY", "PENDING_CORRELATION"));
+    }
+
+    private static XElement CreateInboundConfirmationSegment(string docNumber, JsonElement notification, JsonElement payload)
+    {
+        var segment = CreateTypesValueElement(docNumber, "E2LTCOX002",
+            CreateTypesElement("LGNUM", WarehouseNumber),
+            CreateTypesElement("LENUM", GetString(payload, "handlingUnitId")),
+            CreateTypesElement("SQUIT", ConfirmedValue));
+
+        if (IsRejectedNotification(notification))
+        {
+            segment.Add(CreateTypesElement("NLPLA", RejectStorageBin));
+        }
+
+        return segment;
+    }
+
+    private static XElement CreateOutboundConfirmationSegment(string docNumber, string transferOrderNumber, string handlingUnitId)
+    {
+        var huData = CreateTypesValueElement(docNumber, "E2LCOHU000",
+            CreateTypesElement("TANUM", transferOrderNumber),
+            CreateTypesElement("TAPOS", TransferOrderItem),
+            CreateTypesElement("VONHU", handlingUnitId),
+            CreateTypesElement("NACHU", handlingUnitId),
+            CreateTypesElement("HUENT", ConfirmedValue));
+
+        var item = CreateTypesValueElement(docNumber, "E2LTCOI004",
+            CreateTypesElement("TAPOS", TransferOrderItem),
+            CreateTypesElement("LENUM", handlingUnitId),
+            CreateTypesElement("VQUIT", ConfirmedValue),
+            huData);
+
+        return CreateTypesValueElement(docNumber, "E2LTCOH003",
+            CreateTypesElement("LGNUM", WarehouseNumber),
+            CreateTypesElement("TANUM", transferOrderNumber),
+            item);
+    }
+
+    private static bool IsRejectedNotification(JsonElement notification)
+    {
+        var notificationType = FirstNonEmpty(
+            GetOptionalString(notification, "notificationsType"),
+            GetOptionalString(notification, "notificationType"));
+
+        return string.Equals(notificationType, "OrderLineRejected", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static DateTimeOffset ResolveTimestamp(JsonElement notification)
+    {
+        var rawTimestamp = GetOptionalString(notification, "timeStamp");
+        return DateTimeOffset.TryParse(rawTimestamp, out var parsedTimestamp)
+            ? parsedTimestamp
+            : DateTimeOffset.UtcNow;
     }
 
     private static JsonElement GetPropertyOrDefault(JsonElement element, string propertyName)
@@ -166,6 +218,24 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
         }
 
         return property.EnumerateArray();
+    }
+
+    private static IEnumerable<JsonElement> EnumerateNotifications(JsonElement input)
+    {
+        var notifications = GetPropertyOrDefault(input, "notifications");
+        if (notifications.ValueKind == JsonValueKind.Array)
+        {
+            return notifications.EnumerateArray();
+        }
+
+        if (notifications.ValueKind == JsonValueKind.Object)
+        {
+            return [notifications];
+        }
+
+        return input.ValueKind == JsonValueKind.Object && GetPropertyOrDefault(input, "payload").ValueKind == JsonValueKind.Object
+            ? [input]
+            : [];
     }
 
     private static string FirstNonEmpty(params string?[] values)
