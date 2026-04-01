@@ -7,7 +7,7 @@
 
     return new JObject
     {
-        ["domain"] = "movu",
+        ["domain"] = "bemovu1120",
         ["action"] = "inbound",
         ["service"] = "wmtord",
         ["version"] = "1",
