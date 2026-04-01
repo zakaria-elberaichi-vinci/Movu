@@ -8,6 +8,10 @@ namespace AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
 
 public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandlerBase<WebhookNotificationEnvelope, XDocument>
 {
+    private const string InboundStorageUnitDefinition = "E2LTCOX002";
+    private const string OutboundHuDefinition = "E2LCOHU000";
+    private const string OutboundHeaderDefinition = "E2LTCOH003";
+    private const string OutboundItemDefinition = "E2LTCOI004";
     private const string WarehouseNumber = "112";
     private const string TransferOrderItem = "0001";
     private const string YesFlag = "X";
@@ -136,8 +140,8 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
             }
 
             segments.Add(
-                CreateSegment(
-                    "E1LTCOX",
+                CreateDefinitionSegment(
+                    InboundStorageUnitDefinition,
                     CreateTypesElement("LGNUM", WarehouseNumber),
                     CreateTypesElement("LENUM", handlingUnitId),
                     CreateTypesElement("SQUIT", YesFlag),
@@ -170,8 +174,8 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
             }
 
             segments.Add(
-                CreateSegment(
-                    "E1LCOHU",
+                CreateDefinitionSegment(
+                    OutboundHuDefinition,
                     CreateTypesElement("TANUM", transferOrderNumber),
                     CreateTypesElement("TAPOS", TransferOrderItem),
                     CreateTypesElement("VONHU", handlingUnitId),
@@ -179,17 +183,15 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
                     CreateTypesElement("HUENT", YesFlag)));
 
             segments.Add(
-                CreateSegment(
-                    "E1LTCOH",
+                CreateDefinitionSegment(
+                    OutboundHeaderDefinition,
                     CreateTypesElement("LGNUM", WarehouseNumber),
-                    CreateTypesElement("TANUM", transferOrderNumber)));
-
-            segments.Add(
-                CreateSegment(
-                    "E1LTCOI",
-                    CreateTypesElement("TAPOS", TransferOrderItem),
-                    CreateTypesElement("LENUM", handlingUnitId),
-                    CreateTypesElement("VQUIT", YesFlag)));
+                    CreateTypesElement("TANUM", transferOrderNumber),
+                    CreateDefinitionSegment(
+                        OutboundItemDefinition,
+                        CreateTypesElement("TAPOS", TransferOrderItem),
+                        CreateTypesElement("LENUM", handlingUnitId),
+                        CreateTypesElement("VQUIT", YesFlag))));
 
             idocData = new XElement(SendNamespace + "idocData", segments);
 
@@ -210,8 +212,8 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
 
     private static XElement CreateControlRecord(DateTimeOffset timestamp, string referenceMessage)
     {
-        return CreateSegment(
-            "EDI_DC40",
+        var controlRecord = new XElement(
+            TypesNamespace + "EDI_DC40",
             CreateCommonElement("TABNAM", "EDI_DC40"),
             CreateCommonElement("MANDT", "100"),
             CreateCommonElement("DOCNUM", string.Empty),
@@ -225,13 +227,15 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
             CreateCommonElement("CRETIM", timestamp.ToString("HHmmss")),
             CreateCommonElement("REFMES", referenceMessage),
             CreateCommonElement("ARCKEY", PendingCorrelation));
+
+        controlRecord.SetAttributeValue("SEGMENT", "1");
+
+        return controlRecord;
     }
 
-    private static XElement CreateSegment(string name, params object?[] content)
+    private static XElement CreateDefinitionSegment(string name, params object?[] content)
     {
-        var element = new XElement(TypesNamespace + name, content.Where(static item => item is not null));
-        element.SetAttributeValue("SEGMENT", "1");
-        return element;
+        return new XElement(TypesNamespace + name, content.Where(static item => item is not null));
     }
 
     private static XElement CreateTypesElement(string name, string value)
