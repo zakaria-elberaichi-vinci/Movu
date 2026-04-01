@@ -2,27 +2,14 @@
   "openapi": "3.0.1",
   "info": {
     "title": "__CUSTOMER_DISPLAY_NAME__ Outbound API",
-    "description": "__CUSTOMER_DISPLAY_NAME__ outbound order operations exposed through APIM.",
+    "description": "Template outbound API with standard mock order operations for __CUSTOMER_DISPLAY_NAME__.",
     "version": "1.0.0"
   },
   "paths": {
     "/api/v3/orders": {
-      "get": {
-        "tags": ["Orders"],
-        "summary": "Get orders",
-        "operationId": "GetOrders",
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "400": {
-            "description": "Bad Request"
-          }
-        }
-      },
       "post": {
         "tags": ["Orders"],
-        "summary": "Upsert order",
+        "summary": "Create or upsert order (mock)",
         "operationId": "UpsertOrder",
         "requestBody": {
           "required": true,
@@ -40,9 +27,6 @@
           },
           "400": {
             "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
           }
         }
       }
@@ -50,7 +34,7 @@
     "/api/v3/orders/{id}": {
       "get": {
         "tags": ["Orders"],
-        "summary": "Get order by id",
+        "summary": "Get order by id (mock)",
         "operationId": "GetOrderById",
         "parameters": [
           {
@@ -66,9 +50,6 @@
           "200": {
             "description": "OK"
           },
-          "400": {
-            "description": "Bad Request"
-          },
           "404": {
             "description": "Not Found"
           }
@@ -76,7 +57,7 @@
       },
       "patch": {
         "tags": ["Orders"],
-        "summary": "Patch order",
+        "summary": "Patch order (mock)",
         "operationId": "PatchOrder",
         "parameters": [
           {
@@ -107,47 +88,6 @@
           },
           "404": {
             "description": "Not Found"
-          }
-        }
-      }
-    },
-    "/api/v3/orders/{id}/orderlines": {
-      "post": {
-        "tags": ["Orders"],
-        "summary": "Create order lines",
-        "operationId": "PostOrderLines",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "required": true,
-          "content": {
-            "application/json": {
-              "schema": {
-                "type": "object"
-              }
-            }
-          }
-        },
-        "responses": {
-          "201": {
-            "description": "Created"
-          },
-          "400": {
-            "description": "Bad Request"
-          },
-          "404": {
-            "description": "Not Found"
-          },
-          "409": {
-            "description": "Conflict"
           }
         }
       }

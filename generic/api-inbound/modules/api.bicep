@@ -5,7 +5,6 @@ param apiName string
 param apiDisplayName string
 param apiPath string
 param openApiSpec string
-param defaultPolicyXml string
 
 resource apim 'Microsoft.ApiManagement/service@2022-08-01' existing = {
   name: apimServiceName
@@ -31,7 +30,7 @@ resource apiPolicy 'Microsoft.ApiManagement/service/apis/policies@2022-08-01' = 
   name: 'policy'
   properties: {
     format: 'rawxml'
-    value: defaultPolicyXml
+    value: loadTextContent('../configs/policies/default.xml')
   }
 }
 

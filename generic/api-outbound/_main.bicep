@@ -6,8 +6,6 @@ param customerDisplayName string = 'Customer'
 param apiName string = ''
 param apiDisplayName string = ''
 param apiPath string = ''
-param backendName string = ''
-param backendUrl string = 'http://172.28.2.22:5000'
 param subscriptionKeyVaultName string = ''
 param subscriptionKeySecretName string = ''
 param openApiSpec string = ''
@@ -15,7 +13,6 @@ param openApiSpec string = ''
 var resolvedApiName = empty(apiName) ? '${customerName}-outbound' : apiName
 var resolvedApiDisplayName = empty(apiDisplayName) ? '${customerDisplayName}-Outbound' : apiDisplayName
 var resolvedApiPath = empty(apiPath) ? '${customerName}-outbound' : apiPath
-var resolvedBackendName = empty(backendName) ? '${resolvedApiName}-backend' : backendName
 var resolvedSubscriptionKeySecretName = empty(subscriptionKeySecretName) ? '${customerName}-apim-subscription-key' : subscriptionKeySecretName
 var resolvedOpenApiSpec = empty(openApiSpec)
   ? replace(
@@ -29,15 +26,6 @@ var resolvedOpenApiSpec = empty(openApiSpec)
     )
   : openApiSpec
 
-module backends './modules/backends.bicep' = {
-  name: '${resolvedApiName}-backends'
-  params: {
-    apimServiceName: apimServiceName
-    backendName: resolvedBackendName
-    backendUrl: backendUrl
-  }
-}
-
 module api './modules/api.bicep' = {
   name: '${resolvedApiName}-api'
   params: {
@@ -46,39 +34,11 @@ module api './modules/api.bicep' = {
     apiDisplayName: resolvedApiDisplayName
     apiPath: resolvedApiPath
     openApiSpec: resolvedOpenApiSpec
-    defaultPolicyXml: loadTextContent('./configs/policies/default.xml')
     subscriptionKeyVaultName: subscriptionKeyVaultName
     subscriptionKeySecretName: resolvedSubscriptionKeySecretName
     apiSubscriptionName: '${customerName}-subscription'
     apiSubscriptionDisplayName: '${customerDisplayName} Subscription'
   }
-  dependsOn: [
-    backends
-  ]
-}
-
-module opGetOrders './modules/operations/Generic.bicep' = {
-  name: '${resolvedApiName}-opGetOrders'
-  params: {
-    apimServiceName: apimServiceName
-    apiName: resolvedApiName
-    operationName: 'GetOrders'
-    displayName: 'Get Orders'
-    method: 'GET'
-    urlTemplate: '/api/v3/orders'
-    policyXml: loadTextContent('./configs/policies/GetOrder.xml')
-    responses: [
-      {
-        statusCode: 200
-        description: 'OK'
-      }
-      {
-        statusCode: 400
-        description: 'Bad Request'
-      }
-    ]
-  }
-  dependsOn: [ api ]
 }
 
 module opGetOrderById './modules/operations/Generic.bicep' = {
@@ -102,10 +62,6 @@ module opGetOrderById './modules/operations/Generic.bicep' = {
       {
         statusCode: 200
         description: 'OK'
-      }
-      {
-        statusCode: 400
-        description: 'Bad Request'
       }
       {
         statusCode: 404
@@ -169,49 +125,6 @@ module opPostOrders './modules/operations/Generic.bicep' = {
       {
         statusCode: 400
         description: 'Bad Request'
-      }
-      {
-        statusCode: 404
-        description: 'Not Found'
-      }
-    ]
-  }
-  dependsOn: [ api ]
-}
-
-module opPostOrderLines './modules/operations/Generic.bicep' = {
-  name: '${resolvedApiName}-opPostOrderLines'
-  params: {
-    apimServiceName: apimServiceName
-    apiName: resolvedApiName
-    operationName: 'PostOrderLines'
-    displayName: 'Post OrderLines'
-    method: 'POST'
-    urlTemplate: '/api/v3/orders/{id}/orderlines'
-    policyXml: loadTextContent('./configs/policies/PostOrderlines.xml')
-    templateParameters: [
-      {
-        name: 'id'
-        required: true
-        type: 'string'
-      }
-    ]
-    responses: [
-      {
-        statusCode: 201
-        description: 'Created'
-      }
-      {
-        statusCode: 400
-        description: 'Bad Request'
-      }
-      {
-        statusCode: 404
-        description: 'Not Found'
-      }
-      {
-        statusCode: 409
-        description: 'Conflict'
       }
     ]
   }

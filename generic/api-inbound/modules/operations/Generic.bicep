@@ -6,7 +6,7 @@ param operationName string
 param displayName string
 param method string
 param urlTemplate string
-param policyXml string
+param policyXml string = ''
 param templateParameters array = []
 param responses array = []
 
@@ -31,7 +31,7 @@ resource operation 'Microsoft.ApiManagement/service/apis/operations@2022-08-01' 
   }
 }
 
-resource operationPolicy 'Microsoft.ApiManagement/service/apis/operations/policies@2022-08-01' = {
+resource operationPolicy 'Microsoft.ApiManagement/service/apis/operations/policies@2022-08-01' = if (!empty(policyXml)) {
   parent: operation
   name: 'policy'
   properties: {

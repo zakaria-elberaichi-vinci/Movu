@@ -1,0 +1,36 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://example.local/schemas/webhook_notifications_WMTOCO.json",
+  "title": "WebhookNotificationsWMTOCO",
+  "type": "object",
+  "required": ["notifications"],
+  "properties": {
+    "notifications": {
+      "type": "object",
+      "required": ["notificationsType", "payload"],
+      "properties": {
+        "notificationsType": {
+          "type": "string",
+          "enum": ["OrderLineFinished", "OrderLineProcessed", "OrderLineRejected"]
+        },
+        "notificationsId": { "type": "string" },
+        "timeStamp": { "type": "string" },
+        "contextType": { "type": "string" },
+        "payload": {
+          "type": "object",
+          "required": ["id", "order", "handlingUnitId"],
+          "properties": {
+            "id": { "type": "string", "minLength": 1 },
+            "order": { "type": "string", "minLength": 2 },
+            "terminalId": { "type": "string" },
+            "gateId": { "type": "string" },
+            "handlingUnitId": { "type": "string", "minLength": 1 }
+          },
+          "additionalProperties": true
+        }
+      },
+      "additionalProperties": true
+    }
+  },
+  "additionalProperties": true
+}

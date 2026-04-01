@@ -1,57 +1,34 @@
 <policies>
-  <inbound>
-    <base />
-    <set-backend-service base-url="__WEBHOOK_CALLBACK_BASE_URL__" />
-    <set-method>POST</set-method>
-    <rewrite-uri template="__WEBHOOK_CALLBACK_PATH__" copy-unmatched-params="false" />
-    <set-query-parameter name="api-version" exists-action="override">
-      <value>__WEBHOOK_CALLBACK_API_VERSION__</value>
-    </set-query-parameter>
-    <set-query-parameter name="sp" exists-action="override">
-      <value>__WEBHOOK_CALLBACK_SP__</value>
-    </set-query-parameter>
-    <set-query-parameter name="sv" exists-action="override">
-      <value>__WEBHOOK_CALLBACK_SV__</value>
-    </set-query-parameter>
-    <set-query-parameter name="sig" exists-action="override">
-      <value>__WEBHOOK_CALLBACK_SIG__</value>
-    </set-query-parameter>
-    <set-header name="Content-Type" exists-action="override">
-      <value>application/json</value>
-    </set-header>
-    <set-body>@{
-      var requestBody = context.Request.Body.As&lt;JObject&gt;(preserveContent: true);
-      var notification = requestBody?["notifications"]?[0] as JObject;
-      var payload = notification?["payload"] as JObject;
-      var correlationId = context.Request.Headers.GetValueOrDefault("x-correlation-id", context.RequestId.ToString());
-      var orderId = (string)(payload?["order"] ?? payload?["id"]);
-
-      var orchestratorRequest = new JObject
-      {
-        ["domain"] = "__MESSAGE_DOMAIN__",
-        ["action"] = "__MESSAGE_ACTION__",
-        ["service"] = "__MESSAGE_SERVICE__",
-        ["version"] = "__MESSAGE_VERSION__",
-        ["correlationId"] = correlationId,
-        ["orderId"] = orderId,
-        ["notificationType"] = (string)notification?["notificationType"],
-        ["notificationId"] = (string)notification?["notificationId"],
-        ["timeStamp"] = (string)notification?["timeStamp"],
-        ["contextType"] = (string)notification?["contextType"],
-        ["payload"] = payload,
-        ["notifications"] = requestBody?["notifications"]
-      };
-
-      return orchestratorRequest.ToString();
-    }</set-body>
-  </inbound>
-  <backend>
-    <base />
-  </backend>
-  <outbound>
-    <base />
-  </outbound>
-  <on-error>
-    <base />
-  </on-error>
+    <inbound>
+        <base />
+        <set-backend-service base-url="__WEBHOOK_CALLBACK_BASE_URL__" />
+        <set-method>POST</set-method>
+        <rewrite-uri template="__WEBHOOK_CALLBACK_PATH__" copy-unmatched-params="false" />
+        <set-query-parameter name="api-version" exists-action="override">
+            <value>__WEBHOOK_CALLBACK_API_VERSION__</value>
+        </set-query-parameter>
+        <set-query-parameter name="sp" exists-action="override">
+            <value>__WEBHOOK_CALLBACK_SP__</value>
+        </set-query-parameter>
+        <set-query-parameter name="sv" exists-action="override">
+            <value>__WEBHOOK_CALLBACK_SV__</value>
+        </set-query-parameter>
+        <set-query-parameter name="sig" exists-action="override">
+            <value>__WEBHOOK_CALLBACK_SIG__</value>
+        </set-query-parameter>
+        <set-header name="Content-Type" exists-action="override">
+            <value>application/json</value>
+        </set-header>
+        <!-- This script reshapes the webhook payload and adds the extra properties required by the orchestrator. -->
+        <set-body>__WEBHOOK_BODY_TRANSFORM__</set-body>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
 </policies>

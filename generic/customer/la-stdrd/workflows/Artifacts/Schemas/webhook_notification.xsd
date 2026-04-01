@@ -1,0 +1,56 @@
+<?xml version="1.0" encoding="utf-8"?>
+<xs:schema xmlns:xs="http://www.w3.org/2001/XMLSchema"
+           elementFormDefault="qualified"
+           attributeFormDefault="unqualified">
+
+  <xs:element name="IDOC">
+    <xs:complexType>
+      <xs:sequence>
+        <xs:element name="E1LTCOX" minOccurs="0" maxOccurs="1">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="LGNUM" type="xs:string" minOccurs="0"/>
+              <xs:element name="LENUM" type="xs:string" minOccurs="0"/>
+              <xs:element name="SQUIT" type="xs:string" minOccurs="0"/>
+              <xs:element name="NLPLA" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+        <xs:element name="E1LCOHU" minOccurs="0" maxOccurs="1">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="TANUM" type="xs:string" minOccurs="0"/>
+              <xs:element name="TAPOS" type="xs:string" minOccurs="0"/>
+              <xs:element name="VONHU" type="xs:string" minOccurs="0"/>
+              <xs:element name="NACHU" type="xs:string" minOccurs="0"/>
+              <xs:element name="HUENT" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        
+        <xs:element name="E1LTCOH" minOccurs="0" maxOccurs="1">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="LGNUM" type="xs:string" minOccurs="0"/>
+              <xs:element name="TANUM" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+        
+        <xs:element name="E1LTCOI" minOccurs="0" maxOccurs="1">
+          <xs:complexType>
+            <xs:sequence>
+              <xs:element name="TAPOS" type="xs:string" minOccurs="0"/>
+              <xs:element name="LENUM" type="xs:string" minOccurs="0"/>
+              <xs:element name="VQUIT" type="xs:string" minOccurs="0"/>
+            </xs:sequence>
+          </xs:complexType>
+        </xs:element>
+
+      </xs:sequence>
+    </xs:complexType>
+  </xs:element>
+
+</xs:schema>

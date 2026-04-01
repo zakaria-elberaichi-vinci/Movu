@@ -1,200 +1,27 @@
 <policies>
     <inbound>
         <base />
-        <set-variable name="baseUrl" value="@{ return "http://172.28.2.22:5000"; }" />
-        <set-variable name="body" value="@{
-            return context.Request.Body.As<JObject>(preserveContent: true);
-        }" />
-        <set-variable name="orderId" value="@{
-            var body = (JObject)context.Variables["body"];
-            return (string)body["id"];
-        }" />
-        <set-variable name="patchBody" value="@{
-                var body = (JObject)context.Variables["body"];
-                return (JObject)body.DeepClone();
-    }" />
-        <choose>
-            <when condition="@(!context.Variables.ContainsKey("orderId") || string.IsNullOrEmpty((string)context.Variables["orderId"]))">
-                <return-response>
-                    <set-status code="400" reason="Bad Request" />
-                    <set-header name="Content-Type" exists-action="override">
-                        <value>application/json</value>
-                    </set-header>
-                    <set-body>@{ return "{\"error\":\"Missing required field 'id'.\"}"; }</set-body>
-                </return-response>
-            </when>
-        </choose>
-        <set-variable name="createBody" value="@{
-            return (JObject)((JObject)context.Variables["body"]).DeepClone();
-        }" />
-        <set-variable name="auth" value="@(context.Request.Headers.GetValueOrDefault("Authorization",""))" />
-        <send-request mode="new" response-variable-name="getResponse" timeout="20" ignore-error="true">
-            <set-url>@{
-            var baseUrl = (string)context.Variables["baseUrl"];
-            var id = (string)context.Variables["orderId"];
-            return $"{baseUrl}/api/v3/orders/{id}";
-        }</set-url>
-            <set-method>GET</set-method>
-            <set-header name="Authorization" exists-action="override">
-                <value>@((string)context.Variables["auth"])</value>
-            </set-header>
-            <set-header name="Accept" exists-action="override">
+        <return-response>
+            <set-status code="201" reason="Created" />
+            <set-header name="Content-Type" exists-action="override">
                 <value>application/json</value>
             </set-header>
-        </send-request>
-        <choose>
-            <when condition="@(((IResponse)context.Variables["getResponse"]).StatusCode == 200)">
-                <set-variable name="upsertAction" value="@{ return "patch"; }" />
-                <set-header name="x-upsert-action" exists-action="override">
-                    <value>patch</value>
-                </set-header>
-                <set-backend-service base-url="@((string)context.Variables["baseUrl"])" />
-                <set-method>PATCH</set-method>
-                <rewrite-uri template="@{
-                var id = (string)context.Variables["orderId"];
-                return $"/api/v3/orders/{id}";
-            }" copy-unmatched-params="false" />
-                <set-header name="Content-Type" exists-action="override">
-                    <value>application/json</value>
-                </set-header>
-                <set-header name="Authorization" exists-action="override">
-                    <value>@((string)context.Variables["auth"])</value>
-                </set-header>
-                <set-body>@(((JObject)context.Variables["patchBody"]).ToString())</set-body>
-            </when>
-            <when condition="@(((IResponse)context.Variables["getResponse"]).StatusCode == 404)">
-                <set-variable name="upsertAction" value="@{ return "post"; }" />
-                <set-variable name="upsertAction" value="@{ return "post"; }" />
-                <send-request mode="new" response-variable-name="postResponse" timeout="30" ignore-error="true">
-                    <set-url>@{
-                var baseUrl = (string)context.Variables["baseUrl"];
-                return $"{baseUrl}/api/v3/orders";
-            }</set-url>
-                    <set-method>POST</set-method>
-                    <set-header name="Authorization" exists-action="override">
-                        <value>@((string)context.Variables["auth"])</value>
-                    </set-header>
-                    <set-header name="Content-Type" exists-action="override">
-                        <value>application/json</value>
-                    </set-header>
-                    <set-body>@(((JObject)context.Variables["createBody"]).ToString())</set-body>
-                </send-request>
-                <choose>
-                    <when condition="@(((IResponse)context.Variables["postResponse"]).StatusCode >= 200 && ((IResponse)context.Variables["postResponse"]).StatusCode < 300)">
-                        <set-variable name="upsertAction" value="@{ return "post"; }" />
-                        <return-response>
-                            <set-status code="@(((IResponse)context.Variables["postResponse"]).StatusCode)" reason="@(((IResponse)context.Variables["postResponse"]).StatusReason)" />
-                            <set-header name="Content-Type" exists-action="override">
-                                <value>application/json</value>
-                            </set-header>
-                            <set-header name="x-upsert-action" exists-action="override">
-                                <value>post</value>
-                            </set-header>
-                            <set-body>@(((IResponse)context.Variables["postResponse"]).Body.As<string>())</set-body>
-                        </return-response>
-                    </when>
-                    <when condition="@(((IResponse)context.Variables["postResponse"]).StatusCode == 409)">
-                        <set-variable name="upsertAction" value="@{ return "patch-after-409"; }" />
-                        <set-header name="x-upsert-action" exists-action="override">
-                            <value>patch-after-409</value>
-                        </set-header>
-                        <set-backend-service base-url="@((string)context.Variables["baseUrl"])" />
-                        <set-method>PATCH</set-method>
-                        <rewrite-uri template="@{
-                    var id = (string)context.Variables["orderId"];
-                    return $"/api/v3/orders/{id}";
-                }" copy-unmatched-params="false" />
-                        <set-header name="Content-Type" exists-action="override">
-                            <value>application/json</value>
-                        </set-header>
-                        <set-header name="Authorization" exists-action="override">
-                            <value>@((string)context.Variables["auth"])</value>
-                        </set-header>
-                        <set-body>@(((JObject)context.Variables["patchBody"]).ToString())</set-body>
-                    </when>
-                    <otherwise>
-                        <set-variable name="upsertAction" value="@{ return "post-failed"; }" />
-                        <return-response>
-                            <set-status code="@(((IResponse)context.Variables["postResponse"]).StatusCode)" reason="@(((IResponse)context.Variables["postResponse"]).StatusReason)" />
-                            <set-header name="Content-Type" exists-action="override">
-                                <value>application/json</value>
-                            </set-header>
-                            <set-header name="x-upsert-action" exists-action="override">
-                                <value>post-failed</value>
-                            </set-header>
-                            <set-body>@(((IResponse)context.Variables["postResponse"]).Body.As<string>())</set-body>
-                        </return-response>
-                    </otherwise>
-                </choose>
-            </when>
-            <otherwise>
-                <set-variable name="upsertAction" value="@{ return "get-failed"; }" />
-                <return-response>
-                    <set-status code="@(((IResponse)context.Variables["getResponse"]).StatusCode)" reason="@(((IResponse)context.Variables["getResponse"]).StatusReason)" />
-                    <set-header name="Content-Type" exists-action="override">
-                        <value>application/json</value>
-                    </set-header>
-                    <set-header name="x-upsert-action" exists-action="override">
-                        <value>get-failed</value>
-                    </set-header>
-                    <set-body>@(((IResponse)context.Variables["getResponse"]).Body.As<string>())</set-body>
-                </return-response>
-            </otherwise>
-        </choose>
+            <set-body>@{
+                return new JObject
+                {
+                    ["status"] = "mock",
+                    ["operation"] = "UpsertOrder"
+                }.ToString();
+            }</set-body>
+        </return-response>
     </inbound>
     <backend>
         <base />
     </backend>
     <outbound>
         <base />
-        <set-header name="x-upsert-action" exists-action="override">
-            <value>@((string)context.Variables.GetValueOrDefault("upsertAction","unknown"))</value>
-        </set-header>
-        <set-header name="x-order-id" exists-action="override">
-            <value>@((string)context.Variables.GetValueOrDefault("orderId",""))</value>
-        </set-header>
-        <!-- Recommandé: assurer que la réponse est bien du JSON -->
-        <set-header name="Content-Type" exists-action="override">
-            <value>application/json</value>
-        </set-header>
-        <set-body>@{
-    var backendBody = context.Response.Body.As<string>(preserveContent: true);
-
-    JObject backendJson = null;
-    try
-    {
-      backendJson = string.IsNullOrEmpty(backendBody) ? new JObject() : JObject.Parse(backendBody);
-    }
-    catch
-    {
-      return backendBody;
-    }
-
-    var input = (JObject)context.Variables.GetValueOrDefault("body", null);
-    var inputLines = input?["orderLines"];
-
-    // Optionnel: si le backend renvoie déjà orderLines non-vides, on le laisse
-    var backendLines = backendJson["orderLines"] as JArray;
-    var backendHasLines = backendLines != null && backendLines.Count > 0;
-
-    if (!backendHasLines && inputLines != null)
-    {
-      backendJson["orderLines"] = inputLines;
-
-      var arr = inputLines as JArray;
-      if (arr != null)
-      {
-        backendJson["orderLineCount"] = arr.Count;
-      }
-    }
-
-    return backendJson.ToString();
-  }</set-body>
     </outbound>
     <on-error>
         <base />
-        <set-header name="x-upsert-action" exists-action="override">
-            <value>error</value>
-        </set-header>
     </on-error>
 </policies>

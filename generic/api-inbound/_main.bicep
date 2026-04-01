@@ -10,8 +10,6 @@ param messageVersion string = '1'
 param apiName string = ''
 param apiDisplayName string = ''
 param apiPath string = ''
-param backendName string = ''
-param backendUrl string = 'http://172.28.2.22:5000'
 param orchestratorLogicAppName string
 param orchestratorLogicAppResourceGroupName string
 param orchestratorWorkflowName string = 'orchestrator-http'
@@ -21,7 +19,6 @@ param openApiSpec string = ''
 var resolvedApiName = empty(apiName) ? '${customerName}-inbound' : apiName
 var resolvedApiDisplayName = empty(apiDisplayName) ? '${customerDisplayName}-Inbound' : apiDisplayName
 var resolvedApiPath = empty(apiPath) ? '${customerName}-inbound' : apiPath
-var resolvedBackendName = empty(backendName) ? '${resolvedApiName}-backend' : backendName
 var resolvedMessageDomain = empty(messageDomain) ? customerName : messageDomain
 var resolvedOpenApiSpec = empty(openApiSpec)
   ? replace(
@@ -56,15 +53,51 @@ var webhookCallbackApiVersion = uriComponentToString(split(split(webhookCallback
 var webhookCallbackSp = uriComponentToString(split(split(webhookCallbackQuery, 'sp=')[1], '&')[0])
 var webhookCallbackSv = uriComponentToString(split(split(webhookCallbackQuery, 'sv=')[1], '&')[0])
 var webhookCallbackSig = uriComponentToString(split(split(webhookCallbackQuery, 'sig=')[1], '&')[0])
-
-module backends './modules/backends.bicep' = {
-  name: '${resolvedApiName}-backends'
-  params: {
-    apimServiceName: apimServiceName
-    backendName: resolvedBackendName
-    backendUrl: backendUrl
-  }
-}
+var webhookPolicyXml = replace(
+  replace(
+    replace(
+      replace(
+        replace(
+          replace(
+            replace(
+              replace(
+                replace(
+                  replace(
+                    replace(
+                      loadTextContent('./configs/policies/Webhook.xml'),
+                      '__WEBHOOK_BODY_TRANSFORM__',
+                      loadTextContent('./configs/policy-snippets/Webhook.BodyTransform.xml')
+                    ),
+                    '__WEBHOOK_CALLBACK_BASE_URL__',
+                    webhookCallbackBaseUrl
+                  ),
+                  '__WEBHOOK_CALLBACK_PATH__',
+                  webhookCallbackPath
+                ),
+                '__WEBHOOK_CALLBACK_API_VERSION__',
+                webhookCallbackApiVersion
+              ),
+              '__WEBHOOK_CALLBACK_SP__',
+              webhookCallbackSp
+            ),
+            '__WEBHOOK_CALLBACK_SV__',
+            webhookCallbackSv
+          ),
+          '__WEBHOOK_CALLBACK_SIG__',
+          webhookCallbackSig
+        ),
+        '__MESSAGE_DOMAIN__',
+        resolvedMessageDomain
+      ),
+      '__MESSAGE_ACTION__',
+      messageAction
+    ),
+    '__MESSAGE_SERVICE__',
+    messageService
+  ),
+  '__MESSAGE_VERSION__',
+  messageVersion
+)
 
 module api './modules/api.bicep' = {
   name: '${resolvedApiName}-api'
@@ -74,11 +107,7 @@ module api './modules/api.bicep' = {
     apiDisplayName: resolvedApiDisplayName
     apiPath: resolvedApiPath
     openApiSpec: resolvedOpenApiSpec
-    defaultPolicyXml: loadTextContent('./configs/policies/default.xml')
   }
-  dependsOn: [
-    backends
-  ]
 }
 
 module opGetOrderById './modules/operations/Generic.bicep' = {
@@ -90,7 +119,6 @@ module opGetOrderById './modules/operations/Generic.bicep' = {
     displayName: 'Get Order By Id'
     method: 'GET'
     urlTemplate: '/api/v3/orders/{id}'
-    policyXml: loadTextContent('./configs/policies/GetOrder.xml')
     templateParameters: [
       {
         name: 'id'
@@ -125,47 +153,7 @@ module opWebhook './modules/operations/Generic.bicep' = {
     displayName: 'Webhook'
     method: 'POST'
     urlTemplate: '/Webhook'
-    policyXml: replace(
-      replace(
-        replace(
-          replace(
-            replace(
-              replace(
-                replace(
-                  replace(
-                    replace(
-                      replace(
-                        loadTextContent('./configs/policies/Webhook.xml'),
-                        '__WEBHOOK_CALLBACK_BASE_URL__',
-                        webhookCallbackBaseUrl
-                      ),
-                      '__WEBHOOK_CALLBACK_PATH__',
-                      webhookCallbackPath
-                    ),
-                    '__WEBHOOK_CALLBACK_API_VERSION__',
-                    webhookCallbackApiVersion
-                  ),
-                  '__WEBHOOK_CALLBACK_SP__',
-                  webhookCallbackSp
-                ),
-                '__WEBHOOK_CALLBACK_SV__',
-                webhookCallbackSv
-              ),
-              '__WEBHOOK_CALLBACK_SIG__',
-              webhookCallbackSig
-            ),
-            '__MESSAGE_DOMAIN__',
-            resolvedMessageDomain
-          ),
-          '__MESSAGE_ACTION__',
-          messageAction
-        ),
-        '__MESSAGE_SERVICE__',
-        messageService
-      ),
-      '__MESSAGE_VERSION__',
-      messageVersion
-    )
+    policyXml: webhookPolicyXml
     templateParameters: []
     responses: [
       {
