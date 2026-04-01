@@ -11,7 +11,7 @@ public sealed class MovuOrderToWmtordOrderDataMappingHandler : MappingHandlerBas
     private const string PlaceholderLiteral = "string";
     private const string TransferOrderPrefix = "TO-";
 
-    public override string MappingKey => MappingKeys.MovuOrderToWmtordOrderData;
+    public override string MappingKey => MappingKeys.MovuOrderConfirmationToSapJsonWmtoco;
 
     public override Task<MovuWebhookNotificationDocument> HandleAsync(
         MovuInboundOrder input,

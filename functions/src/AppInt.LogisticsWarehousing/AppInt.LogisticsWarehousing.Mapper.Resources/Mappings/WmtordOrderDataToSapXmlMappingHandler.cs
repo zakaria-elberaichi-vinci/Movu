@@ -17,7 +17,7 @@ public sealed class WmtordOrderDataToSapXmlMappingHandler : MappingHandlerBase<J
     private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750";
     private static readonly XNamespace CommonNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/";
 
-    public override string MappingKey => MappingKeys.WmtordOrderDataToSapXml;
+    public override string MappingKey => MappingKeys.SapWmtocoToSapXmlWmtoco;
 
     public override Task<XDocument> HandleAsync(
         JsonElement input,
