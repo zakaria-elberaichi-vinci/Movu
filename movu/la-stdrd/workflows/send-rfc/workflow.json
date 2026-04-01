@@ -122,7 +122,7 @@
           },
           "Compose_Staging_File_Name": {
             "type": "Compose",
-            "inputs": "@concat('movu_wmtoid01_', body('Parse_Send_Request')?['correlationId'], '_', workflow()['run']['name'], '.xml')",
+            "inputs": "@concat('movu_wmtcid03_', body('Parse_Send_Request')?['correlationId'], '_', workflow()['run']['name'], '.xml')",
             "runAfter": {
               "Compose_Staging_Date": [
                 "SUCCEEDED"
@@ -169,13 +169,13 @@
                   "contentType": "application/json",
                   "correlationId": "@body('Parse_Send_Request')?['correlationId']",
                   "messageId": "@guid()",
-                  "label": "@concat('send-idoc-async.movu.WMTOID01.', body('Parse_Send_Request')?['step']?['name'])",
+                  "label": "@concat('send-idoc-async.movu.WMTCID03.', body('Parse_Send_Request')?['step']?['name'])",
                   "userProperties": {
                     "Domain": "SAP",
                     "Action": "Send",
                     "Service": "IDocAsync",
                     "Version": "1.0",
-                    "MessageType": "WMTOCO",
+                    "MessageType": "WMTCID03",
                     "correlationId": "@body('Parse_Send_Request')?['correlationId']"
                   }
                 }

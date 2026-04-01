@@ -15,12 +15,14 @@ read -r -d '' BODY <<'JSON' || true
 {
   "notifications": [
     {
-      "notificationType": "OrderCreated",
+      "notificationType": "OrderLineProcessed",
       "notificationId": "54eba6da-ed67-4e4f-8246-771e9ff5d629",
       "timeStamp": "2025-02-13T15:27:27.6776695Z",
       "contextType": "Order",
       "payload": {
-        "id": "/I-0003763408"
+        "id": "4500098765",
+        "order": "O-1234",
+        "handlingUnitId": "HU-20002"
       }
     }
   ]

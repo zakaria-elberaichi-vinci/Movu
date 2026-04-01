@@ -103,7 +103,7 @@ module subscriptionEngineMovuInbound '../../_modules/subscriptions.bicep' = {
       rules: [
         {
           name: 'movu-inbound-filter'
-          sqlFilter: 'domain = \'movu\' AND action = \'${inboundOrchestrationProfileId}\' AND service = \'wmtord\' AND version = \'1\''
+          sqlFilter: 'domain = \'bemovu1120\' AND action = \'${inboundOrchestrationProfileId}\' AND service = \'wmtoid01\' AND version = \'1\''
         }
       ]
     }
@@ -141,7 +141,7 @@ module subscriptionSendRfc '../../_modules/subscriptions-existing-topic.bicep' =
       rules: [
         {
           name: 'send-rfc-filter'
-          sqlFilter: 'domain = \'movu\' AND action = \'${inboundOrchestrationProfileId}\' AND service = \'wmtoid01\' AND version = \'1\''
+          sqlFilter: 'domain = \'bemovu1120\' AND action = \'${inboundOrchestrationProfileId}\' AND service = \'wmtoid01\' AND version = \'1\''
         }
       ]
     }

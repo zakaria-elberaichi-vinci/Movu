@@ -40,6 +40,9 @@
               "notificationId": {
                 "type": "string"
               },
+              "notificationPayload": {
+                "type": "object"
+              },
               "transformationProfileId": {
                 "type": "string"
               },
@@ -61,6 +64,7 @@
             },
             "required": [
               "orderId",
+              "notificationPayload",
               "transformationProfileId",
               "orchestrationProfileId",
               "correlationId",
@@ -159,43 +163,22 @@
               }
             }
           },
-          "Get_Movu_Order": {
-            "type": "Http",
-            "inputs": {
-              "method": "GET",
-              "uri": "@concat(appsetting('movuApimGatewayUrl'), '/movu-inbound/api/v3/orders/', encodeUriComponent(body('Parse_Engine_Message')?['orderId']))",
-              "headers": {
-                "Accept": "application/json",
-                "Ocp-Apim-Subscription-Key": "@appsetting('movuApimSubscriptionKey')"
-              }
-            },
+          "Compose_Notification_Blob_Name": {
+            "type": "Compose",
+            "inputs": "@concat('notifications/raw/', last(split(body('Parse_Engine_Message')?['orderId'], '/')), '_', body('Parse_Engine_Message')?['correlationId'], '.json')",
             "runAfter": {
               "Cosmos_Get_CallModel_Artifact": [
                 "SUCCEEDED"
               ]
-            },
-            "runtimeConfiguration": {
-              "contentTransfer": {
-                "transferMode": "Chunked"
-              }
             }
           },
-          "Compose_Order_Blob_Name": {
-            "type": "Compose",
-            "inputs": "@concat('orders/raw/', last(split(body('Parse_Engine_Message')?['orderId'], '/')), '_', body('Parse_Engine_Message')?['correlationId'], '.json')",
-            "runAfter": {
-              "Get_Movu_Order": [
-                "SUCCEEDED"
-              ]
-            }
-          },
-          "Upload_Order_Blob": {
+          "Upload_Notification_Blob": {
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
                 "containerName": "movu-inbound-orders",
-                "blobName": "@outputs('Compose_Order_Blob_Name')",
-                "content": "@string(body('Get_Movu_Order'))",
+                "blobName": "@outputs('Compose_Notification_Blob_Name')",
+                "content": "@string(body('Parse_Engine_Message')?['notificationPayload'])",
                 "overrideIfExists": "true"
               },
               "serviceProviderConfiguration": {
@@ -205,16 +188,16 @@
               }
             },
             "runAfter": {
-              "Compose_Order_Blob_Name": [
+              "Compose_Notification_Blob_Name": [
                 "SUCCEEDED"
               ]
             }
           },
-          "Compose_Order_Full_File_Path": {
+          "Compose_Notification_Full_File_Path": {
             "type": "Compose",
-            "inputs": "@concat('movu-inbound-orders/', outputs('Compose_Order_Blob_Name'))",
+            "inputs": "@concat('movu-inbound-orders/', outputs('Compose_Notification_Blob_Name'))",
             "runAfter": {
-              "Upload_Order_Blob": [
+              "Upload_Notification_Blob": [
                 "SUCCEEDED"
               ]
             }
@@ -223,7 +206,7 @@
             "type": "Foreach",
             "foreach": "@body('Cosmos_Get_Transformation_Artifact')?.transformation?.steps",
             "runAfter": {
-              "Compose_Order_Full_File_Path": [
+              "Compose_Notification_Full_File_Path": [
                 "SUCCEEDED"
               ]
             },
@@ -245,7 +228,7 @@
                   },
                   "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
                   "input": {
-                    "fullFilePath": "@if(empty(variables('currentTransformationOutput')?['stepId']), outputs('Compose_Order_Full_File_Path'), variables('currentTransformationOutput')?['output']?['fullFilePath'])"
+                    "fullFilePath": "@if(empty(variables('currentTransformationOutput')?['stepId']), outputs('Compose_Notification_Full_File_Path'), variables('currentTransformationOutput')?['output']?['fullFilePath'])"
                   },
                   "output": {
                     "fullFilePath": "@replace(replace(replace(replace(items('For_Each_Transformation_Step')?['output']?['fullFilePath'], '{stepId}', string(items('For_Each_Transformation_Step')?['id'])), '{correlationId}', body('Parse_Engine_Message')?['correlationId']), '{targetFormat}', items('For_Each_Transformation_Step')?['targetFormat']), '{sourceFormat}', items('For_Each_Transformation_Step')?['sourceFormat'])"
