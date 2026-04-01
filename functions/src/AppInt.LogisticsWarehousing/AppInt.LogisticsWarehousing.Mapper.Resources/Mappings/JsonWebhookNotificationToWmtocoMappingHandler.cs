@@ -1,3 +1,4 @@
+using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Models;
@@ -5,12 +6,21 @@ using AppInt.LogisticsWarehousing.Mapper.Resources.Transformations;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Resources.Mappings;
 
-public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandlerBase<WebhookNotificationEnvelope, WmtocoWebhookResult>
+public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandlerBase<WebhookNotificationEnvelope, XDocument>
 {
     private const string WarehouseNumber = "112";
     private const string TransferOrderItem = "0001";
     private const string YesFlag = "X";
     private const string RejectDestinationBin = "MOVUREJECT";
+    private const string PendingCorrelation = "PENDING_CORRELATION";
+    private const string SenderPartnerType = "LS";
+    private const string SenderPartnerName = "BEMOVU1120";
+    private const string MessageType = "WMTOCO";
+    private const string BasicType = "WMTCID03";
+
+    private static readonly XNamespace SendNamespace = "http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send";
+    private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750";
+    private static readonly XNamespace CommonNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/";
 
     // Only these webhook notification types are mapped to WMTOCO according to the business sheet.
     private static readonly HashSet<string> SupportedNotificationTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -22,30 +32,30 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
 
     public override string MappingKey => MappingKeys.JsonWebhookNotificationToWmtoco;
 
-    public override Task<WmtocoWebhookResult> HandleAsync(
+    public override Task<XDocument> HandleAsync(
         WebhookNotificationEnvelope input,
         MappingExecutionContext context,
         CancellationToken cancellationToken)
     {
-        var confirmations = new List<WmtocoTransferOrderConfirmation>();
+        var idocDocuments = new List<XElement>();
 
         foreach (var notification in EnumerateNotifications(input))
         {
-            if (TryMapNotification(notification, context, out var confirmation))
+            if (TryMapNotification(notification, context, out var idocData))
             {
-                confirmations.Add(confirmation);
+                idocDocuments.Add(idocData);
             }
         }
 
-        if (confirmations.Count == 0)
+        if (idocDocuments.Count == 0)
         {
             context.AddWarning("The webhook payload did not contain any supported notifications to map to WMTOCO.");
         }
 
-        return Task.FromResult(new WmtocoWebhookResult(
-            "WMTOCO",
-            "WMTCID03",
-            confirmations));
+        return Task.FromResult(new XDocument(
+            new XElement(
+                SendNamespace + "Send",
+                idocDocuments)));
     }
 
     private static IEnumerable<WebhookNotification> EnumerateNotifications(WebhookNotificationEnvelope input)
@@ -64,12 +74,14 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
             yield break;
         }
 
-        if (!string.IsNullOrWhiteSpace(input.NotificationsType) || input.Payload is not null)
+        if (!string.IsNullOrWhiteSpace(input.NotificationsType) ||
+            !string.IsNullOrWhiteSpace(input.NotificationType) ||
+            input.Payload is not null)
         {
             yield return new WebhookNotification
             {
-                NotificationsType = input.NotificationsType,
-                NotificationsId = input.NotificationsId,
+                NotificationsType = input.NotificationsType ?? input.NotificationType,
+                NotificationsId = input.NotificationsId ?? input.NotificationId,
                 TimeStamp = input.TimeStamp,
                 ContextType = input.ContextType,
                 Payload = input.Payload
@@ -80,11 +92,11 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
     private static bool TryMapNotification(
         WebhookNotification notification,
         MappingExecutionContext context,
-        out WmtocoTransferOrderConfirmation confirmation)
+        out XElement idocData)
     {
-        confirmation = default!;
+        idocData = default!;
 
-        var notificationType = notification.NotificationsType.NormalizeWhitespace();
+        var notificationType = (notification.NotificationsType ?? notification.NotificationType).NormalizeWhitespace();
         if (!SupportedNotificationTypes.Contains(notificationType))
         {
             context.AddWarning(
@@ -102,6 +114,16 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
         var transferOrderNumber = notification.Payload.Id.NormalizeWhitespace();
         var order = notification.Payload.Order.NormalizeWhitespace();
         var handlingUnitId = notification.Payload.HandlingUnitId.NormalizeWhitespace();
+        var referenceMessage = FirstNonEmpty(
+            (notification.NotificationsId ?? notification.NotificationId).NormalizeWhitespace(),
+            transferOrderNumber,
+            handlingUnitId);
+        var messageTimestamp = ParseTimestampOrUtcNow(notification.TimeStamp.NormalizeWhitespace());
+
+        var segments = new List<object>
+        {
+            CreateControlRecord(messageTimestamp, referenceMessage)
+        };
 
         // Orders starting with I- are treated as inbound and only fill the E1LTCOX segment.
         if (order.StartsWith("I-", StringComparison.OrdinalIgnoreCase))
@@ -113,17 +135,19 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
                 return false;
             }
 
-            confirmation = new WmtocoTransferOrderConfirmation(
-                new WmtocoStorageUnitConfirmationSegment(
-                    WarehouseNumber,
-                    handlingUnitId,
-                    YesFlag,
-                    string.Equals(notificationType, "OrderLineRejected", StringComparison.OrdinalIgnoreCase)
-                        ? RejectDestinationBin
-                        : null),
-                null,
-                null,
-                null);
+            segments.Add(
+                CreateSegment(
+                    "E1LTCOX",
+                    CreateTypesElement("LGNUM", WarehouseNumber),
+                    CreateTypesElement("LENUM", handlingUnitId),
+                    CreateTypesElement("SQUIT", YesFlag),
+                    CreateOptionalTypesElement(
+                        "NLPLA",
+                        string.Equals(notificationType, "OrderLineRejected", StringComparison.OrdinalIgnoreCase)
+                            ? RejectDestinationBin
+                            : null)));
+
+            idocData = new XElement(SendNamespace + "idocData", segments);
 
             return true;
         }
@@ -145,21 +169,29 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
                 return false;
             }
 
-            confirmation = new WmtocoTransferOrderConfirmation(
-                null,
-                new WmtocoHuDataSegment(
-                    transferOrderNumber,
-                    TransferOrderItem,
-                    handlingUnitId,
-                    handlingUnitId,
-                    YesFlag),
-                new WmtocoTransferOrderHeaderSegment(
-                    WarehouseNumber,
-                    transferOrderNumber),
-                new WmtocoTransferOrderItemSegment(
-                    TransferOrderItem,
-                    handlingUnitId,
-                    YesFlag));
+            segments.Add(
+                CreateSegment(
+                    "E1LCOHU",
+                    CreateTypesElement("TANUM", transferOrderNumber),
+                    CreateTypesElement("TAPOS", TransferOrderItem),
+                    CreateTypesElement("VONHU", handlingUnitId),
+                    CreateTypesElement("NACHU", handlingUnitId),
+                    CreateTypesElement("HUENT", YesFlag)));
+
+            segments.Add(
+                CreateSegment(
+                    "E1LTCOH",
+                    CreateTypesElement("LGNUM", WarehouseNumber),
+                    CreateTypesElement("TANUM", transferOrderNumber)));
+
+            segments.Add(
+                CreateSegment(
+                    "E1LTCOI",
+                    CreateTypesElement("TAPOS", TransferOrderItem),
+                    CreateTypesElement("LENUM", handlingUnitId),
+                    CreateTypesElement("VQUIT", YesFlag)));
+
+            idocData = new XElement(SendNamespace + "idocData", segments);
 
             return true;
         }
@@ -174,5 +206,64 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
         return string.IsNullOrWhiteSpace(notificationType)
             ? "<empty>"
             : notificationType;
+    }
+
+    private static XElement CreateControlRecord(DateTimeOffset timestamp, string referenceMessage)
+    {
+        return CreateSegment(
+            "EDI_DC40",
+            CreateCommonElement("TABNAM", "EDI_DC40"),
+            CreateCommonElement("MANDT", "100"),
+            CreateCommonElement("DOCNUM", string.Empty),
+            CreateCommonElement("DIRECT", "2"),
+            CreateCommonElement("IDOCTYP", BasicType),
+            CreateCommonElement("MESTYP", MessageType),
+            CreateCommonElement("STDMES", MessageType),
+            CreateCommonElement("SNDPRT", SenderPartnerType),
+            CreateCommonElement("SNDPRN", SenderPartnerName),
+            CreateCommonElement("CREDAT", timestamp.ToString("yyyyMMdd")),
+            CreateCommonElement("CRETIM", timestamp.ToString("HHmmss")),
+            CreateCommonElement("REFMES", referenceMessage),
+            CreateCommonElement("ARCKEY", PendingCorrelation));
+    }
+
+    private static XElement CreateSegment(string name, params object?[] content)
+    {
+        var element = new XElement(TypesNamespace + name, content.Where(static item => item is not null));
+        element.SetAttributeValue("SEGMENT", "1");
+        return element;
+    }
+
+    private static XElement CreateTypesElement(string name, string value)
+        => new(TypesNamespace + name, value);
+
+    private static XElement? CreateOptionalTypesElement(string name, string? value)
+    {
+        return string.IsNullOrWhiteSpace(value)
+            ? null
+            : CreateTypesElement(name, value);
+    }
+
+    private static XElement CreateCommonElement(string name, string value)
+        => new(CommonNamespace + name, value);
+
+    private static string FirstNonEmpty(params string?[] values)
+    {
+        foreach (var value in values)
+        {
+            if (!string.IsNullOrWhiteSpace(value))
+            {
+                return value.Trim();
+            }
+        }
+
+        return string.Empty;
+    }
+
+    private static DateTimeOffset ParseTimestampOrUtcNow(string? value)
+    {
+        return DateTimeOffset.TryParse(value, out var parsedTimestamp)
+            ? parsedTimestamp
+            : DateTimeOffset.UtcNow;
     }
 }

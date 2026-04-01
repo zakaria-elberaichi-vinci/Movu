@@ -6,7 +6,11 @@ public sealed class WebhookNotificationEnvelope
 
     public string? NotificationsType { get; init; }
 
+    public string? NotificationType { get; init; }
+
     public string? NotificationsId { get; init; }
+
+    public string? NotificationId { get; init; }
 
     public string? TimeStamp { get; init; }
 
@@ -19,7 +23,11 @@ public sealed class WebhookNotification
 {
     public string? NotificationsType { get; init; }
 
+    public string? NotificationType { get; init; }
+
     public string? NotificationsId { get; init; }
+
+    public string? NotificationId { get; init; }
 
     public string? TimeStamp { get; init; }
 

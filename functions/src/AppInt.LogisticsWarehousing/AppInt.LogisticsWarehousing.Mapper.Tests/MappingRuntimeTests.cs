@@ -7,6 +7,7 @@ using AppInt.LogisticsWarehousing.Mapper.Resources.Services;
 using AppInt.LogisticsWarehousing.Mapper.Tests.Support;
 using FluentAssertions;
 using System.Xml.Linq;
+using System.Xml.XPath;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Tests;
 
@@ -57,7 +58,7 @@ public sealed class MappingRuntimeTests
     public async Task JsonFormatReader_Should_Deserialize_Typed_Webhook_Notification_Model()
     {
         var reader = new JsonFormatReader();
-        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound-processed-input.json");
+        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound_processed_input.json");
 
         var result = await reader.ReadAsync(payload, typeof(WebhookNotificationEnvelope), CancellationToken.None);
 
@@ -119,23 +120,19 @@ public sealed class MappingRuntimeTests
             context,
             CancellationToken.None);
 
-        result.MessageType.Should().Be("WMTOCO");
-        result.BasicType.Should().Be("WMTCID03");
-        result.Confirmations.Should().HaveCount(2);
-
-        result.Confirmations[0].E1LTCOX.Should().BeEquivalentTo(
-            new WmtocoStorageUnitConfirmationSegment("112", "HU-10001", "X", "MOVUREJECT"));
-        result.Confirmations[0].E1LCOHU.Should().BeNull();
-        result.Confirmations[0].E1LTCOH.Should().BeNull();
-        result.Confirmations[0].E1LTCOI.Should().BeNull();
-
-        result.Confirmations[1].E1LCOHU.Should().BeEquivalentTo(
-            new WmtocoHuDataSegment("4500098765", "0001", "HU-20002", "HU-20002", "X"));
-        result.Confirmations[1].E1LTCOH.Should().BeEquivalentTo(
-            new WmtocoTransferOrderHeaderSegment("112", "4500098765"));
-        result.Confirmations[1].E1LTCOI.Should().BeEquivalentTo(
-            new WmtocoTransferOrderItemSegment("0001", "HU-20002", "X"));
-        result.Confirmations[1].E1LTCOX.Should().BeNull();
+        result.Root!.Name.LocalName.Should().Be("Send");
+        result.Root.Elements().Should().HaveCount(2);
+        result.XPathSelectElements("/*[local-name()='Send']/*[local-name()='idocData']").Should().HaveCount(2);
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][1]/*[local-name()='E1LTCOX']/*[local-name()='LENUM']")
+            ?.Value.Should().Be("HU-10001");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][1]/*[local-name()='E1LTCOX']/*[local-name()='NLPLA']")
+            ?.Value.Should().Be("MOVUREJECT");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E1LCOHU']/*[local-name()='TANUM']")
+            ?.Value.Should().Be("4500098765");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E1LTCOH']/*[local-name()='LGNUM']")
+            ?.Value.Should().Be("112");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E1LTCOI']/*[local-name()='LENUM']")
+            ?.Value.Should().Be("HU-20002");
 
         context.Warnings.Should().ContainSingle()
             .Which.Should().Be("Skipped webhook notification with unsupported type 'OrderCreated'.");

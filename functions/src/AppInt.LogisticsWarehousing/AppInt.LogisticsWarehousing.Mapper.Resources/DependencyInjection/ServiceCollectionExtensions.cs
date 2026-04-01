@@ -9,6 +9,8 @@ using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
+using System.Xml.Linq;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Resources.DependencyInjection;
 
@@ -68,11 +70,11 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
             MappingKeys.JsonWebhookNotificationToWmtoco,
-            "Webhook notification payload to WMTOCO transfer order confirmation payload",
+            "Webhook notification payload to WMTCID03 SAP XML",
             FormatNames.Json,
-            [FormatNames.Json, FormatNames.Xml],
+            [FormatNames.Xml],
             typeof(WebhookNotificationEnvelope),
-            typeof(WmtocoWebhookResult),
+            typeof(XDocument),
             "1.0.0"));
 
         return services;
