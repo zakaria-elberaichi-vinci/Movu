@@ -175,7 +175,7 @@
                     "Action": "Send",
                     "Service": "IDocAsync",
                     "Version": "1.0",
-                    "MessageType": "WMTOID01",
+                    "MessageType": "WMTOCO",
                     "correlationId": "@body('Parse_Send_Request')?['correlationId']"
                   }
                 }

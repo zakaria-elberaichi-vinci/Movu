@@ -423,27 +423,6 @@
                 "SUCCEEDED"
               ]
             }
-          },
-          "Set_engineState_Completed": {
-            "type": "SetVariable",
-            "inputs": {
-              "name": "engineState",
-              "value": {
-                "status": "completed",
-                "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
-                "orderId": "@{body('Parse_Engine_Message')?['orderId']}",
-                "orderBlobPath": "@outputs('Compose_Order_Full_File_Path')",
-                "placeholderSapResult": "@outputs('Compose_Placeholder_Sap_Send')",
-                "transformationOutput": "@variables('transformationOutput')",
-                "transformationOutputByTransformationId": "@variables('transformationOutputByTransformationId')",
-                "sapSendRequestsPreview": "@variables('sapSendRequestsPreview')"
-              }
-            },
-            "runAfter": {
-              "Compose_Placeholder_Sap_Send": [
-                "SUCCEEDED"
-              ]
-            }
           }
         },
         "runAfter": {
@@ -455,17 +434,6 @@
       "Catch": {
         "type": "Scope",
         "actions": {
-          "Set_engineState_Failed": {
-            "type": "SetVariable",
-            "inputs": {
-              "name": "engineState",
-              "value": {
-                "status": "failed",
-                "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
-                "orderId": "@{body('Parse_Engine_Message')?['orderId']}"
-              }
-            }
-          },
           "Terminate_Failed": {
             "type": "Terminate",
             "inputs": {
@@ -474,11 +442,6 @@
                 "code": "ENGINE_MOVU_INBOUND_ERROR",
                 "message": "Engine movu inbound failed. CorrelationId: @{body('Parse_Engine_Message')?['correlationId']}"
               }
-            },
-            "runAfter": {
-              "Set_engineState_Failed": [
-                "SUCCEEDED"
-              ]
             }
           }
         },

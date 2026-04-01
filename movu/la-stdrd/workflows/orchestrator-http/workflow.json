@@ -50,9 +50,7 @@
                 }
               }
             },
-            "required": [
-              "orderId"
-            ]
+            "required": ["orderId"]
           }
         }
       }
@@ -108,24 +106,20 @@
                     }
                   }
                 },
-                "required": [
-                  "orderId"
-                ]
+                "required": ["orderId"]
               }
             }
           },
           "Compose_Cosmos_Query": {
             "type": "Compose",
             "inputs": {
-              "domain": "body('Parse_Message')?['domain']",
-              "action": "body('Parse_Message')?['action']",
-              "service": "body('Parse_Message')?['service']",
-              "version": "body('Parse_Message')?['version']"
+              "domain": "@body('Parse_Message')?['domain']",
+              "action": "@body('Parse_Message')?['action']",
+              "service": "@body('Parse_Message')?['service']",
+              "version": "@body('Parse_Message')?['version']"
             },
             "runAfter": {
-              "Parse_Message": [
-                "SUCCEEDED"
-              ]
+              "Parse_Message": ["SUCCEEDED"]
             }
           },
           "Cosmos_Get_Interface": {
@@ -144,9 +138,7 @@
               }
             },
             "runAfter": {
-              "Compose_Cosmos_Query": [
-                "SUCCEEDED"
-              ]
+              "Compose_Cosmos_Query": ["SUCCEEDED"]
             },
             "runtimeConfiguration": {
               "contentTransfer": {
@@ -194,9 +186,7 @@
               }
             },
             "runAfter": {
-              "Cosmos_Get_Interface": [
-                "SUCCEEDED"
-              ]
+              "Cosmos_Get_Interface": ["SUCCEEDED"]
             }
           },
           "Call_Engine_Movu_Inbound": {
@@ -213,9 +203,7 @@
               "idocType": "@body('Parse_Interface_Response')?['interface']?['service']"
             },
             "runAfter": {
-              "Parse_Interface_Response": [
-                "SUCCEEDED"
-              ]
+              "Parse_Interface_Response": ["SUCCEEDED"]
             }
           },
           "Send_Engine_Movu_Inbound_Message": {
@@ -246,9 +234,7 @@
               }
             },
             "runAfter": {
-              "Call_Engine_Movu_Inbound": [
-                "SUCCEEDED"
-              ]
+              "Call_Engine_Movu_Inbound": ["SUCCEEDED"]
             }
           },
           "Response_Accepted": {
@@ -264,9 +250,7 @@
               }
             },
             "runAfter": {
-              "Send_Engine_Movu_Inbound_Message": [
-                "SUCCEEDED"
-              ]
+              "Send_Engine_Movu_Inbound_Message": ["SUCCEEDED"]
             }
           }
         },
@@ -288,10 +272,7 @@
           }
         },
         "runAfter": {
-          "Try": [
-            "Failed",
-            "TimedOut"
-          ]
+          "Try": ["Failed", "TimedOut"]
         }
       }
     },
