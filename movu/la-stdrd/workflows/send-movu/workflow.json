@@ -31,6 +31,15 @@
               "step": {
                 "type": "object",
                 "properties": {
+                  "id": {
+                    "type": "string"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "transport": {
+                    "type": "string"
+                  },
                   "method": {
                     "type": "string"
                   },
@@ -45,6 +54,9 @@
                   }
                 },
                 "required": [
+                  "id",
+                  "name",
+                  "transport",
                   "method",
                   "apiName",
                   "operationPath",

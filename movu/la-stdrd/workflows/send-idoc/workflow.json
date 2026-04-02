@@ -8,7 +8,7 @@
         "inputs": {
           "parameters": {
             "topicName": "sbst-mesh-warehousing-send",
-            "subscriptionName": "send-rfc",
+            "subscriptionName": "send-idoc",
             "isSessionsEnabled": false
           },
           "serviceProviderConfiguration": {
@@ -44,9 +44,6 @@
                     "type": "string"
                   },
                   "contentType": {
-                    "type": "string"
-                  },
-                  "rfcName": {
                     "type": "string"
                   }
                 },
@@ -191,6 +188,41 @@
                 "SUCCEEDED"
               ]
             }
+          },
+          "Publish_Success_Event": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{body('Parse_Send_Request')?['partnerKey']}",
+                      "correlationId": "@{body('Parse_Send_Request')?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Successful",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "eventgridtrigger"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            },
+            "runAfter": {
+              "Send_To_Standard_Sap_Idoc_Async": [
+                "SUCCEEDED"
+              ]
+            }
           }
         },
         "runAfter": {
@@ -202,6 +234,36 @@
       "Catch": {
         "type": "Scope",
         "actions": {
+          "Publish_Error_Event": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{coalesce(body('Parse_Send_Request')?['partnerKey'], 'bemovu1120')}",
+                      "correlationId": "@{body('Parse_Send_Request')?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Error",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "eventgridtrigger"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            }
+          },
           "Terminate_Failed": {
             "type": "Terminate",
             "inputs": {
@@ -210,6 +272,13 @@
                 "code": "SEND_IDOC_ASYNC_ERROR",
                 "message": "Send IDoc async failed. CorrelationId: @{body('Parse_Send_Request')?['correlationId']}"
               }
+            },
+            "runAfter": {
+              "Publish_Error_Event": [
+                "SUCCEEDED",
+                "FAILED",
+                "TIMEDOUT"
+              ]
             }
           }
         },

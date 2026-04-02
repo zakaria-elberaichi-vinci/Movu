@@ -205,6 +205,9 @@
                 "type": "Compose",
                 "inputs": {
                   "step": {
+                    "id": "@items('For_each_OrchestrationSendOutput_step')?['id']",
+                    "name": "@items('For_each_OrchestrationSendOutput_step')?['name']",
+                    "transport": "@items('For_each_OrchestrationSendOutput_step')?['transport']",
                     "method": "@items('For_each_OrchestrationSendOutput_step')?['method']",
                     "apiName": "@items('For_each_OrchestrationSendOutput_step')?['apiName']",
                     "operationPath": "@items('For_each_OrchestrationSendOutput_step')?['operationPath']",
@@ -214,38 +217,63 @@
                   "partnerKey": "@body('Parse_Engine_Message')?['partnerKey']",
                   "idocType": "@body('Parse_Engine_Message')?['idocType']",
                   "payload": {
-                    "fullFilePath": "@variables('transformationOutputByTransformationId')?[coalesce(items('For_each_OrchestrationSendOutput_step')?['payloadTransformationId'], items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey'])]?['output']?['fullFilePath']"
+                    "fullFilePath": "@variables('transformationOutputByTransformationId')?[items('For_each_OrchestrationSendOutput_step')?['payloadTransformationId']]?['output']?['fullFilePath']"
                   },
                   "debug": {
                     "stepId": "@items('For_each_OrchestrationSendOutput_step')?['id']",
                     "stepName": "@items('For_each_OrchestrationSendOutput_step')?['name']",
-                    "payloadTransformationId": "@coalesce(items('For_each_OrchestrationSendOutput_step')?['payloadTransformationId'], items('For_each_OrchestrationSendOutput_step')?['payloadMappingKey'])"
+                    "payloadTransformationId": "@items('For_each_OrchestrationSendOutput_step')?['payloadTransformationId']"
                   }
                 }
               },
-              "Send_Movu_Message": {
-                "type": "ServiceProvider",
-                "inputs": {
-                  "parameters": {
-                    "entityName": "sbst-mesh-warehousing-send",
-                    "message": {
-                      "contentData": "@string(outputs('Compose_Send_Movu_Request'))",
-                      "contentType": "application/json",
-                      "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
-                      "messageId": "@guid()",
-                      "label": "@concat('send-movu.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_each_OrchestrationSendOutput_step')?['name'])",
-                      "userProperties": {
-                        "domain": "@body('Parse_Engine_Message')?['partnerKey']",
-                        "action": "@appsetting('outboundOrchestrationProfileId')",
-                        "service": "@body('Parse_Engine_Message')?['idocType']",
-                        "version": "@triggerBody()?['userProperties']?.version"
+              "Route_Send_Request": {
+                "type": "If",
+                "expression": {
+                  "equals": [
+                    "@items('For_each_OrchestrationSendOutput_step')?['transport']",
+                    "api"
+                  ]
+                },
+                "actions": {
+                  "Send_Movu_Message": {
+                    "type": "ServiceProvider",
+                    "inputs": {
+                      "parameters": {
+                        "entityName": "sbst-mesh-warehousing-send",
+                        "message": {
+                          "contentData": "@string(outputs('Compose_Send_Movu_Request'))",
+                          "contentType": "application/json",
+                          "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                          "messageId": "@guid()",
+                          "label": "@concat('send-movu.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_each_OrchestrationSendOutput_step')?['name'])",
+                          "userProperties": {
+                            "domain": "@body('Parse_Engine_Message')?['partnerKey']",
+                            "action": "@appsetting('outboundOrchestrationProfileId')",
+                            "service": "@body('Parse_Engine_Message')?['idocType']",
+                            "version": "@triggerBody()?['userProperties']?.version"
+                          }
+                        }
+                      },
+                      "serviceProviderConfiguration": {
+                        "connectionName": "serviceBus",
+                        "operationId": "sendMessage",
+                        "serviceProviderId": "/serviceProviders/serviceBus"
                       }
                     }
-                  },
-                  "serviceProviderConfiguration": {
-                    "connectionName": "serviceBus",
-                    "operationId": "sendMessage",
-                    "serviceProviderId": "/serviceProviders/serviceBus"
+                  }
+                },
+                "else": {
+                  "actions": {
+                    "Terminate_Unsupported_Transport": {
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Failed",
+                        "runError": {
+                          "code": "ENGINE_MOVU_OUTBOUND_UNSUPPORTED_TRANSPORT",
+                          "message": "Unsupported transport '@{items('For_each_OrchestrationSendOutput_step')?['transport']}' for step '@{items('For_each_OrchestrationSendOutput_step')?['name']}'."
+                        }
+                      }
+                    }
                   }
                 },
                 "runAfter": {

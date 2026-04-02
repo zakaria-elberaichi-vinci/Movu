@@ -129,18 +129,18 @@ module subscriptionSendMovu '../../_modules/subscriptions-existing-topic.bicep' 
   }
 }
 
-module subscriptionSendRfc '../../_modules/subscriptions-existing-topic.bicep' = {
-  name: '${deployment().name}_sub_sr'
+module subscriptionSendIdoc '../../_modules/subscriptions-existing-topic.bicep' = {
+  name: '${deployment().name}_sub_si'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
     ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: sendMovuTopicName
-      subscriptionName: 'send-rfc'
+      subscriptionName: 'send-idoc'
       subscriptionforwardTo: ''
       rules: [
         {
-          name: 'send-rfc-filter'
+          name: 'send-idoc-filter'
           sqlFilter: 'domain = \'bemovu1120\' AND action = \'${inboundOrchestrationProfileId}\' AND service = \'wmtoid01\' AND version = \'1\''
         }
       ]

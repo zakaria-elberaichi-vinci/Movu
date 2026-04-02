@@ -238,6 +238,39 @@
               "Call_Engine_Movu_Inbound": ["SUCCEEDED"]
             }
           },
+          "Publish_Success_Event": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{outputs('Compose_Cosmos_Query')?['domain']}",
+                      "correlationId": "@{outputs('Call_Engine_Movu_Inbound')?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Successful",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "eventgridtrigger"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            },
+            "runAfter": {
+              "Send_Engine_Movu_Inbound_Message": ["SUCCEEDED"]
+            }
+          },
           "Response_Accepted": {
             "type": "Response",
             "kind": "Http",
@@ -251,7 +284,7 @@
               }
             },
             "runAfter": {
-              "Send_Engine_Movu_Inbound_Message": ["SUCCEEDED"]
+              "Publish_Success_Event": ["SUCCEEDED"]
             }
           }
         },
@@ -260,6 +293,36 @@
       "Catch": {
         "type": "Scope",
         "actions": {
+          "Publish_Error_Event": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{coalesce(triggerBody()?['domain'], 'bemovu1120')}",
+                      "correlationId": "@{coalesce(triggerBody()?['correlationId'], triggerBody()?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Error",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "eventgridtrigger"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            }
+          },
           "Response_Failed": {
             "type": "Response",
             "kind": "Http",
@@ -269,6 +332,9 @@
                 "code": "ORCHESTRATOR_HTTP_FAILED",
                 "message": "Orchestrator inbound failed"
               }
+            },
+            "runAfter": {
+              "Publish_Error_Event": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
             }
           }
         },

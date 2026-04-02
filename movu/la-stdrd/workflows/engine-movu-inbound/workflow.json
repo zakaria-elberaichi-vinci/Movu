@@ -94,15 +94,6 @@
               "value": {}
             },
             {
-              "name": "currentSapSendRequest",
-              "type": "object",
-              "value": {}
-            },
-            {
-              "name": "sapSendRequestsPreview",
-              "type": "array"
-            },
-            {
               "name": "engineState",
               "type": "object",
               "value": {
@@ -316,90 +307,107 @@
                     "name": "@items('For_Each_CallModel_Step')?['name']",
                     "transport": "@items('For_Each_CallModel_Step')?['transport']",
                     "method": "@items('For_Each_CallModel_Step')?['method']",
-                    "contentType": "@items('For_Each_CallModel_Step')?['contentType']",
-                    "rfcName": "@items('For_Each_CallModel_Step')?['rfcName']"
+                    "contentType": "@items('For_Each_CallModel_Step')?['contentType']"
                   },
                   "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
                   "partnerKey": "@body('Parse_Engine_Message')?['partnerKey']",
                   "idocType": "@body('Parse_Engine_Message')?['idocType']",
                   "payload": {
-                    "fullFilePath": "@variables('transformationOutputByTransformationId')?[coalesce(items('For_Each_CallModel_Step')?['payloadTransformationId'], items('For_Each_CallModel_Step')?['payloadMappingKey'])]?['output']?['fullFilePath']"
+                    "fullFilePath": "@variables('transformationOutputByTransformationId')?[items('For_Each_CallModel_Step')?['payloadTransformationId']]?['output']?['fullFilePath']"
                   },
                   "debug": {
                     "stepId": "@items('For_Each_CallModel_Step')?['id']",
                     "stepName": "@items('For_Each_CallModel_Step')?['name']",
-                    "payloadTransformationId": "@coalesce(items('For_Each_CallModel_Step')?['payloadTransformationId'], items('For_Each_CallModel_Step')?['payloadMappingKey'])"
+                    "payloadTransformationId": "@items('For_Each_CallModel_Step')?['payloadTransformationId']"
                   }
                 }
               },
-              "Set_current_sap_send_request": {
-                "type": "SetVariable",
-                "inputs": {
-                  "name": "currentSapSendRequest",
-                  "value": "@outputs('Compose_Sap_Send_Request_Preview')"
+              "Route_Send_Request": {
+                "type": "If",
+                "expression": {
+                  "equals": [
+                    "@items('For_Each_CallModel_Step')?['transport']",
+                    "idoc"
+                  ]
+                },
+                "actions": {
+                  "Send_Idoc_Message": {
+                    "type": "ServiceProvider",
+                    "inputs": {
+                      "parameters": {
+                        "entityName": "sbst-mesh-warehousing-send",
+                        "message": {
+                          "contentData": "@string(outputs('Compose_Sap_Send_Request_Preview'))",
+                          "contentType": "application/json",
+                          "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
+                          "messageId": "@guid()",
+                          "label": "@concat('send-idoc.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_Each_CallModel_Step')?['name'])",
+                          "userProperties": {
+                            "domain": "@body('Parse_Engine_Message')?['partnerKey']",
+                            "action": "@appsetting('inboundOrchestrationProfileId')",
+                            "service": "@body('Parse_Engine_Message')?['idocType']",
+                            "version": "1"
+                          }
+                        }
+                      },
+                      "serviceProviderConfiguration": {
+                        "connectionName": "serviceBus",
+                        "operationId": "sendMessage",
+                        "serviceProviderId": "/serviceProviders/serviceBus"
+                      }
+                    }
+                  }
+                },
+                "else": {
+                  "actions": {
+                    "Terminate_Unsupported_Transport": {
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Failed",
+                        "runError": {
+                          "code": "ENGINE_MOVU_INBOUND_UNSUPPORTED_TRANSPORT",
+                          "message": "Unsupported transport '@{items('For_Each_CallModel_Step')?['transport']}' for step '@{items('For_Each_CallModel_Step')?['name']}'."
+                        }
+                      }
+                    }
+                  }
                 },
                 "runAfter": {
                   "Compose_Sap_Send_Request_Preview": [
                     "SUCCEEDED"
                   ]
                 }
-              },
-              "Append_sap_send_request_preview": {
-                "type": "AppendToArrayVariable",
-                "inputs": {
-                  "name": "sapSendRequestsPreview",
-                  "value": "@variables('currentSapSendRequest')"
-                },
-                "runAfter": {
-                  "Set_current_sap_send_request": [
-                    "SUCCEEDED"
-                  ]
-                }
-              },
-              "Send_Rfc_Message": {
-                "type": "ServiceProvider",
-                "inputs": {
-                  "parameters": {
-                    "entityName": "sbst-mesh-warehousing-send",
-                    "message": {
-                      "contentData": "@string(outputs('Compose_Sap_Send_Request_Preview'))",
-                      "contentType": "application/json",
-                      "correlationId": "@body('Parse_Engine_Message')?['correlationId']",
-                      "messageId": "@guid()",
-                      "label": "@concat('send-rfc.', body('Parse_Engine_Message')?['partnerKey'], '.', body('Parse_Engine_Message')?['idocType'], '.', items('For_Each_CallModel_Step')?['name'])",
-                      "userProperties": {
-                        "domain": "@body('Parse_Engine_Message')?['partnerKey']",
-                        "action": "@appsetting('inboundOrchestrationProfileId')",
-                        "service": "@body('Parse_Engine_Message')?['idocType']",
-                        "version": "1"
-                      }
-                    }
-                  },
-                  "serviceProviderConfiguration": {
-                    "connectionName": "serviceBus",
-                    "operationId": "sendMessage",
-                    "serviceProviderId": "/serviceProviders/serviceBus"
-                  }
-                },
-                "runAfter": {
-                  "Append_sap_send_request_preview": [
-                    "SUCCEEDED"
-                  ]
-                }
               }
             }
           },
-          "Compose_Placeholder_Sap_Send": {
-            "type": "Compose",
+          "Publish_Success_Event": {
+            "type": "ServiceProvider",
             "inputs": {
-              "status": "queued-for-send",
-              "endpointProfileId": "@body('Parse_Engine_Message')?['endpointProfileId']",
-              "callModel": "@body('Cosmos_Get_CallModel_Artifact')?['callModel']",
-              "notificationType": "@body('Parse_Engine_Message')?['notificationType']",
-              "orderId": "@body('Parse_Engine_Message')?['orderId']",
-              "payload": "@variables('currentTransformationOutput')",
-              "sapSendRequestsPreview": "@variables('sapSendRequestsPreview')",
-              "transformationOutputByTransformationId": "@variables('transformationOutputByTransformationId')"
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{body('Parse_Engine_Message')?['partnerKey']}",
+                      "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Successful",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "eventgridtrigger"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
             },
             "runAfter": {
               "For_Each_CallModel_Step": [
@@ -417,6 +425,36 @@
       "Catch": {
         "type": "Scope",
         "actions": {
+          "Publish_Error_Event": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{coalesce(body('Parse_Engine_Message')?['partnerKey'], 'bemovu1120')}",
+                      "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Error",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "eventgridtrigger"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            }
+          },
           "Terminate_Failed": {
             "type": "Terminate",
             "inputs": {
@@ -425,6 +463,13 @@
                 "code": "ENGINE_MOVU_INBOUND_ERROR",
                 "message": "Engine movu inbound failed. CorrelationId: @{body('Parse_Engine_Message')?['correlationId']}"
               }
+            },
+            "runAfter": {
+              "Publish_Error_Event": [
+                "SUCCEEDED",
+                "FAILED",
+                "TIMEDOUT"
+              ]
             }
           }
         },
