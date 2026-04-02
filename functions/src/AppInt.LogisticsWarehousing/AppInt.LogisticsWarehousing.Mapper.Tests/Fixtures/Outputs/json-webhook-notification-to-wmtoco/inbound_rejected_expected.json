@@ -1,0 +1,14 @@
+{
+  "messageType": "WMTOCO",
+  "basicType": "WMTCID03",
+  "confirmations": [
+    {
+      "E1LTCOX": {
+        "LGNUM": "112",
+        "LENUM": "HU-10001",
+        "SQUIT": "X",
+        "NLPLA": "MOVUREJECT"
+      }
+    }
+  ]
+}

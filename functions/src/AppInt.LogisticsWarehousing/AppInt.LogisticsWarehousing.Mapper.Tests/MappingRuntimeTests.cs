@@ -7,7 +7,7 @@ using AppInt.LogisticsWarehousing.Mapper.Resources.Services;
 using AppInt.LogisticsWarehousing.Mapper.Tests.Support;
 using FluentAssertions;
 using System.Xml.Linq;
-using System.Text.Json;
+using System.Xml.XPath;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Tests;
 
@@ -55,42 +55,87 @@ public sealed class MappingRuntimeTests
     }
 
     [Fact]
-    public async Task JsonFormatReader_Should_Deserialize_Typed_Movu_Order_Model()
+    public async Task JsonFormatReader_Should_Deserialize_Typed_Webhook_Notification_Model()
     {
         var reader = new JsonFormatReader();
-        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/movu-order-to-wmtord-order-data/input.json");
+        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound_processed_input.json");
 
-        var result = await reader.ReadAsync(payload, typeof(MovuInboundOrder), CancellationToken.None);
+        var result = await reader.ReadAsync(payload, typeof(WebhookNotificationEnvelope), CancellationToken.None);
 
-        var typedPayload = result.Should().BeOfType<MovuInboundOrder>().Subject;
-        typedPayload.Id.Should().Be("I-0003763408");
-        typedPayload.OrderLines.Should().HaveCount(10);
-        typedPayload.OrderLines![2].StorageProfile!.StockId.Should().Be("STOCK-0001");
+        var typedPayload = result.Should().BeOfType<WebhookNotificationEnvelope>().Subject;
+        typedPayload.Notifications.Should().BeNull();
+        typedPayload.NotificationsType.Should().Be("OrderLineProcessed");
+        typedPayload.Payload.Should().NotBeNull();
+        typedPayload.Payload!.Id.Should().Be("4500098765");
+        typedPayload.Payload.Order.Should().Be("O-1234");
+        typedPayload.Payload.HandlingUnitId.Should().Be("HU-20002");
     }
 
     [Fact]
-    public async Task MovuOrderToWmtordOrderDataMappingHandler_Should_Skip_Non_Sendable_Lines_And_Project_Header()
+    public async Task JsonWebhookNotificationToWmtocoMappingHandler_Should_Filter_Unsupported_Notifications_And_Map_Inbound_And_Outbound()
     {
-        var reader = new JsonFormatReader();
-        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/movu-order-to-wmtord-order-data/input.json");
-        var typedPayload = (MovuInboundOrder)await reader.ReadAsync(payload, typeof(MovuInboundOrder), CancellationToken.None);
-        var handler = new MovuOrderToWmtordOrderDataMappingHandler();
+        var handler = new JsonWebhookNotificationToWmtocoMappingHandler();
         var context = new MappingExecutionContext(
-            "corr-movu",
-            "trace-movu",
+            "corr-webhook",
+            "trace-webhook",
             new Dictionary<string, string>(),
             new Dictionary<string, string>());
+        var result = await handler.HandleAsync(
+            new WebhookNotificationEnvelope
+            {
+                Notifications =
+                [
+                    new WebhookNotification
+                    {
+                        NotificationsType = "OrderLineRejected",
+                        Payload = new WebhookNotificationPayload
+                        {
+                            Id = "4500012345",
+                            Order = "I-7890",
+                            HandlingUnitId = "HU-10001"
+                        }
+                    },
+                    new WebhookNotification
+                    {
+                        NotificationsType = "OrderLineProcessed",
+                        Payload = new WebhookNotificationPayload
+                        {
+                            Id = "4500098765",
+                            Order = "O-1234",
+                            HandlingUnitId = "HU-20002"
+                        }
+                    },
+                    new WebhookNotification
+                    {
+                        NotificationsType = "OrderCreated",
+                        Payload = new WebhookNotificationPayload
+                        {
+                            Id = "4500011111",
+                            Order = "I-1111",
+                            HandlingUnitId = "HU-99999"
+                        }
+                    }
+                ]
+            },
+            context,
+            CancellationToken.None);
 
-        var result = await handler.HandleAsync(typedPayload, context, CancellationToken.None);
+        result.Root!.Name.LocalName.Should().Be("Send");
+        result.Root.Elements().Should().HaveCount(2);
+        result.XPathSelectElements("/*[local-name()='Send']/*[local-name()='idocData']").Should().HaveCount(2);
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][1]/*[local-name()='E1LTCOX']/*[local-name()='LENUM']")
+            ?.Value.Should().Be("HU-10001");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][1]/*[local-name()='E1LTCOX']/*[local-name()='NLPLA']")
+            ?.Value.Should().Be("MOVUREJECT");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E1LCOHU']/*[local-name()='TANUM']")
+            ?.Value.Should().Be("4500098765");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E1LTCOH']/*[local-name()='LGNUM']")
+            ?.Value.Should().Be("112");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E1LTCOI']/*[local-name()='LENUM']")
+            ?.Value.Should().Be("HU-20002");
 
-        result.Header.Tanum.Should().Be("I-0003763408");
-        result.Header.Betyp.Should().Be("I");
-        result.Header.Pldat.Should().Be("20260309");
-        result.Lines.Should().HaveCount(7);
-        result.Lines[0].Tapos.Should().Be("10");
-        result.Lines[0].Matnr.Should().Be("STOCK-0001");
-        result.Lines[6].Matnr.Should().Be("5719/CT/0909062639");
-        context.Warnings.Should().HaveCount(3);
+        context.Warnings.Should().ContainSingle()
+            .Which.Should().Be("Skipped webhook notification with unsupported type 'OrderCreated'.");
     }
 
     [Fact]
@@ -159,31 +204,6 @@ public sealed class MappingRuntimeTests
         var xml = writer.Write(document, typeof(XDocument));
 
         xml.Should().Be("<Root><Value>123</Value></Root>");
-    }
-
-    [Fact]
-    public async Task WmtordOrderDataToSapXmlMappingHandler_Should_Project_Header_And_Lines_From_Json()
-    {
-        var reader = new JsonFormatReader();
-        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/wmtord-order-data-to-sap-xml/input.json");
-        var typedPayload = (JsonElement)await reader.ReadAsync(payload, typeof(JsonElement), CancellationToken.None);
-        var handler = new WmtordOrderDataToSapXmlMappingHandler();
-        var context = new MappingExecutionContext(
-            "corr-wmtord",
-            "trace-wmtord",
-            new Dictionary<string, string>(),
-            new Dictionary<string, string>());
-
-        var result = await handler.HandleAsync(typedPayload, context, CancellationToken.None);
-
-        result.Root!.Name.LocalName.Should().Be("Send");
-        result.Descendants().Count(element => element.Name.LocalName == "EDI_DC40").Should().Be(1);
-        result.Descendants().Single(element => element.Name.LocalName == "TANUM").Value.Should().Be("I-0003763408");
-        result.Descendants().Count(element => element.Name.LocalName == "E2LTORH004").Should().Be(1);
-        result.Descendants().Count(element => element.Name.LocalName == "E2LTORI005GRP").Should().Be(7);
-        result.Descendants().Count(element => element.Name.LocalName == "E2LTORI005").Should().Be(7);
-        result.Descendants().Any(element => element.Name.LocalName == "ARCKEY").Should().BeTrue();
-        result.Descendants().Count(element => element.Name.LocalName == "Z1MOVU_STCAT000").Should().BeGreaterThan(0);
     }
 
     [Fact]

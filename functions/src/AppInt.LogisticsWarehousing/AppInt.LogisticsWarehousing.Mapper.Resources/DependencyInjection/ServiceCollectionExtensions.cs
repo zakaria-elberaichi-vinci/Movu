@@ -1,5 +1,3 @@
-using System.Text.Json;
-using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Formats;
 using AppInt.LogisticsWarehousing.Mapper.Resources.Interfaces;
@@ -11,6 +9,8 @@ using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Options;
+using System.Text.Json;
+using System.Xml.Linq;
 
 namespace AppInt.LogisticsWarehousing.Mapper.Resources.DependencyInjection;
 
@@ -39,8 +39,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMappingHandler, XmlToJsonBasicMappingHandler>();
         services.AddSingleton<IMappingHandler, JsonToJsonBasicMappingHandler>();
         services.AddSingleton<IMappingHandler, JsonOrderToOrderLinesMappingHandler>();
-        services.AddSingleton<IMappingHandler, MovuOrderToWmtordOrderDataMappingHandler>();
-        services.AddSingleton<IMappingHandler, WmtordOrderDataToSapXmlMappingHandler>();
+        services.AddSingleton<IMappingHandler, JsonWebhookNotificationToWmtocoMappingHandler>();
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
             MappingKeys.XmlToJsonBasic,
@@ -70,20 +69,11 @@ public static class ServiceCollectionExtensions
             "1.0.0"));
 
         services.AddSingleton<IMappingDefinition>(new MappingDefinition(
-            MappingKeys.MovuOrderToWmtordOrderData,
-            "MOVU order payload to WMTORD order data JSON payload",
-            FormatNames.Json,
-            [FormatNames.Json],
-            typeof(MovuInboundOrder),
-            typeof(WmtordOrderDataDocument),
-            "1.0.0"));
-
-        services.AddSingleton<IMappingDefinition>(new MappingDefinition(
-            MappingKeys.WmtordOrderDataToSapXml,
-            "WMTORD order data JSON payload to SAP XML document",
+            MappingKeys.JsonWebhookNotificationToWmtoco,
+            "Webhook notification payload to WMTCID03 SAP XML",
             FormatNames.Json,
             [FormatNames.Xml],
-            typeof(JsonElement),
+            typeof(WebhookNotificationEnvelope),
             typeof(XDocument),
             "1.0.0"));
 

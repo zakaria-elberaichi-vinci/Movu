@@ -1,0 +1,24 @@
+{
+  "messageType": "WMTOCO",
+  "basicType": "WMTCID03",
+  "confirmations": [
+    {
+      "E1LCOHU": {
+        "TANUM": "4500098765",
+        "TAPOS": "0001",
+        "VONHU": "HU-20002",
+        "NACHU": "HU-20002",
+        "HUENT": "X"
+      },
+      "E1LTCOH": {
+        "LGNUM": "112",
+        "TANUM": "4500098765"
+      },
+      "E1LTCOI": {
+        "TAPOS": "0001",
+        "LENUM": "HU-20002",
+        "VQUIT": "X"
+      }
+    }
+  ]
+}
