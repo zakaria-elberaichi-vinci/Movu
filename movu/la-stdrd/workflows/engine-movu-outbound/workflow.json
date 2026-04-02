@@ -72,6 +72,14 @@
               "name": "transformationOutputByTransformationId",
               "type": "object",
               "value": {}
+            },
+            {
+              "name": "engineState",
+              "type": "object",
+              "value": {
+                "status": "started",
+                "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}"
+              }
             }
           ]
         },
@@ -264,13 +272,16 @@
                 },
                 "else": {
                   "actions": {
-                    "Terminate_Unsupported_Transport": {
-                      "type": "Terminate",
+                    "Set_Unsupported_Transport_State": {
+                      "type": "SetVariable",
                       "inputs": {
-                        "runStatus": "Failed",
-                        "runError": {
-                          "code": "ENGINE_MOVU_OUTBOUND_UNSUPPORTED_TRANSPORT",
-                          "message": "Unsupported transport '@{items('For_each_OrchestrationSendOutput_step')?['transport']}' for step '@{items('For_each_OrchestrationSendOutput_step')?['name']}'."
+                        "name": "engineState",
+                        "value": {
+                          "status": "failed",
+                          "reason": "unsupported-transport",
+                          "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                          "transport": "@{items('For_each_OrchestrationSendOutput_step')?['transport']}",
+                          "stepName": "@{items('For_each_OrchestrationSendOutput_step')?['name']}"
                         }
                       }
                     }
@@ -285,6 +296,33 @@
               "Cosmos_Get_OrchestrationSendOutput_Artifact": ["SUCCEEDED"]
             },
             "operationOptions": "Sequential"
+          },
+          "Validate_Engine_State": {
+            "type": "If",
+            "expression": {
+              "equals": [
+                "@variables('engineState')?['status']",
+                "failed"
+              ]
+            },
+            "actions": {
+              "Terminate_Unsupported_Transport": {
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Failed",
+                  "runError": {
+                    "code": "ENGINE_MOVU_OUTBOUND_UNSUPPORTED_TRANSPORT",
+                    "message": "Unsupported transport '@{variables('engineState')?['transport']}' for step '@{variables('engineState')?['stepName']}'."
+                  }
+                }
+              }
+            },
+            "else": {
+              "actions": {}
+            },
+            "runAfter": {
+              "For_each_OrchestrationSendOutput_step": ["SUCCEEDED"]
+            }
           }
         },
         "runAfter": {

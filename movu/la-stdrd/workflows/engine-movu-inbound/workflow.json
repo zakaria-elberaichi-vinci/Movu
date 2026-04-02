@@ -360,13 +360,17 @@
                 },
                 "else": {
                   "actions": {
-                    "Terminate_Unsupported_Transport": {
-                      "type": "Terminate",
+                    "Set_Unsupported_Transport_State": {
+                      "type": "SetVariable",
                       "inputs": {
-                        "runStatus": "Failed",
-                        "runError": {
-                          "code": "ENGINE_MOVU_INBOUND_UNSUPPORTED_TRANSPORT",
-                          "message": "Unsupported transport '@{items('For_Each_CallModel_Step')?['transport']}' for step '@{items('For_Each_CallModel_Step')?['name']}'."
+                        "name": "engineState",
+                        "value": {
+                          "status": "failed",
+                          "reason": "unsupported-transport",
+                          "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                          "orderId": "@{body('Parse_Engine_Message')?['orderId']}",
+                          "transport": "@{items('For_Each_CallModel_Step')?['transport']}",
+                          "stepName": "@{items('For_Each_CallModel_Step')?['name']}"
                         }
                       }
                     }
@@ -380,33 +384,95 @@
               }
             }
           },
-          "Publish_Success_Event": {
-            "type": "ServiceProvider",
-            "inputs": {
-              "parameters": {
-                "events": [
-                  {
-                    "data": {
-                      "businessFlow": "@{body('Parse_Engine_Message')?['partnerKey']}",
-                      "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
-                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
-                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
-                      "runid": "@{workflow()['run']['name']}",
-                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
-                      "workflow": "@{workflow()['name']}"
-                    },
-                    "dataVersion": "1",
-                    "eventType": "Trigger Successful",
-                    "id": "@{guid()}",
-                    "metadataVersion": "1",
-                    "subject": "eventgridtrigger"
+          "Validate_Engine_State": {
+            "type": "If",
+            "expression": {
+              "equals": [
+                "@variables('engineState')?['status']",
+                "failed"
+              ]
+            },
+            "actions": {
+              "Publish_Unsupported_Transport_Error_Event": {
+                "type": "ServiceProvider",
+                "inputs": {
+                  "parameters": {
+                    "events": [
+                      {
+                        "data": {
+                          "businessFlow": "@{body('Parse_Engine_Message')?['partnerKey']}",
+                          "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                          "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                          "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                          "runid": "@{workflow()['run']['name']}",
+                          "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                          "workflow": "@{workflow()['name']}"
+                        },
+                        "dataVersion": "1",
+                        "eventType": "Trigger Error",
+                        "id": "@{guid()}",
+                        "metadataVersion": "1",
+                        "subject": "eventgridtrigger"
+                      }
+                    ]
+                  },
+                  "serviceProviderConfiguration": {
+                    "connectionName": "eventGridPublish",
+                    "operationId": "publishEvents",
+                    "serviceProviderId": "/serviceProviders/eventGridPublisher"
                   }
-                ]
+                }
               },
-              "serviceProviderConfiguration": {
-                "connectionName": "eventGridPublish",
-                "operationId": "publishEvents",
-                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              "Terminate_Unsupported_Transport": {
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Failed",
+                  "runError": {
+                    "code": "ENGINE_MOVU_INBOUND_UNSUPPORTED_TRANSPORT",
+                    "message": "Unsupported transport '@{variables('engineState')?['transport']}' for step '@{variables('engineState')?['stepName']}'."
+                  }
+                },
+                "runAfter": {
+                  "Publish_Unsupported_Transport_Error_Event": [
+                    "SUCCEEDED",
+                    "FAILED",
+                    "TIMEDOUT"
+                  ]
+                }
+              }
+            },
+            "else": {
+              "actions": {
+                "Publish_Success_Event": {
+                  "type": "ServiceProvider",
+                  "inputs": {
+                    "parameters": {
+                      "events": [
+                        {
+                          "data": {
+                            "businessFlow": "@{body('Parse_Engine_Message')?['partnerKey']}",
+                            "correlationId": "@{body('Parse_Engine_Message')?['correlationId']}",
+                            "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                            "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                            "runid": "@{workflow()['run']['name']}",
+                            "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                            "workflow": "@{workflow()['name']}"
+                          },
+                          "dataVersion": "1",
+                          "eventType": "Trigger Successful",
+                          "id": "@{guid()}",
+                          "metadataVersion": "1",
+                          "subject": "eventgridtrigger"
+                        }
+                      ]
+                    },
+                    "serviceProviderConfiguration": {
+                      "connectionName": "eventGridPublish",
+                      "operationId": "publishEvents",
+                      "serviceProviderId": "/serviceProviders/eventGridPublisher"
+                    }
+                  }
+                }
               }
             },
             "runAfter": {
