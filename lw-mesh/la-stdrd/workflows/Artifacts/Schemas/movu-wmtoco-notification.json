@@ -1,7 +1,7 @@
-{
+﻿{
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://example.local/schemas/webhook_notifications_WMTOCO.json",
-  "title": "WebhookNotificationsWMTOCO",
+  "$id": "https://example.local/schemas/movu-wmtoco-notification.json",
+  "title": "MovuWmtocoNotification",
   "type": "object",
   "required": ["notifications"],
   "properties": {

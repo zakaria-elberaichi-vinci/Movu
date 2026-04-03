@@ -1,10 +1,11 @@
-$version: 1
+﻿$version: 1
 $input: JSON
 $output: XML
-$sourceSchema: wmtoco_webhook_notification.json
-$targetSchema: webhook_notification.xsd
+$sourceSchema: movu-wmtoco-notification.json
+$targetSchema: sap-ltco-confirmation-idoc.xsd
 $targetNamespaces:
   xs: http://www.w3.org/2001/XMLSchema
 IDOC:
   E1LTCOX:
     LGNUM: /root/notifications/notificationsId
+
