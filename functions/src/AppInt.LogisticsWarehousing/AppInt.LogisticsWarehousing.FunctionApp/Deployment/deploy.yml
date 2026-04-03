@@ -1,0 +1,128 @@
+trigger:
+  branches:
+    include:
+      - qpa
+      - prd
+  paths:
+    include:
+      - functions/src/AppInt.LogisticsWarehousing/
+      - _variables/
+
+pool:
+  vmImage: "windows-latest"
+
+variables:
+  System.Debug: false
+  Release.ReleaseName: $(Build.BuildNumber)
+  Release.ReleaseWebUrl: $(System.TeamFoundationCollectionUri)/$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)
+  Release.Deployment.RequestedFor: $(Build.QueuedBy)
+  Release.Reason: $(Build.Reason)
+
+stages:
+  - stage: Build
+    displayName: "🛠 Build"
+    jobs:
+      - job: BuildJob
+        steps:
+          - task: UseDotNet@2
+            inputs:
+              packageType: "sdk"
+              version: "10.x"
+              installationPath: $(Agent.ToolsDirectory)/dotnet
+
+          - task: DotNetCoreCLI@2
+            displayName: "dotnet restore"
+            inputs:
+              command: restore
+              projects: "functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.slnx"
+
+          - task: DotNetCoreCLI@2
+            displayName: "dotnet build"
+            inputs:
+              command: build
+              projects: "functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.slnx"
+              arguments: "--configuration Release --no-restore"
+
+          - task: DotNetCoreCLI@2
+            displayName: "dotnet test"
+            inputs:
+              command: test
+              projects: "functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.slnx"
+              arguments: "--configuration Release --no-build"
+
+          - task: DotNetCoreCLI@2
+            displayName: "dotnet publish"
+            inputs:
+              command: publish
+              publishWebProjects: false
+              projects: "functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FunctionApp/*.csproj"
+              arguments: "--configuration Release --no-build --output $(Build.ArtifactStagingDirectory)"
+              zipAfterPublish: true
+
+          - task: PublishBuildArtifacts@1
+            inputs:
+              PathtoPublish: "$(Build.ArtifactStagingDirectory)"
+              ArtifactName: "build_LogisticsWarehousingMapper"
+
+  - stage: DEV
+    displayName: "🧪 DEV"
+    dependsOn: Build
+    condition: and(succeeded(), eq(variables['Build.Reason'], 'Manual'))
+    variables:
+      - template: ../../../../../_variables/dev/devops-dev.yml
+    jobs:
+      - job: DeployToDev
+        displayName: "Deploy to DEV"
+        steps:
+          - download: current
+            artifact: build_LogisticsWarehousingMapper
+
+          - task: AzureFunctionApp@1
+            inputs:
+              azureSubscription: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
+              appType: "functionApp"
+              appName: $(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)
+              resourceGroupName: $(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)
+              package: $(Pipeline.Workspace)/build_LogisticsWarehousingMapper/*.zip
+
+  - stage: QPA
+    displayName: "🎯 QPA"
+    dependsOn: DEV
+    condition: and(succeeded('Build'), eq(variables['Build.SourceBranch'], 'refs/heads/qpa'))
+    variables:
+      - template: ../../../../../_variables/qpa/devops-qpa.yml
+    jobs:
+      - job: DeployToQpa
+        displayName: "Deploy to QPA"
+        steps:
+          - download: current
+            artifact: build_LogisticsWarehousingMapper
+
+          - task: AzureFunctionApp@1
+            inputs:
+              azureSubscription: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
+              appType: "functionApp"
+              appName: $(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)
+              resourceGroupName: $(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)
+              package: $(Pipeline.Workspace)/build_LogisticsWarehousingMapper/*.zip
+
+  - stage: PRD
+    displayName: "🚀 PRD"
+    dependsOn: QPA
+    condition: and(succeeded('Build'), eq(variables['Build.SourceBranch'], 'refs/heads/prd'))
+    variables:
+      - template: ../../../../../_variables/prd/devops-prd.yml
+    jobs:
+      - job: DeployToPrd
+        displayName: "Deploy to PRD"
+        steps:
+          - download: current
+            artifact: build_LogisticsWarehousingMapper
+
+          - task: AzureFunctionApp@1
+            inputs:
+              azureSubscription: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
+              appType: "functionApp"
+              appName: $(APPINT_LOGISTICSWAREHOUSING_FUNC_APP_NAME)
+              resourceGroupName: $(APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP)
+              package: $(Pipeline.Workspace)/build_LogisticsWarehousingMapper/*.zip
