@@ -4,11 +4,9 @@ This folder contains the Azure Functions implementation for data mapping transfo
 
 ## Overview
 
-The Functions project provides a reusable .NET 10 Azure Functions mapping platform for generic source-to-target transformations. The first version ships with three reference mappings:
+The Functions project provides a reusable .NET 10 Azure Functions mapping platform for generic source-to-target transformations. The current reference mapping is:
 
-- `xml-to-json-basic`
-- `json-to-json-basic`
-- `json-order-to-order-lines`
+- `json-webhook-notification-to-wmtoco`
 
 The platform is designed so that new mappings plug into a shared engine instead of being hardcoded inside the HTTP function.
 
@@ -49,14 +47,14 @@ To add a new mapping:
 
 ```json
 {
-  "mappingKey": "json-to-json-basic",
+  "mappingKey": "json-webhook-notification-to-wmtoco",
   "sourceFormat": "json",
-  "targetFormat": "json",
+  "targetFormat": "xml",
   "input": {
-    "fullFilePath": "mapper-input/incoming/orders/source.json"
+    "fullFilePath": "mapper-input/incoming/webhooks/source.json"
   },
   "output": {
-    "fullFilePath": "mapper-output/normalized/orders/order-123"
+    "fullFilePath": "mapper-output/normalized/sap/wmtoco-outbound.xml"
   },
   "options": {
     "sampleOption": "value"
@@ -80,13 +78,13 @@ To add a new mapping:
 {
   "status": "Succeeded",
   "mapping": {
-    "key": "json-to-json-basic",
-    "name": "JSON document to normalized JSON payload",
+    "key": "json-webhook-notification-to-wmtoco",
+    "name": "Webhook notification payload to WMTCID03 SAP XML",
     "version": "1.0.0"
   },
   "formats": {
     "source": "json",
-    "target": "json"
+    "target": "xml"
   },
   "executedAtUtc": "2026-03-19T12:34:56.789Z",
   "durationMs": 9.42,
@@ -97,8 +95,8 @@ To add a new mapping:
   "output": {
     "accountName": "staappintegrationdev01",
     "container": "mapper-output",
-    "folderPath": "normalized/orders",
-    "fileName": "order-123.json"
+    "folderPath": "normalized/sap",
+    "fileName": "wmtoco-outbound.xml"
   }
 }
 ```
@@ -158,20 +156,20 @@ The Swagger UI exposes the `POST /api/mappings/execute` operation so you can exe
 
 ### Illustrative Mapping Example
 
-The `json-order-to-order-lines` mapping is intentionally didactic: it takes a verbose imaginary order document with customer data, audit info, attachments, shipping details, pricing, and fulfillment metadata, and projects it down to just the order lines that a downstream warehouse-style consumer actually needs.
+The current reference mapping converts webhook notifications into SAP XML and exercises the same request, validation, parsing, and response pipeline that new mappings should follow.
 
 Sample request:
 
 ```json
 {
-  "mappingKey": "json-order-to-order-lines",
+  "mappingKey": "json-webhook-notification-to-wmtoco",
   "sourceFormat": "json",
-  "targetFormat": "json",
+  "targetFormat": "xml",
   "input": {
-    "fullFilePath": "mapper-input/order.json"
+    "fullFilePath": "mapper-input/incoming/webhooks/source.json"
   },
   "output": {
-    "fullFilePath": "mapper-output/normalized/orders/order-lines"
+    "fullFilePath": "mapper-output/normalized/sap/wmtoco-outbound.xml"
   }
 }
 ```
@@ -183,16 +181,16 @@ curl -X POST "http://localhost:7071/api/mappings/execute" \
   -H "Content-Type: application/json" \
   -H "x-correlation-id: local-smoke-001" \
   -d '{
-    "mappingKey": "xml-to-json-basic",
-    "sourceFormat": "xml",
-    "targetFormat": "json",
+    "mappingKey": "json-webhook-notification-to-wmtoco",
+    "sourceFormat": "json",
+    "targetFormat": "xml",
     "input": {
       "accountName": "staappintegrationdev01",
-      "fullFilePath": "mapper-input/source.xml"
+      "fullFilePath": "mapper-input/incoming/webhooks/source.json"
     },
     "output": {
       "accountName": "staappintegrationdev01",
-      "fullFilePath": "mapper-output/normalized/xml/source"
+      "fullFilePath": "mapper-output/normalized/sap/wmtoco-outbound.xml"
     }
   }'
 ```

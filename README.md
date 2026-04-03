@@ -19,7 +19,7 @@ AppInt-LogisticsWarehousing/
 The Azure Functions implementation provides a reusable .NET 10 mapping platform for generic source-to-target transformations.
 
 **Features:**
-- Reference mappings: `xml-to-json-basic`, `json-to-json-basic`, `json-order-to-order-lines`
+- Reference mapping: `json-webhook-notification-to-wmtoco`
 - Plugin-based architecture for new mappings
 - Supports JSON and XML formats
 - Reads from/writes to Blob Storage

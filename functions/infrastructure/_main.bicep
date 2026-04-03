@@ -9,7 +9,6 @@ param sharedSettings object
 param baseTime string = utcNow('yyMMddHHmm')
 
 var deploymentName = baseTime
-var storageBlobDataContributorRoleDefinitionId = subscriptionResourceId('Microsoft.Authorization/roleDefinitions', 'ba92f5b4-2d11-453d-a403-e96b0029c9fe')
 
 module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.7-preview' = {
   name: 'catalog'
@@ -93,18 +92,6 @@ module storageAccount 'br/public:avm/res/storage/storage-account:0.13.2' = {
   }
 }
 
-module commonStorageBlobDataContributorAssignment 'modules/storage-role-assignment.bicep' = {
-  name: take('${deploymentName}-commonsta-role', 58)
-  scope: subscription()
-  params: {
-    resourceGroupName: catalog.outputs.Common.resourceGroupName
-    storageAccountName: sharedSettings.commonStorageAccountName
-    principalId: managedIdentityDetails.outputs.principalId
-    principalResourceId: managedIdentityDetails.outputs.resourceId
-    roleDefinitionId: storageBlobDataContributorRoleDefinitionId
-  }
-}
-
 var functionAppName = 'func-${catalog.outputs.infra.naming.infix}-${logisticsWarehousingSettings.resourceGroupNameSuffix}01'
 module functionApp 'br/public:avm/res/web/site:0.15.1' = {
   name: take('${deploymentName}-func', 58)
@@ -131,7 +118,6 @@ module functionApp 'br/public:avm/res/web/site:0.15.1' = {
       OpenApi__ForceHttps: true
       MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityDetails.outputs.clientId
       MapperPlatform__ContractVersion: logisticsWarehousingSettings.contractVersion
-      MapperPlatform__SupportedMappings: 'xml-to-json-basic,json-to-json-basic,json-order-to-order-lines,movu-order-to-wmtord-order-data,wmtord-order-data-to-sap-xml,json-webhook-notification-to-wmtoco'
     }, logisticsWarehousingSettings.functionAppEnvVar)
     keyVaultAccessIdentityResourceId: managedIdentityDetails.outputs.resourceId
     managedIdentities: {
