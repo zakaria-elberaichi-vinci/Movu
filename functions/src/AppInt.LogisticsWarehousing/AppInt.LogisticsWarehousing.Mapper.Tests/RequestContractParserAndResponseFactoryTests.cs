@@ -31,22 +31,22 @@ public sealed class RequestContractParserAndResponseFactoryTests
         var request = await parser.ParseAsync(
             $$"""
             {
-              "mappingKey": "{{MappingKeys.JsonOrderToOrderLines}}",
+              "mappingKey": "{{MappingKeys.JsonWebhookNotificationToWmtoco}}",
               "sourceFormat": "{{FormatNames.Json}}",
               "targetFormat": "{{FormatNames.Json}}",
               "input": {
-                "fullFilePath": "mapper-input/order.json"
+                "fullFilePath": "mapper-input/incoming/webhooks/source.json"
               },
               "output": {
-                "fullFilePath": "mapper-output/normalized/orders/order-lines.json"
+                "fullFilePath": "mapper-output/normalized/sap/wmtoco-outbound.xml"
               }
             }
             """,
             CancellationToken.None);
 
-        request.Input!.FullFilePath.Should().Be("mapper-input/order.json");
+        request.Input!.FullFilePath.Should().Be("mapper-input/incoming/webhooks/source.json");
         request.Input.AccountName.Should().BeNull();
-        request.Output!.FullFilePath.Should().Be("mapper-output/normalized/orders/order-lines.json");
+        request.Output!.FullFilePath.Should().Be("mapper-output/normalized/sap/wmtoco-outbound.xml");
         request.Output.Container.Should().BeNull();
     }
 
@@ -96,14 +96,14 @@ public sealed class RequestContractParserAndResponseFactoryTests
         var response = responseFactory.CreateSuccess(
             new MappingExecutionOutcome(
                 new MappingDefinition(
-                    MappingKeys.JsonToJsonBasic,
-                    "JSON document to normalized JSON payload",
+                    MappingKeys.JsonWebhookNotificationToWmtoco,
+                    "Webhook notification payload to WMTCID03 SAP XML",
                     FormatNames.Json,
-                    [FormatNames.Json, FormatNames.Xml],
+                    [FormatNames.Xml],
                     typeof(object),
                     typeof(object),
                     "1.0.0"),
-                FormatNames.Json,
+                FormatNames.Xml,
                 DateTimeOffset.UtcNow,
                 3.14,
                 [],
@@ -112,7 +112,7 @@ public sealed class RequestContractParserAndResponseFactoryTests
                     AccountName = "testaccount",
                     Container = "output",
                     FolderPath = "normalized/results",
-                    FileName = "result.json"
+                    FileName = "result.xml"
                 }),
             new RequestExecutionMetadata("corr-success", "trace-success"));
 
@@ -120,8 +120,8 @@ public sealed class RequestContractParserAndResponseFactoryTests
         response.Output.AccountName.Should().Be("testaccount");
         response.Output.Container.Should().Be("output");
         response.Output.FolderPath.Should().Be("normalized/results");
-        response.Output.FileName.Should().Be("result.json");
-        response.Output.FullFilePath.Should().Be("output/normalized/results/result.json");
-        response.Formats.Target.Should().Be(FormatNames.Json);
+        response.Output.FileName.Should().Be("result.xml");
+        response.Output.FullFilePath.Should().Be("output/normalized/results/result.xml");
+        response.Formats.Target.Should().Be(FormatNames.Xml);
     }
 }

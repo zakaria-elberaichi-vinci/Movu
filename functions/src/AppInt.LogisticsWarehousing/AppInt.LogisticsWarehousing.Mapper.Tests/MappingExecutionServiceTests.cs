@@ -11,12 +11,6 @@ namespace AppInt.LogisticsWarehousing.Mapper.Tests;
 public sealed class MappingExecutionServiceTests
 {
     [Theory]
-    [InlineData(MappingKeys.XmlToJsonBasic, FormatNames.Xml, FormatNames.Json, "Fixtures/Inputs/xml-to-json-basic/input.xml", "Fixtures/Outputs/xml-to-json-basic/expected.json", "incoming/xml", "basic.xml", null, "xml-basic-result")]
-    [InlineData(MappingKeys.XmlToJsonBasic, FormatNames.Xml, FormatNames.Xml, "Fixtures/Inputs/xml-to-json-basic/input.xml", "Fixtures/Outputs/xml-to-json-basic/expected.xml", "incoming/xml", "basic.xml", null, "xml-basic-result")]
-    [InlineData(MappingKeys.JsonToJsonBasic, FormatNames.Json, FormatNames.Json, "Fixtures/Inputs/json-basic/input.json", "Fixtures/Outputs/json-basic/expected.json", "incoming/json", "basic.json", "warehouse/outbound", "normalized-output")]
-    [InlineData(MappingKeys.JsonToJsonBasic, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/json-basic/input.json", "Fixtures/Outputs/json-basic/expected.xml", "incoming/json", "basic.json", "warehouse/outbound", "normalized-output")]
-    [InlineData(MappingKeys.JsonOrderToOrderLines, FormatNames.Json, FormatNames.Json, "Fixtures/Inputs/json-order-to-order-lines/input.json", "Fixtures/Outputs/json-order-to-order-lines/expected.json", null, "order.json", "normalized/orders", "order-lines")]
-    [InlineData(MappingKeys.JsonOrderToOrderLines, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/json-order-to-order-lines/input.json", "Fixtures/Outputs/json-order-to-order-lines/expected.xml", null, "order.json", "normalized/orders", "order-lines")]
     [InlineData(MappingKeys.JsonWebhookNotificationToWmtoco, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/json-webhook-notification-to-wmtoco/inbound_rejected_input.json", "Fixtures/Outputs/json-webhook-notification-to-wmtoco/inbound_rejected_expected.xml", "incoming/webhooks", "inbound-rejected.json", "normalized/sap", "wmtoco-inbound")]
     [InlineData(MappingKeys.JsonWebhookNotificationToWmtoco, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound_processed_input.json", "Fixtures/Outputs/json-webhook-notification-to-wmtoco/outbound_processed_expected.xml", "incoming/webhooks", "outbound-processed.json", "normalized/sap", "wmtoco-outbound")]
     public async Task ExecuteAsync_Should_Map_And_Write_Output_Blob(
@@ -30,7 +24,6 @@ public sealed class MappingExecutionServiceTests
         string? outputFolderPath,
         string outputFileName)
     {
-        // Arrange
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         blobStorageGateway.SeedText(
             "testaccount",
@@ -53,10 +46,8 @@ public sealed class MappingExecutionServiceTests
 
         var metadata = new RequestExecutionMetadata($"corr-{mappingKey}", $"trace-{mappingKey}");
 
-        // Act
         var outcome = await executionService.ExecuteAsync(request, metadata, CancellationToken.None);
 
-        // Assert
         outcome.Output.AccountName.Should().Be("testaccount");
         outcome.Output.Container.Should().Be("output");
         outcome.Output.FolderPath.Should().Be(outputFolderPath);
@@ -74,28 +65,28 @@ public sealed class MappingExecutionServiceTests
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/json",
-            "basic.json",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
+            "incoming/webhooks",
+            "outbound-processed.json",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound_processed_input.json"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
 
         var outcome = await executionService.ExecuteAsync(
             CreateRequest(
-                MappingKeys.JsonToJsonBasic,
+                MappingKeys.JsonWebhookNotificationToWmtoco,
                 FormatNames.Json,
-                FormatNames.Json,
-                "incoming/json",
-                "basic.json",
+                FormatNames.Xml,
+                "incoming/webhooks",
+                "outbound-processed.json",
                 null,
                 "bare-name"),
             new RequestExecutionMetadata("corr-name", "trace-name"),
             CancellationToken.None);
 
         outcome.Output.FolderPath.Should().BeNull();
-        outcome.Output.FileName.Should().Be("bare-name.json");
-        outcome.Output.FullFilePath.Should().Be("output/bare-name.json");
+        outcome.Output.FileName.Should().Be("bare-name.xml");
+        outcome.Output.FullFilePath.Should().Be("output/bare-name.xml");
     }
 
     [Fact]
@@ -126,9 +117,9 @@ public sealed class MappingExecutionServiceTests
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/json",
-            "basic.json",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
+            "incoming/webhooks",
+            "inbound-rejected.json",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/inbound_rejected_input.json"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
@@ -137,9 +128,9 @@ public sealed class MappingExecutionServiceTests
             CreateRequest(
                 "missing-mapping",
                 FormatNames.Json,
-                FormatNames.Json,
-                "incoming/json",
-                "basic.json",
+                FormatNames.Xml,
+                "incoming/webhooks",
+                "inbound-rejected.json",
                 null,
                 "missing"),
             new RequestExecutionMetadata("corr-missing", "trace-missing"),
@@ -156,20 +147,20 @@ public sealed class MappingExecutionServiceTests
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/xml",
-            "broken.xml",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/xml-malformed/input.xml"));
+            "incoming/webhooks",
+            "broken.json",
+            "{\"notifications\":[");
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
 
         var action = async () => await executionService.ExecuteAsync(
             CreateRequest(
-                MappingKeys.XmlToJsonBasic,
-                FormatNames.Xml,
+                MappingKeys.JsonWebhookNotificationToWmtoco,
                 FormatNames.Json,
-                "incoming/xml",
-                "broken.xml",
+                FormatNames.Xml,
+                "incoming/webhooks",
+                "broken.json",
                 null,
                 "broken"),
             new RequestExecutionMetadata("corr-parse", "trace-parse"),
@@ -186,20 +177,20 @@ public sealed class MappingExecutionServiceTests
         blobStorageGateway.SeedText(
             "testaccount",
             "input",
-            "incoming/json",
-            "basic.json",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-basic/input.json"));
+            "incoming/webhooks",
+            "outbound-processed.json",
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound_processed_input.json"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
 
         var action = async () => await executionService.ExecuteAsync(
             CreateRequest(
-                MappingKeys.JsonToJsonBasic,
+                MappingKeys.JsonWebhookNotificationToWmtoco,
                 FormatNames.Json,
                 "csv",
-                "incoming/json",
-                "basic.json",
+                "incoming/webhooks",
+                "outbound-processed.json",
                 null,
                 "unsupported"),
             new RequestExecutionMetadata("corr-target", "trace-target"),
@@ -223,8 +214,8 @@ public sealed class MappingExecutionServiceTests
         string targetFormat,
         string? inputFolderPath,
         string inputFileName,
-        string? folderPath,
-        string fileName)
+        string? outputFolderPath,
+        string outputFileName)
     {
         return new MappingExecutionRequest
         {
@@ -242,8 +233,8 @@ public sealed class MappingExecutionServiceTests
             {
                 AccountName = "testaccount",
                 Container = "output",
-                FolderPath = folderPath,
-                FileName = fileName
+                FolderPath = outputFolderPath,
+                FileName = outputFileName
             }
         };
     }

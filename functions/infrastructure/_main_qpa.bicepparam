@@ -17,7 +17,6 @@ param logisticsWarehousingSettings = {
 }
 
 param sharedSettings = {
-  commonStorageAccountName: 'staappintqpawefacommon03'
   logAnalytics: {
     workspaceName: 'log-appint-qpa-we'
     resourceGroupName: 'rg-appint-qpa-we-infra'

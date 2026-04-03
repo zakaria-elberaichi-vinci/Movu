@@ -32,7 +32,7 @@ public sealed class MappingExecutionRequestValidatorTests
         var validator = CreateValidator("testaccount");
         var request = new MappingExecutionRequest
         {
-            MappingKey = MappingKeys.JsonToJsonBasic,
+            MappingKey = MappingKeys.JsonWebhookNotificationToWmtoco,
             SourceFormat = FormatNames.Json,
             TargetFormat = FormatNames.Json,
             Input = new BlobStorageReference(),
@@ -57,17 +57,17 @@ public sealed class MappingExecutionRequestValidatorTests
         var validator = CreateValidator("testaccount");
         var request = new MappingExecutionRequest
         {
-            MappingKey = MappingKeys.JsonOrderToOrderLines,
+            MappingKey = MappingKeys.JsonWebhookNotificationToWmtoco,
             SourceFormat = FormatNames.Json,
             TargetFormat = FormatNames.Json,
             Input = new BlobStorageReference
             {
-                FullFilePath = "mapper-input/basic.json",
+                FullFilePath = "mapper-input/incoming/webhooks/webhook.json",
                 Container = "mapper-input"
             },
             Output = new BlobStorageReference
             {
-                FullFilePath = "mapper-output/normalized/orders/order-lines.json"
+                FullFilePath = "mapper-output/normalized/sap/wmtoco-outbound.xml"
             }
         };
 
@@ -83,12 +83,12 @@ public sealed class MappingExecutionRequestValidatorTests
         var validator = CreateValidator("testaccount");
         var request = new MappingExecutionRequest
         {
-            MappingKey = MappingKeys.JsonOrderToOrderLines,
+            MappingKey = MappingKeys.JsonWebhookNotificationToWmtoco,
             SourceFormat = FormatNames.Json,
             TargetFormat = FormatNames.Json,
             Input = new BlobStorageReference
             {
-                FullFilePath = "mapper-input/order.json"
+                FullFilePath = "mapper-input/incoming/webhooks/webhook.json"
             },
             Output = new BlobStorageReference
             {
@@ -126,14 +126,14 @@ public sealed class MappingExecutionRequestValidatorTests
     {
         return new MappingExecutionRequest
         {
-            MappingKey = MappingKeys.JsonToJsonBasic,
+            MappingKey = MappingKeys.JsonWebhookNotificationToWmtoco,
             SourceFormat = FormatNames.Json,
             TargetFormat = FormatNames.Json,
             Input = new BlobStorageReference
             {
                 AccountName = "testaccount",
                 Container = "mapper-input",
-                FileName = "basic.json"
+                FileName = "webhook.json"
             },
             Output = new BlobStorageReference
             {
@@ -149,16 +149,16 @@ public sealed class MappingExecutionRequestValidatorTests
     {
         return new MappingExecutionRequest
         {
-            MappingKey = MappingKeys.JsonOrderToOrderLines,
+            MappingKey = MappingKeys.JsonWebhookNotificationToWmtoco,
             SourceFormat = FormatNames.Json,
             TargetFormat = FormatNames.Json,
             Input = new BlobStorageReference
             {
-                FullFilePath = "mapper-input/order.json"
+                FullFilePath = "mapper-input/incoming/webhooks/source.json"
             },
             Output = new BlobStorageReference
             {
-                FullFilePath = "mapper-output/normalized/orders/order-lines.json"
+                FullFilePath = "mapper-output/normalized/sap/wmtoco-outbound.xml"
             }
         };
     }
