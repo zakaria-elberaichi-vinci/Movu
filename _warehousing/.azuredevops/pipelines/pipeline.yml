@@ -1,4 +1,4 @@
-trigger:
+﻿trigger:
   branches:
     include:
     - development
@@ -15,7 +15,7 @@ variables:
 stages:
   # DEV Deployment Stage
   - stage: deployDev
-    displayName: "🧪 DEV"
+    displayName: "🦄 DEV"
     pool:
       name: "Azure Pipelines"
       vmImage: windows-latest
@@ -23,7 +23,7 @@ stages:
     - template: ../../../_variables/dev/devops-dev.yml
     jobs:
       - deployment: deployGenericDev
-        displayName: "🚀 DEV Deploy "
+        displayName: "🦄 Deploy Warehousing to DEV"
         environment: "DEV"
         strategy:
           runOnce:
@@ -39,7 +39,7 @@ stages:
 
   # QPA Deployment Stage
   - stage: deployQpa
-    displayName: "🎯 QPA"
+    displayName: "🦄 QPA"
     pool:
       name: "Azure Pipelines"
       vmImage: windows-latest
@@ -48,7 +48,7 @@ stages:
     - template: ../../../_variables/qpa/devops-qpa.yml
     jobs:
       - deployment: deployGenericQpa
-        displayName: "🚀 QPA Deploy Generic"
+        displayName: "🦄 Deploy Warehousing to QPA"
         environment: "QPA"
         strategy:
           runOnce:
@@ -64,7 +64,7 @@ stages:
 
   # PRD Deployment Stage
   - stage: deployPrd
-    displayName: "🚀 PRD"
+    displayName: "🦄 PRD"
     pool:
       name: "Azure Pipelines"
       vmImage: windows-latest
@@ -73,7 +73,7 @@ stages:
     - template: ../../../_variables/prd/devops-prd.yml
     jobs:
       - deployment: deployGenericPrd
-        displayName: "🚀 PRD Deploy Generic"
+        displayName: "🦄 Deploy Warehousing to PRD"
         environment: "PRD"
         strategy:
           runOnce:
@@ -86,3 +86,6 @@ stages:
                     resourceGroupName: 'rg-appint-prd-ne-lw'
                     environment: 'prd'
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
+
+
+
