@@ -1,7 +1,0 @@
-@{
-    return new JObject
-    {
-        ["error"] = "Order not found",
-        ["id"] = (string)context.Variables["orderId"]
-    }.ToString();
-}

@@ -111,6 +111,35 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
   }
 }
 
+module receiverLogicApp 'la-rcv/la-rcv-warehousing-partner-webhook.bicep' = {
+  name: '${deployment().name}_la_rcv'
+  params: {
+    eventGridSettings: {
+      information: {
+        name: catalog.outputs.eventGrid.name
+        resourceGroup: catalog.outputs.eventGrid.resourceGroupName
+      }
+    }
+    identitySettings: {
+      name: catalog.outputs.infra.managedIdentity.primary.name
+      resourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
+    }
+    location: location
+    receiverSettings: {
+      businessFlow: businessFlow
+      logicAppName: 'la-${catalog.outputs.infra.naming.infix}-rcv-${logicAppResources.nameSuffix}-partner-webhook'
+      orchestratorTopicName: serviceBusNames.orchestratorTopicName
+      receiverSubject: 'rcv-warehousing-partner-webhook'
+    }
+    serviceBusSettings: {
+      information: {
+        name: catalog.outputs.serviceBus.name
+        resourceGroup: catalog.outputs.serviceBus.resourceGroupName
+      }
+    }
+  }
+}
+
 module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
   name: '${deployment().name}_sbmesh'
   params: {
@@ -126,3 +155,4 @@ module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
 }
 
 output logicAppName string = logicApp.outputs.logicAppName
+output receiverLogicAppName string = receiverLogicApp.outputs.logicAppName

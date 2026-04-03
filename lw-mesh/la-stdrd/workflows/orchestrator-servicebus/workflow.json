@@ -1,4 +1,4 @@
-{
+﻿{
   "definition": {
     "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
     "contentVersion": "1.0.0.0",
@@ -27,7 +27,7 @@
           "Parse_Message": {
             "type": "ParseJson",
             "inputs": {
-              "content": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
+              "content": "@json(triggerBody()?['contentData'])",
               "schema": {
                 "type": "object"
               }
@@ -36,15 +36,13 @@
           "Compose_Flow_Query": {
             "type": "Compose",
             "inputs": {
-              "domain": "@{if(empty(coalesce(triggerBody()?['userProperties']?['RCVPRN'], triggerBody()?['userProperties']?['rcvprn'])), toLower(triggerBody()?['userProperties']?['Domain']), toLower(coalesce(triggerBody()?['userProperties']?['RCVPRN'], triggerBody()?['userProperties']?['rcvprn'])))}",
-              "action": "@{toLower(triggerBody()?['userProperties']?['Action'])}",
-              "service": "@{toLower(triggerBody()?['userProperties']?['Service'])}",
-              "version": "@{if(or(empty(triggerBody()?['userProperties']?['Version']), equals(string(triggerBody()?['userProperties']?['Version']), '1')), appsetting('messageVersion'), string(triggerBody()?['userProperties']?['Version']))}"
+              "domain": "@{toLower(triggerBody()?['userProperties']?['domain'])}",
+              "action": "@{toLower(triggerBody()?['userProperties']?['action'])}",
+              "service": "@{toLower(triggerBody()?['userProperties']?['service'])}",
+              "version": "@{string(triggerBody()?['userProperties']?['version'])}"
             },
             "runAfter": {
-              "Parse_Message": [
-                "SUCCEEDED"
-              ]
+              "Parse_Message": ["SUCCEEDED"]
             }
           },
           "Cosmos_Get_Flow": {
@@ -63,9 +61,7 @@
               }
             },
             "runAfter": {
-              "Compose_Flow_Query": [
-                "SUCCEEDED"
-              ]
+              "Compose_Flow_Query": ["SUCCEEDED"]
             },
             "runtimeConfiguration": {
               "contentTransfer": {
@@ -80,28 +76,19 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "found": {
-                    "type": "boolean"
-                  },
-                  "flow": {
-                    "type": "object"
-                  }
+                  "found": { "type": "boolean" },
+                  "flow": { "type": "object" }
                 }
               }
             },
             "runAfter": {
-              "Cosmos_Get_Flow": [
-                "SUCCEEDED"
-              ]
+              "Cosmos_Get_Flow": ["SUCCEEDED"]
             }
           },
           "Validate_Flow_Found": {
             "type": "If",
             "expression": {
-              "equals": [
-                "@body('Parse_Flow_Response')?['found']",
-                false
-              ]
+              "equals": ["@body('Parse_Flow_Response')?['found']", false]
             },
             "actions": {
               "Terminate_Flow_Not_Found": {
@@ -120,7 +107,7 @@
                 "Compose_Engine_Request": {
                   "type": "Compose",
                   "inputs": {
-                    "correlationId": "@coalesce(triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['CorrelationId'], trigger().clientTrackingId, workflow()['run']['name'])",
+                    "correlationId": "@triggerBody()?['correlationId']",
                     "flowId": "@body('Parse_Flow_Response')?['flow']?['id']",
                     "flowName": "@body('Parse_Flow_Response')?['flow']?['name']",
                     "input": {
@@ -134,13 +121,13 @@
                   "type": "ServiceProvider",
                   "inputs": {
                     "parameters": {
-                      "entityName": "@coalesce(body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['topicName'], appsetting('engineTopicName'))",
+                      "entityName": "@body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['topicName']",
                       "message": {
                         "contentData": "@string(outputs('Compose_Engine_Request'))",
                         "contentType": "application/json",
                         "correlationId": "@outputs('Compose_Engine_Request')?['correlationId']",
                         "messageId": "@guid()",
-                        "label": "@coalesce(body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['label'], concat('engine.', body('Parse_Flow_Response')?['flow']?['name'], '.', outputs('Compose_Engine_Request')?['correlationId']))",
+                        "label": "@body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['label']",
                         "userProperties": {
                           "domain": "@body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['userProperties']?['domain']",
                           "action": "@body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['userProperties']?['action']",
@@ -156,9 +143,7 @@
                     }
                   },
                   "runAfter": {
-                    "Compose_Engine_Request": [
-                      "SUCCEEDED"
-                    ]
+                    "Compose_Engine_Request": ["SUCCEEDED"]
                   }
                 },
                 "Publish_Success_Event": {
@@ -180,7 +165,7 @@
                           "eventType": "Trigger Successful",
                           "id": "@{guid()}",
                           "metadataVersion": "1",
-                          "subject": "eventgridtrigger"
+                          "subject": "@{body('Parse_Flow_Response')?['flow']?['observability']?['eventSubject']}"
                         }
                       ]
                     },
@@ -191,17 +176,13 @@
                     }
                   },
                   "runAfter": {
-                    "Send_Engine_Message": [
-                      "SUCCEEDED"
-                    ]
+                    "Send_Engine_Message": ["SUCCEEDED"]
                   }
                 }
               }
             },
             "runAfter": {
-              "Parse_Flow_Response": [
-                "SUCCEEDED"
-              ]
+              "Parse_Flow_Response": ["SUCCEEDED"]
             }
           }
         },
@@ -218,7 +199,7 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{coalesce(triggerBody()?['userProperties']?['correlationId'], trigger().clientTrackingId, workflow()['run']['name'])}",
+                      "correlationId": "@{triggerBody()?['correlationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -250,19 +231,12 @@
               }
             },
             "runAfter": {
-              "Publish_Error_Event": [
-                "SUCCEEDED",
-                "FAILED",
-                "TIMEDOUT"
-              ]
+              "Publish_Error_Event": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
             }
           }
         },
         "runAfter": {
-          "Try": [
-            "Failed",
-            "TimedOut"
-          ]
+          "Try": ["Failed", "TimedOut"]
         }
       }
     },

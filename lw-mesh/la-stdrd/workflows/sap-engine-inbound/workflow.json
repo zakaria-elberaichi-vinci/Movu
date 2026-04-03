@@ -24,7 +24,7 @@
       "ParseEngineMessage": {
         "type": "ParseJson",
         "inputs": {
-          "content": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
+          "content": "@json(triggerBody()?['contentData'])",
           "schema": {
             "type": "object",
             "properties": {
@@ -45,42 +45,18 @@
           "BuildWrapperRequest": {
             "type": "Compose",
             "inputs": {
-              "functionName": "@coalesce(body('ParseEngineMessage')?['flow']?['wrapper']?['functionName'], 'wrapperFunction')",
-              "sourceFormat": "@coalesce(body('ParseEngineMessage')?['flow']?['wrapper']?['sourceFormat'], 'json')",
-              "targetFormat": "@coalesce(body('ParseEngineMessage')?['flow']?['wrapper']?['targetFormat'], 'json')",
+              "functionName": "@body('ParseEngineMessage')?['flow']?['wrapper']?['functionName']",
+              "sourceFormat": "@body('ParseEngineMessage')?['flow']?['wrapper']?['sourceFormat']",
+              "targetFormat": "@body('ParseEngineMessage')?['flow']?['wrapper']?['targetFormat']",
               "input": {
-                "fullFilePath": "@coalesce(body('ParseEngineMessage')?['input']?['contentData']?['fullFilePath'], body('ParseEngineMessage')?['input']?['contentData']?['blob-filepath'], body('ParseEngineMessage')?['input']?['fullFilePath'], body('ParseEngineMessage')?['input']?['blob-filepath'])"
-              },
-              "output": {
-                "fullFilePath": "@replace(replace(replace(coalesce(body('ParseEngineMessage')?['flow']?['wrapper']?['output']?['fullFilePath'], 'mesh-wrapper/{domain}/{service}/{correlationId}.json'), '{correlationId}', body('ParseEngineMessage')?['correlationId']), '{service}', coalesce(body('ParseEngineMessage')?['flow']?['routing']?['engine']?['userProperties']?['service'], 'message')), '{domain}', coalesce(body('ParseEngineMessage')?['flow']?['routing']?['engine']?['userProperties']?['domain'], 'unknown'))"
+                "fullFilePath": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-filepath']",
+                "fileName": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-filename']"
               },
               "context": {
                 "correlationId": "@body('ParseEngineMessage')?['correlationId']",
                 "flowId": "@body('ParseEngineMessage')?['flowId']",
                 "flowName": "@body('ParseEngineMessage')?['flowName']"
               }
-            }
-          },
-          "ValidateWrapperInput": {
-            "type": "If",
-            "expression": {
-              "equals": ["@empty(outputs('BuildWrapperRequest')?['input']?['fullFilePath'])", true]
-            },
-            "actions": {
-              "TerminateMissingWrapperInput": {
-                "type": "Terminate",
-                "inputs": {
-                  "runStatus": "Failed",
-                  "runError": {
-                    "code": "WRAPPER_INPUT_MISSING",
-                    "message": "Wrapper input fullFilePath is missing."
-                  }
-                }
-              }
-            },
-            "else": { "actions": {} },
-            "runAfter": {
-              "BuildWrapperRequest": ["SUCCEEDED"]
             }
           },
           "CallWrapperFunction": {
@@ -94,7 +70,7 @@
               "body": "@outputs('BuildWrapperRequest')"
             },
             "runAfter": {
-              "ValidateWrapperInput": ["SUCCEEDED"]
+              "BuildWrapperRequest": ["SUCCEEDED"]
             },
             "runtimeConfiguration": {
               "contentTransfer": {
@@ -222,7 +198,7 @@
                   "runStatus": "Failed",
                   "runError": {
                     "code": "PROCESSOR_FAILED",
-                    "message": "@coalesce(body('ParseProcessorResponse')?['message'], 'Processor execution failed.')"
+                    "message": "@body('ParseProcessorResponse')?['message']"
                   }
                 }
               }
@@ -263,10 +239,10 @@
                 "entityName": "@body('ParseProcessorResponse')?['dispatch']?['entityName']",
                 "message": {
                   "contentData": "@string(body('ParseProcessorResponse')?['dispatch']?['contentData'])",
-                  "contentType": "@coalesce(body('ParseProcessorResponse')?['dispatch']?['contentType'], 'application/json')",
+                  "contentType": "@body('ParseProcessorResponse')?['dispatch']?['contentType']",
                   "correlationId": "@body('ParseEngineMessage')?['correlationId']",
                   "messageId": "@guid()",
-                  "label": "@coalesce(body('ParseProcessorResponse')?['dispatch']?['label'], concat(workflow()['name'], '.', body('ParseEngineMessage')?['correlationId']))",
+                  "label": "@body('ParseProcessorResponse')?['dispatch']?['label']",
                   "userProperties": "@body('ParseProcessorResponse')?['dispatch']?['userProperties']"
                 }
               },
@@ -299,7 +275,7 @@
                     "eventType": "Trigger Successful",
                     "id": "@{guid()}",
                     "metadataVersion": "1",
-                    "subject": "@{coalesce(body('ParseEngineMessage')?['flow']?['observability']?['eventSubject'], 'eventgridtrigger')}"
+                    "subject": "@{body('ParseEngineMessage')?['flow']?['observability']?['eventSubject']}"
                   }
                 ]
               },
@@ -340,7 +316,7 @@
                     "eventType": "Trigger Error",
                     "id": "@{guid()}",
                     "metadataVersion": "1",
-                    "subject": "@{coalesce(body('ParseEngineMessage')?['flow']?['observability']?['eventSubject'], 'eventgridtrigger')}"
+                    "subject": "@{body('ParseEngineMessage')?['flow']?['observability']?['eventSubject']}"
                   }
                 ]
               },
@@ -374,5 +350,4 @@
   },
   "kind": "Stateful"
 }
-
 

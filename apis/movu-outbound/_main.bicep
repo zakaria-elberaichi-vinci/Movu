@@ -8,22 +8,6 @@ param subscriptionKeyVaultName string = ''
 param subscriptionKeySecretName string = 'movu-apim-subscription-key'
 param openApiSpec string
 
-var patchOrderPolicyXml = replace(
-  replace(
-    loadTextContent('./configs/policies/PatchOrder.xml'),
-    '__PATCH_ORDER_NOT_FOUND_BODY__',
-    loadTextContent('./configs/policy-snippets/PatchOrder.NotFoundBody.xml')
-  ),
-  '__PATCH_ORDER_OUTBOUND_BODY__',
-  loadTextContent('./configs/policy-snippets/PatchOrder.OutboundBody.xml')
-)
-
-var postOrdersPolicyXml = replace(
-  loadTextContent('./configs/policies/PostOrders.xml'),
-  '__POST_ORDERS_OUTBOUND_BODY__',
-  loadTextContent('./configs/policy-snippets/PostOrders.OutboundBody.xml')
-)
-
 module api './modules/api.bicep' = {
   name: '${apiName}-api'
   params: {
@@ -46,6 +30,7 @@ module opGetOrders './modules/operations/Generic.bicep' = {
     displayName: 'Get Orders'
     method: 'GET'
     urlTemplate: '/api/v3/orders'
+    policyXml: loadTextContent('./configs/policies/GetOrders.xml')
     responses: [
       {
         statusCode: 200
@@ -69,6 +54,7 @@ module opGetOrderById './modules/operations/Generic.bicep' = {
     displayName: 'Get Order By Id'
     method: 'GET'
     urlTemplate: '/api/v3/orders/{id}'
+    policyXml: loadTextContent('./configs/policies/GetOrderById.xml')
     templateParameters: [
       {
         name: 'id'
@@ -103,7 +89,7 @@ module opPatchOrder './modules/operations/Generic.bicep' = {
     displayName: 'Patch Order'
     method: 'PATCH'
     urlTemplate: '/api/v3/orders/{id}'
-    policyXml: patchOrderPolicyXml
+    policyXml: loadTextContent('./configs/policies/PatchOrder.xml')
     templateParameters: [
       {
         name: 'id'
@@ -138,7 +124,7 @@ module opPostOrders './modules/operations/Generic.bicep' = {
     displayName: 'Post Orders'
     method: 'POST'
     urlTemplate: '/api/v3/orders'
-    policyXml: postOrdersPolicyXml
+    policyXml: loadTextContent('./configs/policies/PostOrders.xml')
     responses: [
       {
         statusCode: 201

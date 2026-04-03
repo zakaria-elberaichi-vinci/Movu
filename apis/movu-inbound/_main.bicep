@@ -4,25 +4,17 @@ param apimServiceName string
 param apiName string = 'movu-inbound'
 param apiDisplayName string = 'Movu-Inbound'
 param apiPath string = 'movu-inbound'
-param orchestratorLogicAppName string
-param orchestratorLogicAppResourceGroupName string
-param orchestratorWorkflowName string = 'orchestrator-http'
-param orchestratorTriggerName string = 'manual'
+param receiverLogicAppName string
+param receiverLogicAppResourceGroupName string
+param receiverTriggerName string = 'ReceivePartnerWebhook'
 param openApiSpec string
 
-var webhookCallbackUrl = listCallbackUrl(
-  resourceId(
-    orchestratorLogicAppResourceGroupName,
-    'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
-    orchestratorLogicAppName,
-    'runtime',
-    'workflow',
-    'management',
-    orchestratorWorkflowName,
-    orchestratorTriggerName
-  ),
-  '2023-01-01'
-).value
+resource receiverTrigger 'Microsoft.Logic/workflows/triggers@2019-05-01' existing = {
+  name: '${receiverLogicAppName}/${receiverTriggerName}'
+  scope: resourceGroup(receiverLogicAppResourceGroupName)
+}
+
+var webhookCallbackUrl = listCallbackUrl(receiverTrigger.id, '2019-05-01').value
 var parsedWebhookCallbackUrl = parseUri(webhookCallbackUrl)
 var webhookCallbackBaseUrl = '${parsedWebhookCallbackUrl.scheme}://${parsedWebhookCallbackUrl.host}${parsedWebhookCallbackUrl.port == null ? '' : ':${parsedWebhookCallbackUrl.port}'}'
 var webhookCallbackPath = parsedWebhookCallbackUrl.path
@@ -31,34 +23,16 @@ var webhookCallbackApiVersion = uriComponentToString(split(split(webhookCallback
 var webhookCallbackSp = uriComponentToString(split(split(webhookCallbackQuery, 'sp=')[1], '&')[0])
 var webhookCallbackSv = uriComponentToString(split(split(webhookCallbackQuery, 'sv=')[1], '&')[0])
 var webhookCallbackSig = uriComponentToString(split(split(webhookCallbackQuery, 'sig=')[1], '&')[0])
-var webhookPolicyXml = replace(
-  replace(
-    replace(
-      replace(
-        replace(
-          replace(
-            replace(
-              loadTextContent('./configs/policies/Webhook.xml'),
-              '__WEBHOOK_BODY_TRANSFORM__',
-              loadTextContent('./configs/policy-snippets/Webhook.BodyTransform.xml')
-            ),
-            '__WEBHOOK_CALLBACK_BASE_URL__',
-            webhookCallbackBaseUrl
-          ),
-          '__WEBHOOK_CALLBACK_PATH__',
-          webhookCallbackPath
-        ),
-        '__WEBHOOK_CALLBACK_API_VERSION__',
-        webhookCallbackApiVersion
-      ),
-      '__WEBHOOK_CALLBACK_SP__',
-      webhookCallbackSp
-    ),
-    '__WEBHOOK_CALLBACK_SV__',
-    webhookCallbackSv
-  ),
-  '__WEBHOOK_CALLBACK_SIG__',
-  webhookCallbackSig
+var webhookBodyTransform = loadTextContent('./configs/policy-snippets/Webhook.BodyTransform.xml')
+var webhookPolicyXml = format(
+  '<policies>\n    <inbound>\n        <base />\n        <set-backend-service base-url="{0}" />\n        <set-method>POST</set-method>\n        <rewrite-uri template="{1}" copy-unmatched-params="false" />\n        <set-query-parameter name="api-version" exists-action="override">\n            <value>{2}</value>\n        </set-query-parameter>\n        <set-query-parameter name="sp" exists-action="override">\n            <value>{3}</value>\n        </set-query-parameter>\n        <set-query-parameter name="sv" exists-action="override">\n            <value>{4}</value>\n        </set-query-parameter>\n        <set-query-parameter name="sig" exists-action="override">\n            <value>{5}</value>\n        </set-query-parameter>\n        <set-header name="Content-Type" exists-action="override">\n            <value>application/json</value>\n        </set-header>\n        <set-body>{6}</set-body>\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>',
+  webhookCallbackBaseUrl,
+  webhookCallbackPath,
+  webhookCallbackApiVersion,
+  webhookCallbackSp,
+  webhookCallbackSv,
+  webhookCallbackSig,
+  webhookBodyTransform
 )
 
 module api './modules/api.bicep' = {

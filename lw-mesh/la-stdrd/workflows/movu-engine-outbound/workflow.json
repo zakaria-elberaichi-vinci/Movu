@@ -24,7 +24,7 @@
       "ParseEngineMessage": {
         "type": "ParseJson",
         "inputs": {
-          "content": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
+          "content": "@json(triggerBody()?['contentData'])",
           "schema": {
             "type": "object",
             "properties": {
@@ -108,7 +108,7 @@
                   "runStatus": "Failed",
                   "runError": {
                     "code": "PROCESSOR_FAILED",
-                    "message": "@coalesce(body('ParseProcessorResponse')?['message'], 'Processor execution failed.')"
+                    "message": "@body('ParseProcessorResponse')?['message']"
                   }
                 }
               }
@@ -137,7 +137,7 @@
                     "eventType": "Trigger Successful",
                     "id": "@{guid()}",
                     "metadataVersion": "1",
-                    "subject": "@{coalesce(body('ParseEngineMessage')?['flow']?['observability']?['eventSubject'], 'eventgridtrigger')}"
+                    "subject": "@{body('ParseEngineMessage')?['flow']?['observability']?['eventSubject']}"
                   }
                 ]
               },
@@ -178,7 +178,7 @@
                     "eventType": "Trigger Error",
                     "id": "@{guid()}",
                     "metadataVersion": "1",
-                    "subject": "@{coalesce(body('ParseEngineMessage')?['flow']?['observability']?['eventSubject'], 'eventgridtrigger')}"
+                    "subject": "@{body('ParseEngineMessage')?['flow']?['observability']?['eventSubject']}"
                   }
                 ]
               },
@@ -212,4 +212,3 @@
   },
   "kind": "Stateful"
 }
-
