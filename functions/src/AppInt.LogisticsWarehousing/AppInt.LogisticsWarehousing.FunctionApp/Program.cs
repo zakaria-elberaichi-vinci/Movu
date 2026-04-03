@@ -25,7 +25,7 @@ var host = new HostBuilder()
             .AddSingleton<IExecutionContextAccessor, ExecutionContextAccessor>()
             .AddGenericMapperPlatform(context.Configuration)
             .AddFlowExecutionHandlers(typeof(PingGoogleFlowExecutionHandler).Assembly)
-            .AddMappingExecutionHandlers(typeof(JsonWebhookNotificationToWmtocoMappingHandler).Assembly);
+            .AddMappingExecutionHandlers(typeof(JsonWebhookNotificationToWmTocoMappingHandler).Assembly);
     })
     .ConfigureOpenApi()
     .Build();

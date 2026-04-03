@@ -6,8 +6,15 @@ using AppInt.LogisticsWarehousing.Resources.Transformations;
 
 namespace AppInt.LogisticsWarehousing.MappingExecutors.Incoming.Movu;
 
-public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandlerBase<WebhookNotificationEnvelope, XDocument>
+public sealed class JsonWebhookNotificationToWmTocoMappingHandler : MappingHandlerBase<WebhookNotificationEnvelope, XDocument>
 {
+    // Required mapping metadata for registration and discovery.
+    public override string MappingKey => MappingKeys.JsonWebhookNotificationToWmtoco;
+    public override string DisplayName => "Webhook notification payload to WMTCID03 SAP XML";
+    public override string SourceFormat => FormatNames.Json;
+    public override IReadOnlyCollection<string> SupportedTargetFormats => [FormatNames.Xml];
+    public override string Version => "1.0.0";
+
     private const string InboundStorageUnitDefinition = "E2LTCOX002";
     private const string OutboundHuDefinition = "E2LCOHU000";
     private const string OutboundHeaderDefinition = "E2LTCOH003";
@@ -32,16 +39,6 @@ public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandl
         "OrderLineProcessed",
         "OrderLineRejected"
     };
-
-    public override string MappingKey => MappingKeys.JsonWebhookNotificationToWmtoco;
-
-    public override string DisplayName => "Webhook notification payload to WMTCID03 SAP XML";
-
-    public override string SourceFormat => FormatNames.Json;
-
-    public override IReadOnlyCollection<string> SupportedTargetFormats => [FormatNames.Xml];
-
-    public override string Version => "1.0.0";
 
     public override Task<XDocument> HandleAsync(
         WebhookNotificationEnvelope input,

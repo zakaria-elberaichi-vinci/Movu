@@ -29,7 +29,7 @@ internal static class TestServiceProviderFactory
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Debug));
         services.AddGenericMapperPlatform(configuration);
         services.AddFlowExecutionHandlers(typeof(PingGoogleFlowExecutionHandler).Assembly);
-        services.AddMappingExecutionHandlers(typeof(JsonWebhookNotificationToWmtocoMappingHandler).Assembly);
+        services.AddMappingExecutionHandlers(typeof(JsonWebhookNotificationToWmTocoMappingHandler).Assembly);
 
         if (blobStorageGateway is not null)
         {

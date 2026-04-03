@@ -8,6 +8,11 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Google;
 
 public sealed class PingGoogleFlowExecutionHandler : FlowExecutionHandlerBase<PingGoogleFlowResult>
 {
+    // Required flow metadata for registration and discovery.
+    public override string FlowKey => FlowExecutionKeys.PingGoogle;
+    public override string DisplayName => "Ping Google";
+    public override string Version => "1.0.0";
+
     private const string GoogleUrl = "https://www.google.com/";
 
     private readonly IHttpClientFactory _httpClientFactory;
@@ -20,12 +25,6 @@ public sealed class PingGoogleFlowExecutionHandler : FlowExecutionHandlerBase<Pi
         _httpClientFactory = httpClientFactory;
         _logger = logger;
     }
-
-    public override string FlowKey => FlowExecutionKeys.PingGoogle;
-
-    public override string DisplayName => "Ping Google";
-
-    public override string Version => "1.0.0";
 
     public override async Task<PingGoogleFlowResult> HandleAsync(
         FlowExecutionContext context,

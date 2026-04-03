@@ -32,9 +32,9 @@ public sealed class MappingRuntimeTests
     }
 
     [Fact]
-    public async Task JsonWebhookNotificationToWmtocoMappingHandler_Should_Filter_Unsupported_Notifications_And_Map_Inbound_And_Outbound()
+    public async Task JsonWebhookNotificationToWmTocoMappingHandler_Should_Filter_Unsupported_Notifications_And_Map_Inbound_And_Outbound()
     {
-        var handler = new JsonWebhookNotificationToWmtocoMappingHandler();
+        var handler = new JsonWebhookNotificationToWmTocoMappingHandler();
         var context = new MappingExecutionContext(
             "corr-webhook",
             "trace-webhook",
@@ -128,7 +128,7 @@ public sealed class MappingRuntimeTests
     {
         var handlers = new IMappingHandler[]
         {
-            new JsonWebhookNotificationToWmtocoMappingHandler()
+            new JsonWebhookNotificationToWmTocoMappingHandler()
         };
 
         var registry = new MappingRegistry(handlers);
