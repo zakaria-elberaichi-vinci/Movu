@@ -2,9 +2,9 @@ trigger:
   branches:
     include:
     - development
+    - feature/*
     - qpa
     - prd
-    - feature/**
   paths:
     include:
     - _warehousing/**
