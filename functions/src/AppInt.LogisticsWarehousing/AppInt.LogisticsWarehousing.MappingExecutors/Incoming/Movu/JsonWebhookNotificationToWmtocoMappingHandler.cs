@@ -4,7 +4,7 @@ using AppInt.LogisticsWarehousing.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Resources.Models;
 using AppInt.LogisticsWarehousing.Resources.Transformations;
 
-namespace AppInt.LogisticsWarehousing.MappingExecutors;
+namespace AppInt.LogisticsWarehousing.MappingExecutors.Incoming.Movu;
 
 public sealed class JsonWebhookNotificationToWmtocoMappingHandler : MappingHandlerBase<WebhookNotificationEnvelope, XDocument>
 {

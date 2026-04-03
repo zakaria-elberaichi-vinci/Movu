@@ -1,7 +1,7 @@
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Formats;
 using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.MappingExecutors;
+using AppInt.LogisticsWarehousing.MappingExecutors.Incoming.Movu;
 using AppInt.LogisticsWarehousing.Resources.Models;
 using AppInt.LogisticsWarehousing.Resources.Services;
 using AppInt.LogisticsWarehousing.Tests.Support;

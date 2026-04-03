@@ -4,7 +4,7 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using Microsoft.Extensions.Logging;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Google;
 
 public sealed class PingGoogleFlowExecutionHandler : FlowExecutionHandlerBase<PingGoogleFlowResult>
 {

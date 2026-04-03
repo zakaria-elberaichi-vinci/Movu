@@ -1,8 +1,8 @@
 using AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
 using AppInt.LogisticsWarehousing.FunctionApp.Middleware;
 using AppInt.LogisticsWarehousing.FunctionApp.OpenApi;
-using AppInt.LogisticsWarehousing.FlowExecutors;
-using AppInt.LogisticsWarehousing.MappingExecutors;
+using AppInt.LogisticsWarehousing.FlowExecutors.Google;
+using AppInt.LogisticsWarehousing.MappingExecutors.Incoming.Movu;
 using AppInt.LogisticsWarehousing.Resources.DependencyInjection;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Extensions.OpenApi.Extensions;

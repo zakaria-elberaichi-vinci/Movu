@@ -1,7 +1,7 @@
 using AppInt.LogisticsWarehousing.Resources.DependencyInjection;
 using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.FlowExecutors;
-using AppInt.LogisticsWarehousing.MappingExecutors;
+using AppInt.LogisticsWarehousing.FlowExecutors.Google;
+using AppInt.LogisticsWarehousing.MappingExecutors.Incoming.Movu;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
