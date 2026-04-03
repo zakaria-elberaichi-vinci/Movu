@@ -68,6 +68,7 @@ module appInsights 'br/public:avm/res/insights/component:0.6.0' = {
 // Application Insights Billing — Daily Cap (0.1 GB)
 module appInsightsBilling 'modules/appinsights-billing.bicep' = {
   name: '${deployment().name}_ai_bil'
+  scope: resourceGroup(logisticsWarehousingSettings.resourceGroupName)
   params: {
     appInsightsName: appInsightsName
   }
