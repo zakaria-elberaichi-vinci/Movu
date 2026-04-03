@@ -154,6 +154,9 @@ When the Function App is running locally, you can inspect and test the API throu
 
 The Swagger UI exposes the `POST /api/mappings/execute` operation so you can exercise registered mappings interactively.
 
+When hosted in Azure, use a host key or a key for the specific HTTP-triggered function when calling `POST /api/mappings/execute` or `POST /api/flows/execute`.
+If the Swagger/OpenAPI endpoints themselves are protected with `Function` auth, the `code` used to open `/api/swagger/ui` or `/api/swagger.json` can be scoped only to those OpenAPI functions and can still return `401 Unauthorized` when reused against `mappings/execute` or `flows/execute`.
+
 ### Illustrative Mapping Example
 
 The current reference mapping converts webhook notifications into SAP XML and exercises the same request, validation, parsing, and response pipeline that new mappings should follow.

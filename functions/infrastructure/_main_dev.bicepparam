@@ -8,6 +8,8 @@ param logisticsWarehousingSettings = {
   contractVersion: '1.0.0'
   functionAppEnvVar: {
     MapperPlatform__Storage__DefaultAccountName: 'staappintegrationdev01'
+    OpenApi__AuthLevel__Document: 'Anonymous'
+    OpenApi__AuthLevel__UI: 'Anonymous'
   }
   tags: {
     CostCenter: '1100X70301'
