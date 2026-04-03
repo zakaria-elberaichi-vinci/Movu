@@ -1,0 +1,377 @@
+﻿{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "WhenMessagesAreAvailable": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "topicName": "@appsetting('engineTopicName')",
+            "subscriptionName": "@appsetting('movuEngineInboundSubscriptionName')",
+            "isSessionsEnabled": false
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "receiveTopicMessages",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "ParseEngineMessage": {
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "correlationId": { "type": "string" },
+              "flowId": { "type": "string" },
+              "flowName": { "type": "string" },
+              "input": { "type": "object" },
+              "flow": { "type": "object" }
+            },
+            "required": ["correlationId", "flow"]
+          }
+        },
+        "runAfter": {}
+      },
+      "RunTry": {
+        "type": "Scope",
+        "actions": {
+          "BuildWrapperRequest": {
+            "type": "Compose",
+            "inputs": {
+              "functionName": "@coalesce(body('ParseEngineMessage')?['flow']?['wrapper']?['functionName'], 'wrapperFunction')",
+              "sourceFormat": "@coalesce(body('ParseEngineMessage')?['flow']?['wrapper']?['sourceFormat'], 'json')",
+              "targetFormat": "@coalesce(body('ParseEngineMessage')?['flow']?['wrapper']?['targetFormat'], 'json')",
+              "input": {
+                "fullFilePath": "@coalesce(body('ParseEngineMessage')?['input']?['contentData']?['fullFilePath'], body('ParseEngineMessage')?['input']?['contentData']?['blob-filepath'], body('ParseEngineMessage')?['input']?['fullFilePath'], body('ParseEngineMessage')?['input']?['blob-filepath'])"
+              },
+              "output": {
+                "fullFilePath": "@replace(replace(replace(coalesce(body('ParseEngineMessage')?['flow']?['wrapper']?['output']?['fullFilePath'], 'mesh-wrapper/{domain}/{service}/{correlationId}.json'), '{correlationId}', body('ParseEngineMessage')?['correlationId']), '{service}', coalesce(body('ParseEngineMessage')?['flow']?['routing']?['engine']?['userProperties']?['service'], 'message')), '{domain}', coalesce(body('ParseEngineMessage')?['flow']?['routing']?['engine']?['userProperties']?['domain'], 'unknown'))"
+              },
+              "context": {
+                "correlationId": "@body('ParseEngineMessage')?['correlationId']",
+                "flowId": "@body('ParseEngineMessage')?['flowId']",
+                "flowName": "@body('ParseEngineMessage')?['flowName']"
+              }
+            }
+          },
+          "ValidateWrapperInput": {
+            "type": "If",
+            "expression": {
+              "equals": ["@empty(outputs('BuildWrapperRequest')?['input']?['fullFilePath'])", true]
+            },
+            "actions": {
+              "TerminateMissingWrapperInput": {
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Failed",
+                  "runError": {
+                    "code": "WRAPPER_INPUT_MISSING",
+                    "message": "Wrapper input fullFilePath is missing."
+                  }
+                }
+              }
+            },
+            "else": { "actions": {} },
+            "runAfter": {
+              "BuildWrapperRequest": ["SUCCEEDED"]
+            }
+          },
+          "CallWrapperFunction": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('wrapperExecuteFunctionUrl')",
+              "method": "POST",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": "@outputs('BuildWrapperRequest')"
+            },
+            "runAfter": {
+              "ValidateWrapperInput": ["SUCCEEDED"]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "ParseWrapperResponse": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@body('CallWrapperFunction')",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "id": { "type": "string" },
+                  "correlationId": { "type": "string" },
+                  "domain": { "type": "string" },
+                  "action": { "type": "string" },
+                  "service": { "type": "string" },
+                  "version": { "type": "string" },
+                  "messageType": { "type": "string" },
+                  "receivedAt": { "type": "string" },
+                  "processedAt": { "type": "string" },
+                  "flow": { "type": "object" },
+                  "wrapper": { "type": "object" },
+                  "source": { "type": "object" },
+                  "body": {
+                    "type": "object",
+                    "properties": {
+                      "claimCheck": {
+                        "type": "object",
+                        "properties": {
+                          "storageAccountName": { "type": "string" },
+                          "containerName": { "type": "string" },
+                          "fullFilePath": { "type": "string" }
+                        }
+                      }
+                    }
+                  },
+                  "trackedProperties": { "type": "object" }
+                },
+                "required": ["correlationId", "body"]
+              }
+            },
+            "runAfter": {
+              "CallWrapperFunction": ["SUCCEEDED"]
+            }
+          },
+          "BuildProcessorRequest": {
+            "type": "Compose",
+            "inputs": {
+              "correlationId": "@body('ParseEngineMessage')?['correlationId']",
+              "flowId": "@body('ParseEngineMessage')?['flowId']",
+              "flowName": "@body('ParseEngineMessage')?['flowName']",
+              "input": "@body('ParseWrapperResponse')",
+              "flow": "@body('ParseEngineMessage')?['flow']",
+              "runtime": {
+                "workflow": "@workflow()['name']",
+                "logicApp": "@appsetting('WEBSITE_SITE_NAME')"
+              }
+            },
+            "runAfter": {
+              "ParseWrapperResponse": ["SUCCEEDED"]
+            }
+          },
+          "CallProcessorFunction": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('processorExecuteFunctionUrl')",
+              "method": "POST",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": "@outputs('BuildProcessorRequest')"
+            },
+            "runAfter": {
+              "BuildProcessorRequest": ["SUCCEEDED"]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "ParseProcessorResponse": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@body('CallProcessorFunction')",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": { "type": "string" },
+                  "message": { "type": "string" },
+                  "result": { "type": "object" },
+                  "dispatch": {
+                    "type": "object",
+                    "properties": {
+                      "type": { "type": "string" },
+                      "entityName": { "type": "string" },
+                      "contentType": { "type": "string" },
+                      "contentData": {},
+                      "label": { "type": "string" },
+                      "userProperties": { "type": "object" }
+                    }
+                  }
+                },
+                "required": ["status"]
+              }
+            },
+            "runAfter": {
+              "CallProcessorFunction": ["SUCCEEDED"]
+            }
+          },
+          "ValidateProcessorStatus": {
+            "type": "If",
+            "expression": {
+              "not": {
+                "equals": ["@body('ParseProcessorResponse')?['status']", "Succeeded"]
+              }
+            },
+            "actions": {
+              "TerminateProcessorFailed": {
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Failed",
+                  "runError": {
+                    "code": "PROCESSOR_FAILED",
+                    "message": "@coalesce(body('ParseProcessorResponse')?['message'], 'Processor execution failed.')"
+                  }
+                }
+              }
+            },
+            "else": { "actions": {} },
+            "runAfter": {
+              "ParseProcessorResponse": ["SUCCEEDED"]
+            }
+          },
+          "ValidateDispatchType": {
+            "type": "If",
+            "expression": {
+              "equals": ["@body('ParseProcessorResponse')?['dispatch']?['type']", "serviceBus"]
+            },
+            "actions": {},
+            "else": {
+              "actions": {
+                "TerminateDispatchMissing": {
+                  "type": "Terminate",
+                  "inputs": {
+                    "runStatus": "Failed",
+                    "runError": {
+                      "code": "DISPATCH_TYPE_INVALID",
+                      "message": "Inbound engine expects a serviceBus dispatch response."
+                    }
+                  }
+                }
+              }
+            },
+            "runAfter": {
+              "ValidateProcessorStatus": ["SUCCEEDED"]
+            }
+          },
+          "SendDispatchMessage": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "entityName": "@body('ParseProcessorResponse')?['dispatch']?['entityName']",
+                "message": {
+                  "contentData": "@string(body('ParseProcessorResponse')?['dispatch']?['contentData'])",
+                  "contentType": "@coalesce(body('ParseProcessorResponse')?['dispatch']?['contentType'], 'application/json')",
+                  "correlationId": "@body('ParseEngineMessage')?['correlationId']",
+                  "messageId": "@guid()",
+                  "label": "@coalesce(body('ParseProcessorResponse')?['dispatch']?['label'], concat(workflow()['name'], '.', body('ParseEngineMessage')?['correlationId']))",
+                  "userProperties": "@body('ParseProcessorResponse')?['dispatch']?['userProperties']"
+                }
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "serviceBus",
+                "operationId": "sendMessage",
+                "serviceProviderId": "/serviceProviders/serviceBus"
+              }
+            },
+            "runAfter": {
+              "ValidateDispatchType": ["SUCCEEDED"]
+            }
+          },
+          "PublishSuccessEvent": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{appsetting('businessFlow')}",
+                      "correlationId": "@{body('ParseEngineMessage')?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Successful",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "@{coalesce(body('ParseEngineMessage')?['flow']?['observability']?['eventSubject'], 'eventgridtrigger')}"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            },
+            "runAfter": {
+              "SendDispatchMessage": ["SUCCEEDED"]
+            }
+          }
+        },
+        "runAfter": {
+          "ParseEngineMessage": ["SUCCEEDED"]
+        }
+      },
+      "RunCatch": {
+        "type": "Scope",
+        "actions": {
+          "PublishErrorEvent": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{appsetting('businessFlow')}",
+                      "correlationId": "@{body('ParseEngineMessage')?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Error",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "@{coalesce(body('ParseEngineMessage')?['flow']?['observability']?['eventSubject'], 'eventgridtrigger')}"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            }
+          },
+          "TerminateFailed": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "ENGINE_FAILED",
+                "message": "LW mesh inbound engine failed."
+              }
+            },
+            "runAfter": {
+              "PublishErrorEvent": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
+            }
+          }
+        },
+        "runAfter": {
+          "RunTry": ["FAILED", "TIMEDOUT"]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}
+

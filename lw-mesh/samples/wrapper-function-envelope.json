@@ -1,0 +1,54 @@
+{
+  "id": "1234-xxxx-c3f4-a1b2",
+  "correlationId": "1234-xxxx-c3f4-a1b2",
+  "schemaVersion": "1.0",
+  "domain": "__DOMAIN__",
+  "action": "__ACTION__",
+  "service": "__SERVICE__",
+  "version": "1.0",
+  "messageType": "WMTOID01",
+  "receivedAt": "2026-04-02T12:29:23Z",
+  "processedAt": "2026-04-02T12:29:45Z",
+  "flow": {
+    "flowId": "flow-sap-wmtoid01-to-movu-order-v1",
+    "flowName": "sap-wmtord-to-movu-order"
+  },
+  "wrapper": {
+    "functionName": "wrapperFunction",
+    "functionVersion": "1.0",
+    "sourceFormat": "xml",
+    "targetFormat": "json",
+    "wrapperType": "sap-idoc-envelope"
+  },
+  "source": {
+    "system": "sap",
+    "transport": "serviceBus",
+    "claimCheck": {
+      "storageAccountName": "staappintdevwelwmesh",
+      "containerName": "raw-messages",
+      "fullFilePath": "raw/sap/20260402/WMTOID01_00012345667890000.xml"
+    }
+  },
+  "body": {
+    "claimCheck": {
+      "storageAccountName": "staappintdevwelwmesh",
+      "containerName": "mesh-wrapper",
+      "fullFilePath": "wrapped/sap/20260402/WMTOID01_00012345667890000.json"
+    }
+  },
+  "trackedProperties": {
+    "businessProcessIdType1": "domain",
+    "businessProcessId1": "__DOMAIN__",
+    "businessProcessIdType2": "action",
+    "businessProcessId2": "__ACTION__",
+    "businessProcessIdType3": "service",
+    "businessProcessId3": "__SERVICE__",
+    "messageType": "WMTOID01",
+    "idocNumber": "00012345667890000",
+    "sourceSystem": "sap"
+  },
+  "debug": {
+    "wrapperInputFilePath": "raw/sap/20260402/WMTOID01_00012345667890000.xml",
+    "wrapperOutputFilePath": "wrapped/sap/20260402/WMTOID01_00012345667890000.json"
+  }
+}

@@ -1,0 +1,215 @@
+﻿{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "WhenMessagesAreAvailable": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "topicName": "@appsetting('engineTopicName')",
+            "subscriptionName": "@appsetting('movuEngineOutboundSubscriptionName')",
+            "isSessionsEnabled": false
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "receiveTopicMessages",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "ParseEngineMessage": {
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@json(coalesce(triggerBody()?['contentData'], triggerBody()?['ContentData']))",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "correlationId": { "type": "string" },
+              "flowId": { "type": "string" },
+              "flowName": { "type": "string" },
+              "input": { "type": "object" },
+              "flow": { "type": "object" }
+            },
+            "required": ["correlationId", "flow"]
+          }
+        },
+        "runAfter": {}
+      },
+      "RunTry": {
+        "type": "Scope",
+        "actions": {
+          "BuildProcessorRequest": {
+            "type": "Compose",
+            "inputs": {
+              "correlationId": "@body('ParseEngineMessage')?['correlationId']",
+              "flowId": "@body('ParseEngineMessage')?['flowId']",
+              "flowName": "@body('ParseEngineMessage')?['flowName']",
+              "input": "@body('ParseEngineMessage')?['input']",
+              "flow": "@body('ParseEngineMessage')?['flow']",
+              "runtime": {
+                "workflow": "@workflow()['name']",
+                "logicApp": "@appsetting('WEBSITE_SITE_NAME')"
+              }
+            }
+          },
+          "CallProcessorFunction": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('processorExecuteFunctionUrl')",
+              "method": "POST",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": "@outputs('BuildProcessorRequest')"
+            },
+            "runAfter": {
+              "BuildProcessorRequest": ["SUCCEEDED"]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "ParseProcessorResponse": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@body('CallProcessorFunction')",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": { "type": "string" },
+                  "message": { "type": "string" },
+                  "result": { "type": "object" },
+                  "dispatch": { "type": "object" }
+                },
+                "required": ["status"]
+              }
+            },
+            "runAfter": {
+              "CallProcessorFunction": ["SUCCEEDED"]
+            }
+          },
+          "ValidateProcessorStatus": {
+            "type": "If",
+            "expression": {
+              "not": {
+                "equals": ["@body('ParseProcessorResponse')?['status']", "Succeeded"]
+              }
+            },
+            "actions": {
+              "TerminateProcessorFailed": {
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Failed",
+                  "runError": {
+                    "code": "PROCESSOR_FAILED",
+                    "message": "@coalesce(body('ParseProcessorResponse')?['message'], 'Processor execution failed.')"
+                  }
+                }
+              }
+            },
+            "else": { "actions": {} },
+            "runAfter": {
+              "ParseProcessorResponse": ["SUCCEEDED"]
+            }
+          },
+          "PublishSuccessEvent": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{appsetting('businessFlow')}",
+                      "correlationId": "@{body('ParseEngineMessage')?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Successful",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "@{coalesce(body('ParseEngineMessage')?['flow']?['observability']?['eventSubject'], 'eventgridtrigger')}"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            },
+            "runAfter": {
+              "ValidateProcessorStatus": ["SUCCEEDED"]
+            }
+          }
+        },
+        "runAfter": {
+          "ParseEngineMessage": ["SUCCEEDED"]
+        }
+      },
+      "RunCatch": {
+        "type": "Scope",
+        "actions": {
+          "PublishErrorEvent": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{appsetting('businessFlow')}",
+                      "correlationId": "@{body('ParseEngineMessage')?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Error",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "@{coalesce(body('ParseEngineMessage')?['flow']?['observability']?['eventSubject'], 'eventgridtrigger')}"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            }
+          },
+          "TerminateFailed": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "ENGINE_FAILED",
+                "message": "LW mesh outbound engine failed."
+              }
+            },
+            "runAfter": {
+              "PublishErrorEvent": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
+            }
+          }
+        },
+        "runAfter": {
+          "RunTry": ["FAILED", "TIMEDOUT"]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}
+

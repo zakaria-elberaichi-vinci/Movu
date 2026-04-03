@@ -1,0 +1,8 @@
+$version: 1
+$input: XML
+$output: JSON
+$sourceSchema: wmmbxy_handlingunits.xsd
+$targetSchema: patch_handlingunits.json
+$sourceNamespaces:
+  xs: http://www.w3.org/2001/XMLSchema
+root: []

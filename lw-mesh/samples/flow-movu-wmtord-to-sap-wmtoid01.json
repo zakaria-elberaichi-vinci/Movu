@@ -1,0 +1,75 @@
+{
+  "id": "flow-movu-wmtord-to-sap-wmtoid01-v1",
+  "active": true,
+  "docType": "meshFlow",
+  "schemaVersion": "1.0",
+  "name": "movu-wmtord-to-sap-wmtoid01",
+  "lookup": {
+    "domain": "movu",
+    "action": "webhook",
+    "service": "wmtord",
+    "version": "1.0"
+  },
+  "routing": {
+    "engine": {
+      "topicName": "sbst-mesh-warehousing-engine",
+      "label": "engine.movu-wmtord-to-sap-wmtoid01",
+      "userProperties": {
+        "domain": "sap",
+        "action": "inbound",
+        "service": "wmtoid01",
+        "version": "1.0"
+      }
+    }
+  },
+  "processor": {
+    "functionName": "processMovuWmtordToSapWmtoid01",
+    "mode": "sync",
+    "requestContractVersion": "1.0",
+    "supportsEnrichment": true,
+    "supportsMappings": true,
+    "supportsDispatch": true
+  },
+  "wrapper": {
+    "functionName": "wrapperFunction",
+    "sourceFormat": "json",
+    "targetFormat": "json",
+    "output": {
+      "fullFilePath": "mesh-wrapper/movu/wmtord/{correlationId}.json"
+    }
+  },
+  "source": {
+    "transport": "serviceBus",
+    "payloadKind": "jsonMessage",
+    "body": {
+      "orderIdField": "orderId",
+      "notificationPayloadField": "payload"
+    },
+    "userProperties": {
+      "domain": "Domain",
+      "action": "Action",
+      "service": "Service",
+      "version": "Version",
+      "correlationId": "correlationId"
+    }
+  },
+  "target": {
+    "system": "sap",
+    "transport": "serviceBus",
+    "serviceBus": {
+      "entityName": "sbst-pubsub-app-integration-bemovu1120-dev01",
+      "contentType": "application/json",
+      "label": "send-idoc-async.sap.WMTOID01",
+      "userProperties": {
+        "domain": "SAP",
+        "action": "Send",
+        "service": "IDocAsync",
+        "version": "1.0"
+      }
+    }
+  },
+  "observability": {
+    "businessFlow": "lw-mesh",
+    "eventSubject": "eventgridtrigger"
+  }
+}
