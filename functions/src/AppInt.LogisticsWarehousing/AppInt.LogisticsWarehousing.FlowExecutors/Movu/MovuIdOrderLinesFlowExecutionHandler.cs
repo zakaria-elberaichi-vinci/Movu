@@ -83,7 +83,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         var operationPath = "/api/v3/orders";
         var requestUrl = $"{gatewayUrl.TrimEnd('/')}/{apiName}{operationPath}";
 
-        using var httpClient = new HttpClient();
+        using var httpClient = _httpClientFactory.CreateClient();
         httpClient.DefaultRequestHeaders.Add("Ocp-Apim-Subscription-Key", subscriptionKey);
 
         using var content = new StringContent(requestBody, Encoding.UTF8, "application/json");

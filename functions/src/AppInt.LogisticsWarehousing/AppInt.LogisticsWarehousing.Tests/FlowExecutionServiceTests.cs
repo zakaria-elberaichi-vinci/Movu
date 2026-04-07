@@ -169,10 +169,10 @@ public sealed class FlowExecutionServiceTests
         // Note: Storage profile is null for Out orders with VLENR, so no stockId in this case
 
         // Verify traces
-        outcome.Traces.Should().Contain(trace => trace.Message.Contains("Parsing SAP IDOC input"));
+        outcome.Traces.Should().Contain(trace => trace.Message.Contains("Received SAP IDOC input"));
         outcome.Traces.Should().Contain(trace => trace.Message.Contains("Mapping SAP IDOC to Movu order format"));
         outcome.Traces.Should().Contain(trace => trace.Message.Contains("Serialized Movu order to JSON"));
-        outcome.Traces.Should().Contain(trace => trace.Message.Contains("API call placeholder executed"));
+        outcome.Traces.Should().Contain(trace => trace.Message.Contains("Movu API call successful"));
     }
 
     [Fact]

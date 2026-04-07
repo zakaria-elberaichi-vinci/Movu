@@ -17,16 +17,23 @@ internal static class TestServiceProviderFactory
         IHttpClientFactory? httpClientFactory = null)
     {
         var services = new ServiceCollection();
+        var configValues = new Dictionary<string, string?>
+        {
+            ["MovuApimGatewayUrl"] = "https://test-movu-apim.azure-api.net",
+            ["MovuApimSubscriptionKey"] = "test-subscription-key"
+        };
+
+        if (!string.IsNullOrWhiteSpace(defaultAccountName))
+        {
+            configValues["MapperPlatform:Storage:DefaultAccountName"] = defaultAccountName;
+        }
+
         var configuration = new ConfigurationBuilder()
-            .AddInMemoryCollection(string.IsNullOrWhiteSpace(defaultAccountName)
-                ? []
-                : new Dictionary<string, string?>
-                {
-                    ["MapperPlatform:Storage:DefaultAccountName"] = defaultAccountName
-                })
+            .AddInMemoryCollection(configValues)
             .Build();
 
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Debug));
+        services.AddSingleton<IConfiguration>(configuration);
         services.AddGenericMapperPlatform(configuration);
         services.AddFlowExecutionHandlers(typeof(PingGoogleFlowExecutionHandler).Assembly);
         services.AddMappingExecutionHandlers(typeof(JsonWebhookNotificationToWmTocoMappingHandler).Assembly);
