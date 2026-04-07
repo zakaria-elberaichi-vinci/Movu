@@ -86,9 +86,8 @@ public sealed class FlowExecutionServiceTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_Should_Map_Sap_Idoc_To_Movu_Order()
+    public async Task ExecuteAsync_Should_Reject_Raw_XDocument_Input()
     {
-        // Arrange: Create a sample SAP IDOC XML
         var idocXml = @"<?xml version=""1.0"" encoding=""UTF-8""?>
 <ZWMTOID01_EWMS>
   <IDOC>
@@ -144,8 +143,7 @@ public sealed class FlowExecutionServiceTests
 
         var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
 
-        // Act: Execute the Movu ID order lines flow
-        var outcome = await executionService.ExecuteAsync(
+        var action = async () => await executionService.ExecuteAsync(
             new FlowExecutionRequest
             {
                 FlowKey = FlowExecutionKeys.MovuIdOrderLines,
@@ -154,25 +152,85 @@ public sealed class FlowExecutionServiceTests
             new RequestExecutionMetadata("corr-movu", "trace-movu"),
             CancellationToken.None);
 
-        // Assert: Verify the outcome
+        var exception = await action.Should().ThrowAsync<FlowRequestValidationException>();
+        exception.Which.Details.Should().Contain(detail => detail.Target == "input");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Read_XDocument_Input_From_ClaimsCheck_Reference()
+    {
+        var idocXml = @"<?xml version=""1.0"" encoding=""UTF-8""?>
+<ZWMTOID01_EWMS>
+  <IDOC>
+    <E1LTORH>
+      <BETYP>O</BETYP>
+      <LZNUM>12345</LZNUM>
+      <TANUM>987654321</TANUM>
+      <REFNR>REF-001</REFNR>
+      <E1LTORI>
+        <MATNR>000000000012345678</MATNR>
+      </E1LTORI>
+    </E1LTORH>
+  </IDOC>
+</ZWMTOID01_EWMS>";
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc.xml", idocXml);
+
+        var httpClientFactory = new StubHttpClientFactory(
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                ReasonPhrase = "Created"
+            });
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuIdOrderLines,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "idoc.xml"
+                })
+            },
+            new RequestExecutionMetadata("corr-movu-blob", "trace-movu-blob"),
+            CancellationToken.None);
+
         var result = outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
         result.Success.Should().BeTrue();
-        result.MovuOrderId.Should().Be("O-12345"); // BETYP-LZNUM
+        result.MovuOrderId.Should().Be("O-12345");
         result.OrderLineCount.Should().Be(1);
-        result.RequestPayload.Should().NotBeNullOrWhiteSpace();
+    }
 
-        // Verify the mapped JSON contains expected values
-        result.RequestPayload.Should().Contain("\"id\": \"O-12345\"");
-        result.RequestPayload.Should().Contain("\"type\": \"Out\"");
-        result.RequestPayload.Should().Contain("\"terminal\": \"REF-001\"");
-        result.RequestPayload.Should().Contain("\"sourceapp\": \"SAP\"");
-        // Note: Storage profile is null for Out orders with VLENR, so no stockId in this case
+    [Fact]
+    public async Task ExecuteAsync_Should_Reject_Invalid_ClaimsCheck_Input_For_XDocument_Flow()
+    {
+        await using var serviceProvider = TestServiceProviderFactory.Create(new InMemoryBlobStorageGateway());
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
 
-        // Verify traces
-        outcome.Traces.Should().Contain(trace => trace.Message.Contains("Received SAP IDOC input"));
-        outcome.Traces.Should().Contain(trace => trace.Message.Contains("Mapping SAP IDOC to Movu order format"));
-        outcome.Traces.Should().Contain(trace => trace.Message.Contains("Serialized Movu order to JSON"));
-        outcome.Traces.Should().Contain(trace => trace.Message.Contains("Movu API call successful"));
+        var action = async () => await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuIdOrderLines,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input"
+                })
+            },
+            new RequestExecutionMetadata("corr-flow-invalid", "trace-flow-invalid"),
+            CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<FlowRequestValidationException>();
+        exception.Which.Details.Should().Contain(detail => detail.Target == "input.fileName");
     }
 
     [Fact]

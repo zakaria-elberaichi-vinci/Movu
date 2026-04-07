@@ -1,14 +1,19 @@
 using System.Diagnostics;
 using System.Text.Json;
+using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
 using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.Resources.Exceptions;
+using AppInt.LogisticsWarehousing.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Resources.Models;
 using AppInt.LogisticsWarehousing.Resources.Serialization;
+using AppInt.LogisticsWarehousing.Resources.Services;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Services;
 
@@ -72,15 +77,30 @@ public sealed class FlowRegistry : IFlowRegistry
 
 public sealed class FlowExecutionService : IFlowExecutionService
 {
+    private static readonly HashSet<string> BlobStorageReferencePropertyNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "accountName",
+        "fullFilePath",
+        "container",
+        "folderPath",
+        "fileName"
+    };
+
+    private readonly string? _defaultAccountName;
+    private readonly IBlobStorageGateway _blobStorageGateway;
     private readonly IFlowRegistry _flowRegistry;
     private readonly ILogger<FlowExecutionService> _logger;
     private readonly IValidator<FlowExecutionRequest> _requestValidator;
 
     public FlowExecutionService(
         IFlowRegistry flowRegistry,
+        IBlobStorageGateway blobStorageGateway,
+        IOptions<MapperStorageOptions> storageOptions,
         IValidator<FlowExecutionRequest> requestValidator,
         ILogger<FlowExecutionService> logger)
     {
+        _defaultAccountName = storageOptions.Value.DefaultAccountName;
+        _blobStorageGateway = blobStorageGateway;
         _flowRegistry = flowRegistry;
         _requestValidator = requestValidator;
         _logger = logger;
@@ -101,8 +121,9 @@ public sealed class FlowExecutionService : IFlowExecutionService
                     .ToList());
         }
 
-        var normalizedRequest = NormalizeRequest(request);
-        var registration = _flowRegistry.Get(normalizedRequest.FlowKey!);
+        var trimmedFlowKey = request.FlowKey?.Trim();
+        var registration = _flowRegistry.Get(trimmedFlowKey!);
+        var normalizedRequest = await NormalizeRequestAsync(request, registration.Handler, cancellationToken);
 
         var context = new FlowExecutionContext(
             executionMetadata.CorrelationId,
@@ -158,15 +179,221 @@ public sealed class FlowExecutionService : IFlowExecutionService
         }
     }
 
-    private static FlowExecutionRequest NormalizeRequest(FlowExecutionRequest request)
+    private async Task<FlowExecutionRequest> NormalizeRequestAsync(
+        FlowExecutionRequest request,
+        IFlowExecutionHandler handler,
+        CancellationToken cancellationToken)
     {
         return new FlowExecutionRequest
         {
             FlowKey = request.FlowKey?.Trim(),
-            Input = request.Input,
+            Input = await NormalizeInputAsync(request.Input, handler, cancellationToken),
             Options = request.Options,
             Metadata = request.Metadata
         };
+    }
+
+    private async Task<JsonElement?> NormalizeInputAsync(
+        JsonElement? input,
+        IFlowExecutionHandler handler,
+        CancellationToken cancellationToken)
+    {
+        if (input is null || GetHandlerInputType(handler) != typeof(XDocument))
+        {
+            return input;
+        }
+
+        if (!TryGetBlobStorageReference(input.Value, out var reference))
+        {
+            throw new FlowRequestValidationException(
+                "The flow request is invalid.",
+                [
+                    new ErrorDetail(
+                        "input",
+                        "The input field must provide a blob storage reference using input.fullFilePath or input.container and input.fileName.")
+                ]);
+        }
+
+        var normalizedReference = NormalizeReference(reference, "input");
+
+        try
+        {
+            var payload = await _blobStorageGateway.ReadTextAsync(normalizedReference, cancellationToken);
+            return JsonSerializer.SerializeToElement(payload, MapperJsonSerializer.Options);
+        }
+        catch (MappingPlatformException exception)
+        {
+            throw TranslateMappingException(exception);
+        }
+    }
+
+    private BlobStorageReference NormalizeReference(BlobStorageReference reference, string fieldPathPrefix)
+    {
+        var validationErrors = ValidateReference(reference, fieldPathPrefix);
+        if (validationErrors.Count > 0)
+        {
+            throw new FlowRequestValidationException("The flow request is invalid.", validationErrors);
+        }
+
+        if (BlobStorageReferenceParser.UsesFullFilePath(reference))
+        {
+            BlobStorageReferenceParser.TryParseFullFilePath(reference.FullFilePath, out var parsedPath);
+
+            return new BlobStorageReference
+            {
+                AccountName = ResolveAccountName(reference.AccountName, fieldPathPrefix),
+                Container = parsedPath.Container,
+                FolderPath = BlobStoragePathBuilder.NormalizeFolderPath(parsedPath.FolderPath),
+                FileName = parsedPath.FileName
+            };
+        }
+
+        return new BlobStorageReference
+        {
+            AccountName = ResolveAccountName(reference.AccountName, fieldPathPrefix),
+            Container = reference.Container!.Trim(),
+            FolderPath = BlobStoragePathBuilder.NormalizeFolderPath(reference.FolderPath),
+            FileName = reference.FileName!.Trim()
+        };
+    }
+
+    private List<ErrorDetail> ValidateReference(BlobStorageReference reference, string fieldPathPrefix)
+    {
+        var errors = new List<ErrorDetail>();
+        var usesFullFilePath = BlobStorageReferenceParser.UsesFullFilePath(reference);
+        var usesStructuredFields = BlobStorageReferenceParser.UsesStructuredFields(reference);
+
+        if (usesFullFilePath && usesStructuredFields)
+        {
+            errors.Add(new ErrorDetail(
+                $"{fieldPathPrefix}.fullFilePath",
+                $"The {fieldPathPrefix}.fullFilePath field cannot be combined with {fieldPathPrefix}.container, {fieldPathPrefix}.folderPath, or {fieldPathPrefix}.fileName."));
+            return errors;
+        }
+
+        if (!usesFullFilePath && !usesStructuredFields)
+        {
+            errors.Add(new ErrorDetail(
+                fieldPathPrefix,
+                $"The {fieldPathPrefix} field must provide either {fieldPathPrefix}.fullFilePath or {fieldPathPrefix}.container and {fieldPathPrefix}.fileName."));
+            return errors;
+        }
+
+        if (string.IsNullOrWhiteSpace(reference.AccountName) && string.IsNullOrWhiteSpace(_defaultAccountName))
+        {
+            errors.Add(new ErrorDetail(
+                $"{fieldPathPrefix}.accountName",
+                $"The {fieldPathPrefix}.accountName field is required when no default storage account is configured."));
+        }
+
+        if (usesFullFilePath)
+        {
+            if (!BlobStorageReferenceParser.TryParseFullFilePath(reference.FullFilePath, out _))
+            {
+                errors.Add(new ErrorDetail(
+                    $"{fieldPathPrefix}.fullFilePath",
+                    $"The {fieldPathPrefix}.fullFilePath field must include both a container and file name.",
+                    reference.FullFilePath));
+            }
+
+            return errors;
+        }
+
+        if (string.IsNullOrWhiteSpace(reference.Container))
+        {
+            errors.Add(new ErrorDetail($"{fieldPathPrefix}.container", $"The {fieldPathPrefix}.container field is required."));
+        }
+
+        if (string.IsNullOrWhiteSpace(reference.FileName))
+        {
+            errors.Add(new ErrorDetail($"{fieldPathPrefix}.fileName", $"The {fieldPathPrefix}.fileName field is required."));
+            return errors;
+        }
+
+        if (ContainsPathSeparator(reference.FileName))
+        {
+            errors.Add(new ErrorDetail(
+                $"{fieldPathPrefix}.fileName",
+                $"The {fieldPathPrefix}.fileName field cannot contain path separators."));
+        }
+
+        if (string.IsNullOrWhiteSpace(reference.FileName.Trim()))
+        {
+            errors.Add(new ErrorDetail(
+                $"{fieldPathPrefix}.fileName",
+                $"The {fieldPathPrefix}.fileName field must contain a file name."));
+        }
+
+        return errors;
+    }
+
+    private string ResolveAccountName(string? accountName, string fieldPathPrefix)
+    {
+        var resolvedAccountName = string.IsNullOrWhiteSpace(accountName)
+            ? _defaultAccountName
+            : accountName.Trim();
+
+        if (string.IsNullOrWhiteSpace(resolvedAccountName))
+        {
+            throw new FlowRequestValidationException(
+                "The flow request is invalid.",
+                [
+                    new ErrorDetail(
+                        $"{fieldPathPrefix}.accountName",
+                        $"The {fieldPathPrefix}.accountName field is required when no default storage account is configured.")
+                ]);
+        }
+
+        return resolvedAccountName;
+    }
+
+    private static Type? GetHandlerInputType(IFlowExecutionHandler handler)
+    {
+        return handler.GetType()
+            .GetInterfaces()
+            .FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IFlowExecutionHandler<,>))
+            ?.GetGenericArguments()[0];
+    }
+
+    private static bool TryGetBlobStorageReference(JsonElement input, out BlobStorageReference reference)
+    {
+        reference = null!;
+
+        if (input.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        var propertyNames = input.EnumerateObject().Select(property => property.Name).ToList();
+        if (propertyNames.Count == 0 || propertyNames.Any(propertyName => !BlobStorageReferencePropertyNames.Contains(propertyName)))
+        {
+            return false;
+        }
+
+        var candidate = input.Deserialize<BlobStorageReference>(MapperJsonSerializer.Options);
+        if (candidate is null)
+        {
+            return false;
+        }
+
+        reference = candidate;
+        return true;
+    }
+
+    private static bool ContainsPathSeparator(string? value)
+    {
+        return !string.IsNullOrWhiteSpace(value) &&
+            (value.Contains('/') || value.Contains('\\'));
+    }
+
+    private static FlowExecutionPlatformException TranslateMappingException(MappingPlatformException exception)
+    {
+        return new FlowDependencyException(
+            exception.StatusCode,
+            exception.ErrorCode,
+            exception.Message,
+            exception.Details,
+            innerException: exception);
     }
 }
 

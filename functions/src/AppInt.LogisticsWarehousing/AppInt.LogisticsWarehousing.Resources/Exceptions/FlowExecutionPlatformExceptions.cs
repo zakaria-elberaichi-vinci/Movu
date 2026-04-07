@@ -80,3 +80,23 @@ public sealed class FlowExecutionException : FlowExecutionPlatformException
     {
     }
 }
+
+public sealed class FlowDependencyException : FlowExecutionPlatformException
+{
+    public FlowDependencyException(
+        HttpStatusCode statusCode,
+        string errorCode,
+        string message,
+        IReadOnlyList<ErrorDetail> details,
+        IReadOnlyList<FlowTrace>? traces = null,
+        Exception? innerException = null)
+        : base(
+            errorCode,
+            statusCode,
+            message,
+            details,
+            traces,
+            innerException)
+    {
+    }
+}
