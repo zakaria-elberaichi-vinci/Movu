@@ -1,3 +1,4 @@
+using System.Text;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Xml.Linq;
@@ -5,6 +6,7 @@ using AppInt.LogisticsWarehousing.Resources.Abstractions;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Configuration;
 using AppInt.LogisticsWarehousing.Resources.Models.Movu.Outbound;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu;
@@ -22,13 +24,16 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<MovuIdOrderLinesFlowExecutionHandler> _logger;
+    private readonly IConfiguration _configuration;
 
     public MovuIdOrderLinesFlowExecutionHandler(
         IHttpClientFactory httpClientFactory,
-        ILogger<MovuIdOrderLinesFlowExecutionHandler> logger)
+        ILogger<MovuIdOrderLinesFlowExecutionHandler> logger,
+        IConfiguration configuration)
     {
         _httpClientFactory = httpClientFactory;
         _logger = logger;
+        _configuration = configuration;
     }
 
     public override async Task<MovuIdOrderLinesFlowResult> HandleAsync(
@@ -65,36 +70,47 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         context.AddTrace("Serialized Movu order to JSON",
             data: new Dictionary<string, string> { ["jsonLength"] = requestBody.Length.ToString() });
 
-        // 4. PLACEHOLDER: Send to Movu outbound API
-        // TODO: Configure actual API endpoint and authentication
-        context.AddTrace("Preparing API call to Movu outbound service");
+        // 4. Send to Movu outbound API via APIM
+        context.AddTrace("Sending request to Movu outbound API via APIM");
 
-        /*
-        PLACEHOLDER FOR API CALL:
+        var gatewayUrl = _configuration["MovuApimGatewayUrl"]
+            ?? throw new InvalidOperationException("MovuApimGatewayUrl configuration is missing");
+        var subscriptionKey = _configuration["MovuApimSubscriptionKey"]
+            ?? throw new InvalidOperationException("MovuApimSubscriptionKey configuration is missing");
 
-        var client = _httpClientFactory.CreateClient("movu-outbound");
+        // Build URL: {gatewayUrl}/movu-outbound/api/v3/orders
+        var apiName = "movu-outbound";
+        var operationPath = "/api/v3/orders";
+        var requestUrl = $"{gatewayUrl.TrimEnd('/')}/{apiName}{operationPath}";
 
-        var apiResponse = await client.PostAsync(
-            "/api/v3/orders",
-            new StringContent(requestBody, Encoding.UTF8, "application/json"),
-            cancellationToken);
+        using var httpClient = new HttpClient();
+        httpClient.DefaultRequestHeaders.Add("Ocp-Apim-Subscription-Key", subscriptionKey);
+
+        using var content = new StringContent(requestBody, Encoding.UTF8, "application/json");
+        var apiResponse = await httpClient.PostAsync(requestUrl, content, cancellationToken);
+
+        var responseBody = await apiResponse.Content.ReadAsStringAsync(cancellationToken);
 
         if (!apiResponse.IsSuccessStatusCode)
         {
-            var errorContent = await apiResponse.Content.ReadAsStringAsync(cancellationToken);
             _logger.LogError("Movu API returned {StatusCode}: {Error}",
-                apiResponse.StatusCode, errorContent);
+                apiResponse.StatusCode, responseBody);
+            context.AddTrace("Movu API call failed",
+                level: "Error",
+                data: new Dictionary<string, string>
+                {
+                    ["statusCode"] = ((int)apiResponse.StatusCode).ToString(),
+                    ["response"] = responseBody
+                });
             throw new HttpRequestException($"Movu API call failed: {apiResponse.StatusCode}");
         }
 
-        var responseBody = await apiResponse.Content.ReadAsStringAsync(cancellationToken);
-        */
-
-        // For now, just log what would be sent
-        _logger.LogInformation("[PLACEHOLDER] Would send to movu-outbound /api/v3/orders:\n{RequestBody}",
-            requestBody);
-
-        context.AddTrace("API call placeholder executed - no actual HTTP request sent");
+        _logger.LogInformation("Movu API call successful: {StatusCode}", apiResponse.StatusCode);
+        context.AddTrace("Movu API call successful",
+            data: new Dictionary<string, string>
+            {
+                ["statusCode"] = ((int)apiResponse.StatusCode).ToString()
+            });
 
         // 5. Return result
         return new MovuIdOrderLinesFlowResult(
@@ -102,8 +118,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
             MovuOrderId: movuOrder.Id,
             OrderLineCount: movuOrder.OrderLines?.Count ?? 0,
             RequestPayload: requestBody,
-            // ResponsePayload: responseBody, // TODO: Enable when API call is implemented
-            ResponsePayload: null,
+            ResponsePayload: responseBody,
             ExecutedAtUtc: requestedAt);
     }
 

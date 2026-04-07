@@ -17,6 +17,9 @@ module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.7-pre
   }
 }
 
+var movuApimGatewayUrl = catalog.outputs.apim.primary.gatewayUrl
+var movuApimSubscriptionKey = '@Microsoft.KeyVault(SecretUri=https://${catalog.outputs.keyVault.primary.name}.vault.azure.net/secrets/movu-apim-subscription-key)'
+
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
   name: sharedSettings.logAnalytics.workspaceName
   scope: resourceGroup(sharedSettings.logAnalytics.resourceGroupName)
@@ -119,6 +122,8 @@ module functionApp 'br/public:avm/res/web/site:0.15.1' = {
       OpenApi__ForceHttps: true
       MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityDetails.outputs.clientId
       MapperPlatform__ContractVersion: logisticsWarehousingSettings.contractVersion
+      MovuApimGatewayUrl: movuApimGatewayUrl
+      MovuApimSubscriptionKey: movuApimSubscriptionKey
     }, logisticsWarehousingSettings.functionAppEnvVar)
     keyVaultAccessIdentityResourceId: managedIdentityDetails.outputs.resourceId
     managedIdentities: {
