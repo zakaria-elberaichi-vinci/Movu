@@ -1,4 +1,4 @@
-namespace AppInt.LogisticsWarehousing.Resources.Models;
+namespace AppInt.LogisticsWarehousing.Resources.Models.Movu.Inbound;
 
 public sealed class WebhookNotificationEnvelope
 {

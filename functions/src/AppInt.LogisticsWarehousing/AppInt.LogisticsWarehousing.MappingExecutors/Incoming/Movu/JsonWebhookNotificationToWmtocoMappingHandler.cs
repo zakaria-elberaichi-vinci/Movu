@@ -2,6 +2,7 @@ using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.Resources.Models.Movu.Inbound;
 using AppInt.LogisticsWarehousing.Resources.Transformations;
 
 namespace AppInt.LogisticsWarehousing.MappingExecutors.Incoming.Movu;

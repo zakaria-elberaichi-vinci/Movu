@@ -9,6 +9,7 @@ using FluentAssertions;
 using System.Text.Json;
 using System.Xml.Linq;
 using System.Xml.XPath;
+using AppInt.LogisticsWarehousing.Resources.Models.Movu.Inbound;
 
 namespace AppInt.LogisticsWarehousing.Tests;
 
