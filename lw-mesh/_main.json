@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.39.26.7824",
-      "templateHash": "1279815592344493803"
+      "templateHash": "13926255085263699108"
     }
   },
   "parameters": {
@@ -8426,6 +8426,16 @@
           "messageVersion": {
             "value": "[variables('messageVersion')]"
           },
+          "flowExecuteFunction": {
+            "value": {
+              "appName": "[reference(resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name)), '2025-04-01').outputs.functionApps.value.logisticsWarehousing01.name]",
+              "resourceGroupName": "[reference(resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name)), '2025-04-01').outputs.functionApps.value.logisticsWarehousing01.resourceGroupName]",
+              "route": "flows/execute"
+            }
+          },
+          "flowInputStorageAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name)), '2025-04-01').outputs.storage.value.accounts['01']]"
+          },
           "processorFunction": {
             "value": {
               "appName": "[reference(resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name)), '2025-04-01').outputs.functionApps.value.logisticsWarehousing01.name]",
@@ -8469,7 +8479,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.39.26.7824",
-              "templateHash": "950059397766263161"
+              "templateHash": "9154832430001154958"
             }
           },
           "parameters": {
@@ -8499,6 +8509,12 @@
             },
             "cosmosLogicApp": {
               "type": "object"
+            },
+            "flowExecuteFunction": {
+              "type": "object"
+            },
+            "flowInputStorageAccountName": {
+              "type": "string"
             },
             "processorFunction": {
               "type": "object"
@@ -8617,6 +8633,8 @@
                 "eventGridPublish_accessKey": "[format('@Microsoft.KeyVault(SecretUri=https://{0}.vault.azure.net/secrets/infra-eventgrid-accesskey)', parameters('keyVaultName'))]",
                 "blobStorage_connectionString": "[format('@Microsoft.KeyVault(SecretUri=https://{0}.vault.azure.net/secrets/InfraStorage)', parameters('legacyKeyVaultName'))]",
                 "cosmos_getFlowCallbackUrl": "[listCallbackUrl(resourceId(parameters('cosmosLogicApp').resourceGroupName, 'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers', parameters('cosmosLogicApp').name, 'runtime', 'workflow', 'management', 'cosmos-get-interface', 'manual'), '2023-01-01').value]",
+                "flowExecuteFunctionUrl": "[format('https://{0}.azurewebsites.net/api/{1}?code={2}', parameters('flowExecuteFunction').appName, parameters('flowExecuteFunction').route, listKeys(resourceId(parameters('flowExecuteFunction').resourceGroupName, 'Microsoft.Web/sites/host', parameters('flowExecuteFunction').appName, 'default'), '2022-09-01').functionKeys.default)]",
+                "flowInputStorageAccountName": "[parameters('flowInputStorageAccountName')]",
                 "processorExecuteFunctionUrl": "[format('https://{0}.azurewebsites.net/api/{1}?code={2}', parameters('processorFunction').appName, parameters('processorFunction').route, listKeys(resourceId(parameters('processorFunction').resourceGroupName, 'Microsoft.Web/sites/host', parameters('processorFunction').appName, 'default'), '2022-09-01').functionKeys.default)]",
                 "wrapperExecuteFunctionUrl": "[format('https://{0}.azurewebsites.net/api/{1}?code={2}', parameters('wrapperFunction').appName, parameters('wrapperFunction').route, listKeys(resourceId(parameters('wrapperFunction').resourceGroupName, 'Microsoft.Web/sites/host', parameters('wrapperFunction').appName, 'default'), '2022-09-01').functionKeys.default)]"
               },
@@ -8679,7 +8697,15 @@
               "businessFlow": "[variables('businessFlow')]",
               "logicAppName": "[format('la-{0}-rcv-{1}-partner-webhook', reference(resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name)), '2025-04-01').outputs.infra.value.naming.infix, parameters('logicAppResources').nameSuffix)]",
               "orchestratorTopicName": "[variables('serviceBusNames').orchestratorTopicName]",
-              "receiverSubject": "rcv-warehousing-partner-webhook"
+              "receiverSubject": "rcv-warehousing-partner-webhook",
+              "webhookRoutes": {
+                "movu.wmtord": {
+                  "domain": "movu",
+                  "action": "webhook",
+                  "service": "wmtord",
+                  "version": "[variables('messageVersion')]"
+                }
+              }
             }
           },
           "serviceBusSettings": {
@@ -8698,7 +8724,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.39.26.7824",
-              "templateHash": "1489108255756328323"
+              "templateHash": "16944883288061419248"
             }
           },
           "parameters": {
@@ -8723,7 +8749,8 @@
             "logicAppName": "[parameters('receiverSettings').logicAppName]",
             "receiverSubject": "[parameters('receiverSettings').receiverSubject]",
             "businessFlow": "[parameters('receiverSettings').businessFlow]",
-            "orchestratorTopicName": "[parameters('receiverSettings').orchestratorTopicName]"
+            "orchestratorTopicName": "[parameters('receiverSettings').orchestratorTopicName]",
+            "webhookRoutes": "[parameters('receiverSettings').webhookRoutes]"
           },
           "resources": [
             {
@@ -8760,16 +8787,10 @@
                           "type": "object",
                           "additionalProperties": true,
                           "properties": {
-                            "domain": {
+                            "partnerKey": {
                               "type": "string"
                             },
-                            "action": {
-                              "type": "string"
-                            },
-                            "service": {
-                              "type": "string"
-                            },
-                            "version": {
+                            "webhookType": {
                               "type": "string"
                             },
                             "correlationId": {
@@ -8785,10 +8806,8 @@
                             }
                           },
                           "required": [
-                            "domain",
-                            "action",
-                            "service",
-                            "version",
+                            "partnerKey",
+                            "webhookType",
                             "correlationId"
                           ]
                         }
@@ -8808,16 +8827,10 @@
                               "type": "object",
                               "additionalProperties": true,
                               "properties": {
-                                "domain": {
+                                "partnerKey": {
                                   "type": "string"
                                 },
-                                "action": {
-                                  "type": "string"
-                                },
-                                "service": {
-                                  "type": "string"
-                                },
-                                "version": {
+                                "webhookType": {
                                   "type": "string"
                                 },
                                 "correlationId": {
@@ -8833,10 +8846,8 @@
                                 }
                               },
                               "required": [
-                                "domain",
-                                "action",
-                                "service",
-                                "version",
+                                "partnerKey",
+                                "webhookType",
                                 "correlationId"
                               ]
                             }
@@ -8860,101 +8871,203 @@
                           },
                           "inputs": "@body('ParseRequest')"
                         },
-                        "ComposeUserProperties": {
+                        "ComposeRouteKey": {
                           "type": "Compose",
                           "runAfter": {
                             "ComposeMessageBody": [
                               "Succeeded"
                             ]
                           },
-                          "inputs": {
-                            "domain": "@toLower(body('ParseRequest')?['domain'])",
-                            "action": "@toLower(body('ParseRequest')?['action'])",
-                            "service": "@toLower(body('ParseRequest')?['service'])",
-                            "version": "@string(body('ParseRequest')?['version'])"
-                          }
+                          "inputs": "@concat(toLower(body('ParseRequest')?['partnerKey']), '.', toLower(body('ParseRequest')?['webhookType']))"
                         },
-                        "SendMessageToOrchestratorTopic": {
-                          "type": "ApiConnection",
+                        "ComposeWebhookRoutes": {
+                          "type": "Compose",
                           "runAfter": {
-                            "ComposeUserProperties": [
+                            "ComposeRouteKey": [
                               "Succeeded"
                             ]
                           },
-                          "inputs": {
-                            "host": {
-                              "connection": {
-                                "name": "@parameters('$connections')['servicebus']['connectionId']"
-                              }
-                            },
-                            "method": "post",
-                            "body": {
-                              "ContentData": "@base64(string(outputs('ComposeMessageBody')))",
-                              "ContentType": "application/json",
-                              "CorrelationId": "@outputs('ComposeCorrelationId')",
-                              "Label": "[format('@concat(''{0}'', ''.'', outputs(''ComposeUserProperties'')?[''service''], ''.'', outputs(''ComposeCorrelationId''))', variables('receiverSubject'))]",
-                              "Properties": {
-                                "Domain": "@outputs('ComposeUserProperties')?['domain']",
-                                "Action": "@outputs('ComposeUserProperties')?['action']",
-                                "Service": "@outputs('ComposeUserProperties')?['service']",
-                                "Version": "@outputs('ComposeUserProperties')?['version']"
-                              }
-                            },
-                            "path": "[format('/@{{encodeURIComponent(''{0}'')}}/messages', variables('orchestratorTopicName'))]",
-                            "queries": {
-                              "systemProperties": "None"
-                            }
-                          }
+                          "inputs": "[variables('webhookRoutes')]"
                         },
-                        "PublishSuccessEvent": {
-                          "type": "ApiConnection",
+                        "ComposeResolvedRoute": {
+                          "type": "Compose",
                           "runAfter": {
-                            "SendMessageToOrchestratorTopic": [
+                            "ComposeWebhookRoutes": [
                               "Succeeded"
                             ]
                           },
-                          "inputs": {
-                            "host": {
-                              "connection": {
-                                "name": "@parameters('$connections')['azureeventgrid']['connectionId']"
-                              }
-                            },
-                            "method": "post",
-                            "body": [
-                              {
-                                "data": {
-                                  "businessFlow": "[variables('businessFlow')]",
-                                  "correlationId": "@{outputs('ComposeCorrelationId')}",
-                                  "logicAppName": "[variables('logicAppName')]",
-                                  "resourceGroup": "[resourceGroup().name]",
-                                  "runid": "@{workflow()['run']['name']}",
-                                  "subscriptionId": "[subscription().subscriptionId]",
-                                  "workflow": "@{workflow()['name']}"
+                          "inputs": "@outputs('ComposeWebhookRoutes')?[outputs('ComposeRouteKey')]"
+                        },
+                        "ValidateWebhookRoute": {
+                          "type": "If",
+                          "runAfter": {
+                            "ComposeResolvedRoute": [
+                              "Succeeded"
+                            ]
+                          },
+                          "expression": {
+                            "equals": [
+                              "@empty(outputs('ComposeResolvedRoute'))",
+                              true
+                            ]
+                          },
+                          "actions": {
+                            "PublishUnknownRouteEvent": {
+                              "type": "ApiConnection",
+                              "inputs": {
+                                "host": {
+                                  "connection": {
+                                    "name": "@parameters('$connections')['azureeventgrid']['connectionId']"
+                                  }
                                 },
-                                "dataVersion": "1",
-                                "eventType": "Trigger Successful",
-                                "id": "@{guid()}",
-                                "metadataVersion": "1",
-                                "subject": "[variables('receiverSubject')]"
+                                "method": "post",
+                                "body": [
+                                  {
+                                    "data": {
+                                      "businessFlow": "[variables('businessFlow')]",
+                                      "correlationId": "@{outputs('ComposeCorrelationId')}",
+                                      "logicAppName": "[variables('logicAppName')]",
+                                      "partnerKey": "@{body('ParseRequest')?['partnerKey']}",
+                                      "resourceGroup": "[resourceGroup().name]",
+                                      "routeKey": "@{outputs('ComposeRouteKey')}",
+                                      "runid": "@{workflow()['run']['name']}",
+                                      "subscriptionId": "[subscription().subscriptionId]",
+                                      "webhookType": "@{body('ParseRequest')?['webhookType']}",
+                                      "workflow": "@{workflow()['name']}"
+                                    },
+                                    "dataVersion": "1",
+                                    "eventType": "Trigger Error",
+                                    "id": "@{guid()}",
+                                    "metadataVersion": "1",
+                                    "subject": "[variables('receiverSubject')]"
+                                  }
+                                ],
+                                "path": "/eventGrid/api/events"
                               }
-                            ],
-                            "path": "/eventGrid/api/events"
-                          }
-                        },
-                        "ResponseAccepted": {
-                          "type": "Response",
-                          "kind": "Http",
-                          "runAfter": {
-                            "PublishSuccessEvent": [
-                              "Succeeded"
-                            ]
+                            },
+                            "ResponseRejected": {
+                              "type": "Response",
+                              "kind": "Http",
+                              "runAfter": {
+                                "PublishUnknownRouteEvent": [
+                                  "Succeeded",
+                                  "Failed",
+                                  "TimedOut"
+                                ]
+                              },
+                              "inputs": {
+                                "statusCode": 400,
+                                "body": {
+                                  "status": "Rejected",
+                                  "correlationId": "@outputs('ComposeCorrelationId')",
+                                  "receiver": "[variables('receiverSubject')]",
+                                  "routeKey": "@outputs('ComposeRouteKey')"
+                                }
+                              }
+                            },
+                            "TerminateUnknownRoute": {
+                              "type": "Terminate",
+                              "runAfter": {
+                                "ResponseRejected": [
+                                  "Succeeded",
+                                  "Failed",
+                                  "TimedOut"
+                                ]
+                              },
+                              "inputs": {
+                                "runStatus": "Failed",
+                                "runError": {
+                                  "code": "UNKNOWN_WEBHOOK_ROUTE",
+                                  "message": "No webhook route is configured for the incoming partner and webhook type."
+                                }
+                              }
+                            }
                           },
-                          "inputs": {
-                            "statusCode": 202,
-                            "body": {
-                              "status": "Accepted",
-                              "correlationId": "@outputs('ComposeCorrelationId')",
-                              "receiver": "[variables('receiverSubject')]"
+                          "else": {
+                            "actions": {
+                              "SendMessageToOrchestratorTopic": {
+                                "type": "ApiConnection",
+                                "inputs": {
+                                  "host": {
+                                    "connection": {
+                                      "name": "@parameters('$connections')['servicebus']['connectionId']"
+                                    }
+                                  },
+                                  "method": "post",
+                                  "body": {
+                                    "ContentData": "@base64(string(outputs('ComposeMessageBody')))",
+                                    "ContentType": "application/json",
+                                    "CorrelationId": "@outputs('ComposeCorrelationId')",
+                                    "Label": "[format('@concat(''{0}'', ''.'', outputs(''ComposeResolvedRoute'')?[''service''], ''.'', outputs(''ComposeCorrelationId''))', variables('receiverSubject'))]",
+                                    "Properties": {
+                                      "Domain": "@outputs('ComposeResolvedRoute')?['domain']",
+                                      "Action": "@outputs('ComposeResolvedRoute')?['action']",
+                                      "Service": "@outputs('ComposeResolvedRoute')?['service']",
+                                      "Version": "@outputs('ComposeResolvedRoute')?['version']"
+                                    }
+                                  },
+                                  "path": "[format('/@{{encodeURIComponent(''{0}'')}}/messages', variables('orchestratorTopicName'))]",
+                                  "queries": {
+                                    "systemProperties": "None"
+                                  }
+                                }
+                              },
+                              "PublishSuccessEvent": {
+                                "type": "ApiConnection",
+                                "runAfter": {
+                                  "SendMessageToOrchestratorTopic": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "inputs": {
+                                  "host": {
+                                    "connection": {
+                                      "name": "@parameters('$connections')['azureeventgrid']['connectionId']"
+                                    }
+                                  },
+                                  "method": "post",
+                                  "body": [
+                                    {
+                                      "data": {
+                                        "businessFlow": "[variables('businessFlow')]",
+                                        "correlationId": "@{outputs('ComposeCorrelationId')}",
+                                        "logicAppName": "[variables('logicAppName')]",
+                                        "partnerKey": "@{body('ParseRequest')?['partnerKey']}",
+                                        "resourceGroup": "[resourceGroup().name]",
+                                        "routeKey": "@{outputs('ComposeRouteKey')}",
+                                        "runid": "@{workflow()['run']['name']}",
+                                        "subscriptionId": "[subscription().subscriptionId]",
+                                        "webhookType": "@{body('ParseRequest')?['webhookType']}",
+                                        "workflow": "@{workflow()['name']}"
+                                      },
+                                      "dataVersion": "1",
+                                      "eventType": "Trigger Successful",
+                                      "id": "@{guid()}",
+                                      "metadataVersion": "1",
+                                      "subject": "[variables('receiverSubject')]"
+                                    }
+                                  ],
+                                  "path": "/eventGrid/api/events"
+                                }
+                              },
+                              "ResponseAccepted": {
+                                "type": "Response",
+                                "kind": "Http",
+                                "runAfter": {
+                                  "PublishSuccessEvent": [
+                                    "Succeeded"
+                                  ]
+                                },
+                                "inputs": {
+                                  "statusCode": 202,
+                                  "body": {
+                                    "status": "Accepted",
+                                    "correlationId": "@outputs('ComposeCorrelationId')",
+                                    "receiver": "[variables('receiverSubject')]",
+                                    "routeKey": "@outputs('ComposeRouteKey')"
+                                  }
+                                }
+                              }
                             }
                           }
                         }
@@ -8984,9 +9097,11 @@
                                   "businessFlow": "[variables('businessFlow')]",
                                   "correlationId": "@{triggerBody()?['correlationId']}",
                                   "logicAppName": "[variables('logicAppName')]",
+                                  "partnerKey": "@{triggerBody()?['partnerKey']}",
                                   "resourceGroup": "[resourceGroup().name]",
                                   "runid": "@{workflow()['run']['name']}",
                                   "subscriptionId": "[subscription().subscriptionId]",
+                                  "webhookType": "@{triggerBody()?['webhookType']}",
                                   "workflow": "@{workflow()['name']}"
                                 },
                                 "dataVersion": "1",

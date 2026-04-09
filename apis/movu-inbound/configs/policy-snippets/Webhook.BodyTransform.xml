@@ -5,10 +5,8 @@
     var correlationId = context.Request.Headers.GetValueOrDefault("x-correlation-id", context.RequestId.ToString());
     var orderId = (string)(requestBody["orderId"] ?? payload?["order"] ?? payload?["id"]);
 
-    requestBody["domain"] = "bemovu1120";
-    requestBody["action"] = "inbound";
-    requestBody["service"] = "wmtoid01";
-    requestBody["version"] = "1";
+    requestBody["partnerKey"] = "movu";
+    requestBody["webhookType"] = "wmtord";
     requestBody["correlationId"] = correlationId;
     requestBody["orderId"] = orderId;
     requestBody["notificationType"] = requestBody["notificationType"] ?? notification?["notificationType"];

@@ -1,0 +1,387 @@
+{
+  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+  "contentVersion": "1.0.0.0",
+  "metadata": {
+    "_generator": {
+      "name": "bicep",
+      "version": "0.39.26.7824",
+      "templateHash": "14910920325210418091"
+    }
+  },
+  "parameters": {
+    "apimServiceName": {
+      "type": "string"
+    },
+    "apiName": {
+      "type": "string",
+      "defaultValue": "movu-inbound"
+    },
+    "apiDisplayName": {
+      "type": "string",
+      "defaultValue": "Movu-Inbound"
+    },
+    "apiPath": {
+      "type": "string",
+      "defaultValue": "movu-inbound"
+    },
+    "receiverLogicAppName": {
+      "type": "string"
+    },
+    "receiverLogicAppResourceGroupName": {
+      "type": "string"
+    },
+    "receiverTriggerName": {
+      "type": "string",
+      "defaultValue": "ReceivePartnerWebhook"
+    },
+    "openApiSpec": {
+      "type": "string"
+    }
+  },
+  "variables": {
+    "webhookBodyTransform": "@{\n    var requestBody = context.Request.Body.As&lt;JObject&gt;(preserveContent: true) ?? new JObject();\n    var notification = requestBody[\"notifications\"]?[0] as JObject;\n    var payload = (notification?[\"payload\"] as JObject) ?? (requestBody[\"payload\"] as JObject);\n    var correlationId = context.Request.Headers.GetValueOrDefault(\"x-correlation-id\", context.RequestId.ToString());\n    var orderId = (string)(requestBody[\"orderId\"] ?? payload?[\"order\"] ?? payload?[\"id\"]);\n\n    requestBody[\"partnerKey\"] = \"movu\";\n    requestBody[\"webhookType\"] = \"wmtord\";\n    requestBody[\"correlationId\"] = correlationId;\n    requestBody[\"orderId\"] = orderId;\n    requestBody[\"notificationType\"] = requestBody[\"notificationType\"] ?? notification?[\"notificationType\"];\n    requestBody[\"notificationId\"] = requestBody[\"notificationId\"] ?? notification?[\"notificationId\"];\r\n    requestBody[\"timeStamp\"] = requestBody[\"timeStamp\"] ?? notification?[\"timeStamp\"];\r\n    requestBody[\"contextType\"] = requestBody[\"contextType\"] ?? notification?[\"contextType\"];\r\n\r\n    return requestBody.ToString();\r\n}\r\n"
+  },
+  "resources": [
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}-api', parameters('apiName'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "apimServiceName": {
+            "value": "[parameters('apimServiceName')]"
+          },
+          "apiName": {
+            "value": "[parameters('apiName')]"
+          },
+          "apiDisplayName": {
+            "value": "[parameters('apiDisplayName')]"
+          },
+          "apiPath": {
+            "value": "[parameters('apiPath')]"
+          },
+          "openApiSpec": {
+            "value": "[parameters('openApiSpec')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "11436670051685650018"
+            }
+          },
+          "parameters": {
+            "apimServiceName": {
+              "type": "string"
+            },
+            "apiName": {
+              "type": "string"
+            },
+            "apiDisplayName": {
+              "type": "string"
+            },
+            "apiPath": {
+              "type": "string"
+            },
+            "openApiSpec": {
+              "type": "string"
+            }
+          },
+          "variables": {
+            "$fxv#0": "<policies>\r\n    <inbound>\r\n        <base />\r\n    </inbound>\r\n    <backend>\r\n        <base />\r\n    </backend>\r\n    <outbound>\r\n        <base />\r\n    </outbound>\r\n    <on-error>\r\n        <base />\r\n    </on-error>\r\n</policies>\r\n"
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ApiManagement/service/apis",
+              "apiVersion": "2022-08-01",
+              "name": "[format('{0}/{1}', parameters('apimServiceName'), parameters('apiName'))]",
+              "properties": {
+                "displayName": "[parameters('apiDisplayName')]",
+                "path": "[parameters('apiPath')]",
+                "protocols": [
+                  "https"
+                ],
+                "subscriptionRequired": true,
+                "format": "openapi+json",
+                "value": "[parameters('openApiSpec')]"
+              }
+            },
+            {
+              "type": "Microsoft.ApiManagement/service/apis/policies",
+              "apiVersion": "2022-08-01",
+              "name": "[format('{0}/{1}/{2}', parameters('apimServiceName'), parameters('apiName'), 'policy')]",
+              "properties": {
+                "format": "rawxml",
+                "value": "[variables('$fxv#0')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ApiManagement/service/apis', parameters('apimServiceName'), parameters('apiName'))]"
+              ]
+            }
+          ],
+          "outputs": {
+            "apiNameOut": {
+              "type": "string",
+              "value": "[parameters('apiName')]"
+            }
+          }
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}-opGetOrderById', parameters('apiName'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "apimServiceName": {
+            "value": "[parameters('apimServiceName')]"
+          },
+          "apiName": {
+            "value": "[parameters('apiName')]"
+          },
+          "operationName": {
+            "value": "GetOrderById"
+          },
+          "displayName": {
+            "value": "Get Order By Id"
+          },
+          "method": {
+            "value": "GET"
+          },
+          "urlTemplate": {
+            "value": "/api/v3/orders/{id}"
+          },
+          "templateParameters": {
+            "value": [
+              {
+                "name": "id",
+                "required": true,
+                "type": "string"
+              }
+            ]
+          },
+          "responses": {
+            "value": [
+              {
+                "statusCode": 200,
+                "description": "OK"
+              },
+              {
+                "statusCode": 400,
+                "description": "Bad Request"
+              },
+              {
+                "statusCode": 404,
+                "description": "Not Found"
+              }
+            ]
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "12845510290760114707"
+            }
+          },
+          "parameters": {
+            "apimServiceName": {
+              "type": "string"
+            },
+            "apiName": {
+              "type": "string"
+            },
+            "operationName": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "method": {
+              "type": "string"
+            },
+            "urlTemplate": {
+              "type": "string"
+            },
+            "policyXml": {
+              "type": "string",
+              "defaultValue": ""
+            },
+            "templateParameters": {
+              "type": "array",
+              "defaultValue": []
+            },
+            "responses": {
+              "type": "array",
+              "defaultValue": []
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ApiManagement/service/apis/operations",
+              "apiVersion": "2022-08-01",
+              "name": "[format('{0}/{1}/{2}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]",
+              "properties": {
+                "displayName": "[parameters('displayName')]",
+                "method": "[parameters('method')]",
+                "urlTemplate": "[parameters('urlTemplate')]",
+                "templateParameters": "[parameters('templateParameters')]",
+                "responses": "[parameters('responses')]"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('policyXml')))]",
+              "type": "Microsoft.ApiManagement/service/apis/operations/policies",
+              "apiVersion": "2022-08-01",
+              "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'), 'policy')]",
+              "properties": {
+                "format": "rawxml",
+                "value": "[parameters('policyXml')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ApiManagement/service/apis/operations', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]"
+              ]
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', format('{0}-api', parameters('apiName')))]"
+      ]
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}-opWebhook', parameters('apiName'))]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "apimServiceName": {
+            "value": "[parameters('apimServiceName')]"
+          },
+          "apiName": {
+            "value": "[parameters('apiName')]"
+          },
+          "operationName": {
+            "value": "Webhook"
+          },
+          "displayName": {
+            "value": "Webhook"
+          },
+          "method": {
+            "value": "POST"
+          },
+          "urlTemplate": {
+            "value": "/Webhook"
+          },
+          "policyXml": {
+            "value": "[format('<policies>\n    <inbound>\n        <base />\n        <set-backend-service base-url=\"{0}\" />\n        <set-method>POST</set-method>\n        <rewrite-uri template=\"{1}\" copy-unmatched-params=\"false\" />\n        <set-query-parameter name=\"api-version\" exists-action=\"override\">\n            <value>{2}</value>\n        </set-query-parameter>\n        <set-query-parameter name=\"sp\" exists-action=\"override\">\n            <value>{3}</value>\n        </set-query-parameter>\n        <set-query-parameter name=\"sv\" exists-action=\"override\">\n            <value>{4}</value>\n        </set-query-parameter>\n        <set-query-parameter name=\"sig\" exists-action=\"override\">\n            <value>{5}</value>\n        </set-query-parameter>\n        <set-header name=\"Content-Type\" exists-action=\"override\">\n            <value>application/json</value>\n        </set-header>\n        <set-body>{6}</set-body>\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>', format('{0}://{1}{2}', parseUri(listCallbackUrl(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('receiverLogicAppResourceGroupName')), 'Microsoft.Logic/workflows/triggers', split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[0], split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[1]), '2019-05-01').value).scheme, parseUri(listCallbackUrl(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('receiverLogicAppResourceGroupName')), 'Microsoft.Logic/workflows/triggers', split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[0], split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[1]), '2019-05-01').value).host, if(equals(parseUri(listCallbackUrl(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('receiverLogicAppResourceGroupName')), 'Microsoft.Logic/workflows/triggers', split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[0], split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[1]), '2019-05-01').value).port, null()), '', format(':{0}', parseUri(listCallbackUrl(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('receiverLogicAppResourceGroupName')), 'Microsoft.Logic/workflows/triggers', split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[0], split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[1]), '2019-05-01').value).port))), parseUri(listCallbackUrl(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('receiverLogicAppResourceGroupName')), 'Microsoft.Logic/workflows/triggers', split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[0], split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[1]), '2019-05-01').value).path, uriComponentToString(split(split(skip(parseUri(listCallbackUrl(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('receiverLogicAppResourceGroupName')), 'Microsoft.Logic/workflows/triggers', split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[0], split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[1]), '2019-05-01').value).query, 1), 'api-version=')[1], '&')[0]), uriComponentToString(split(split(skip(parseUri(listCallbackUrl(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('receiverLogicAppResourceGroupName')), 'Microsoft.Logic/workflows/triggers', split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[0], split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[1]), '2019-05-01').value).query, 1), 'sp=')[1], '&')[0]), uriComponentToString(split(split(skip(parseUri(listCallbackUrl(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('receiverLogicAppResourceGroupName')), 'Microsoft.Logic/workflows/triggers', split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[0], split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[1]), '2019-05-01').value).query, 1), 'sv=')[1], '&')[0]), uriComponentToString(split(split(skip(parseUri(listCallbackUrl(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('receiverLogicAppResourceGroupName')), 'Microsoft.Logic/workflows/triggers', split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[0], split(format('{0}/{1}', parameters('receiverLogicAppName'), parameters('receiverTriggerName')), '/')[1]), '2019-05-01').value).query, 1), 'sig=')[1], '&')[0]), variables('webhookBodyTransform'))]"
+          },
+          "templateParameters": {
+            "value": []
+          },
+          "responses": {
+            "value": [
+              {
+                "statusCode": 202,
+                "description": "Accepted"
+              }
+            ]
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "12845510290760114707"
+            }
+          },
+          "parameters": {
+            "apimServiceName": {
+              "type": "string"
+            },
+            "apiName": {
+              "type": "string"
+            },
+            "operationName": {
+              "type": "string"
+            },
+            "displayName": {
+              "type": "string"
+            },
+            "method": {
+              "type": "string"
+            },
+            "urlTemplate": {
+              "type": "string"
+            },
+            "policyXml": {
+              "type": "string",
+              "defaultValue": ""
+            },
+            "templateParameters": {
+              "type": "array",
+              "defaultValue": []
+            },
+            "responses": {
+              "type": "array",
+              "defaultValue": []
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.ApiManagement/service/apis/operations",
+              "apiVersion": "2022-08-01",
+              "name": "[format('{0}/{1}/{2}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]",
+              "properties": {
+                "displayName": "[parameters('displayName')]",
+                "method": "[parameters('method')]",
+                "urlTemplate": "[parameters('urlTemplate')]",
+                "templateParameters": "[parameters('templateParameters')]",
+                "responses": "[parameters('responses')]"
+              }
+            },
+            {
+              "condition": "[not(empty(parameters('policyXml')))]",
+              "type": "Microsoft.ApiManagement/service/apis/operations/policies",
+              "apiVersion": "2022-08-01",
+              "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'), 'policy')]",
+              "properties": {
+                "format": "rawxml",
+                "value": "[parameters('policyXml')]"
+              },
+              "dependsOn": [
+                "[resourceId('Microsoft.ApiManagement/service/apis/operations', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]"
+              ]
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', format('{0}-api', parameters('apiName')))]"
+      ]
+    }
+  ]
+}

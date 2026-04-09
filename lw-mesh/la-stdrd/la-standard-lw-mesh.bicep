@@ -7,6 +7,8 @@ param legacyKeyVaultName string
 param storageAccountName string
 param appInsightsName string
 param cosmosLogicApp object
+param flowExecuteFunction object
+param flowInputStorageAccountName string
 param processorFunction object
 param wrapperFunction object
 param businessFlow string
@@ -34,7 +36,12 @@ var processorExecuteFunctionHostDefaultKey = listKeys(
   resourceId(processorFunction.resourceGroupName, 'Microsoft.Web/sites/host', processorFunction.appName, 'default'),
   '2022-09-01'
 ).functionKeys.default
+var flowExecuteFunctionHostDefaultKey = listKeys(
+  resourceId(flowExecuteFunction.resourceGroupName, 'Microsoft.Web/sites/host', flowExecuteFunction.appName, 'default'),
+  '2022-09-01'
+).functionKeys.default
 var processorExecuteFunctionUrl = 'https://${processorFunction.appName}.azurewebsites.net/api/${processorFunction.route}?code=${processorExecuteFunctionHostDefaultKey}'
+var flowExecuteFunctionUrl = 'https://${flowExecuteFunction.appName}.azurewebsites.net/api/${flowExecuteFunction.route}?code=${flowExecuteFunctionHostDefaultKey}'
 var wrapperExecuteFunctionHostDefaultKey = listKeys(
   resourceId(wrapperFunction.resourceGroupName, 'Microsoft.Web/sites/host', wrapperFunction.appName, 'default'),
   '2022-09-01'
@@ -144,6 +151,8 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     eventGridPublish_accessKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-accesskey)'
     blobStorage_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraStorage)'
     cosmos_getFlowCallbackUrl: cosmosGetFlowCallbackUrl
+    flowExecuteFunctionUrl: flowExecuteFunctionUrl
+    flowInputStorageAccountName: flowInputStorageAccountName
     processorExecuteFunctionUrl: processorExecuteFunctionUrl
     wrapperExecuteFunctionUrl: wrapperExecuteFunctionUrl
   }
