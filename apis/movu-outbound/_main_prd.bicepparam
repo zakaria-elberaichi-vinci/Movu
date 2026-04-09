@@ -3,7 +3,7 @@ using '_main.bicep'
 param apimServiceName = 'apim-appint-prd-ne'
 param keyVaultName = 'kv-appint-prd-ne'
 param apiPathName = 'movu-outbound'
-param apiDisplayName = 'Movu Outbound'
+param apiDisplayName = 'Movu-Outbound'
 
 param identity = {
   userassigned: {
