@@ -9,12 +9,3 @@ module webhook 'operations/webhook.bicep' = {
     operationId: 'Webhook'
   }
 }
-
-module getOrderById 'operations/get-order-by-id.bicep' = {
-  name: '${deployment().name}_${toLower(apiName)}_getorderbyid'
-  params: {
-    apiName: apiName
-    apimServiceName: apimServiceName
-    operationId: 'GetOrderById'
-  }
-}
