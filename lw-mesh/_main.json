@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.39.26.7824",
-      "templateHash": "13926255085263699108"
+      "templateHash": "9231225724005809520"
     }
   },
   "parameters": {
@@ -8724,7 +8724,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.39.26.7824",
-              "templateHash": "16944883288061419248"
+              "templateHash": "11210981241179426213"
             }
           },
           "parameters": {
@@ -8769,6 +8769,23 @@
               },
               "properties": {
                 "state": "Enabled",
+                "accessControl": {
+                  "triggers": {
+                    "openAuthenticationPolicies": {
+                      "policies": {
+                        "defaultOAuthPolicy": {
+                          "type": "AAD",
+                          "claims": [
+                            {
+                              "name": "iss",
+                              "value": "https://sts.windows.net/230cdacd-ba73-4471-8e55-8e2ac4f7f8ad/"
+                            }
+                          ]
+                        }
+                      }
+                    }
+                  }
+                },
                 "definition": {
                   "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
                   "contentVersion": "1.0.0.0",

@@ -1,9 +1,32 @@
-using './_main.bicep'
+using '_main.bicep'
 
 param apimServiceName = 'apim-appint-qpa-we'
-param apiName = 'movu-inbound'
-param apiDisplayName = 'Movu-Inbound'
-param apiPath = 'movu-inbound'
-param receiverLogicAppName = 'la-appint-qpa-we-rcv-lw-mesh-partner-webhook'
-param receiverLogicAppResourceGroupName = 'rg-appint-qpa-we-lw'
-param openApiSpec = loadTextContent('./configs/_openapi.json')
+param keyVaultName = 'kv-appint-qpa-we'
+param apiPathName = 'movu-inbound'
+param apiDisplayName = 'Movu Inbound'
+
+param identity = {
+  userassigned: {
+    name: 'uami-appint-qpa-we-infra'
+    resourceGroup: 'rg-appint-qpa-we-infra'
+  }
+}
+
+param namedValuesConfig = [
+  {
+    name: 'environment'
+    secret: false
+    value: 'Qpa'
+  }
+]
+
+param namedValuesLogicAppUrlsConfig = [
+  {
+    name: 'movu-inbound-receiver-webhook-url'
+    logicAppResourceGroup: 'rg-appint-qpa-we-lw'
+    logicAppName: 'la-appint-qpa-we-rcv-lw-mesh-partner-webhook'
+    triggerName: 'ReceivePartnerWebhook'
+  }
+]
+
+param backendsConfig = []

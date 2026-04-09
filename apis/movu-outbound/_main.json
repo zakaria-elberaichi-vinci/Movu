@@ -5,24 +5,30 @@
     "_generator": {
       "name": "bicep",
       "version": "0.39.26.7824",
-      "templateHash": "7927471354657950406"
+      "templateHash": "13096591062488872330"
     }
   },
   "parameters": {
+    "apiDisplayName": {
+      "type": "string"
+    },
+    "apiPathName": {
+      "type": "string"
+    },
     "apimServiceName": {
       "type": "string"
     },
-    "apiName": {
-      "type": "string",
-      "defaultValue": "movu-outbound"
+    "keyVaultName": {
+      "type": "string"
     },
-    "apiDisplayName": {
-      "type": "string",
-      "defaultValue": "Movu-Outbound"
+    "identity": {
+      "type": "object"
     },
-    "apiPath": {
-      "type": "string",
-      "defaultValue": "movu-outbound"
+    "backendsConfig": {
+      "type": "array"
+    },
+    "namedValuesConfig": {
+      "type": "array"
     },
     "subscriptionKeyVaultName": {
       "type": "string",
@@ -31,23 +37,13 @@
     "subscriptionKeySecretName": {
       "type": "string",
       "defaultValue": "movu-apim-subscription-key"
-    },
-    "openApiSpec": {
-      "type": "string"
     }
-  },
-  "variables": {
-    "$fxv#0": "<policies>\n    <inbound>\n        <base />\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>\n",
-    "$fxv#1": "<policies>\n    <inbound>\n        <base />\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>\n",
-    "$fxv#2": "<policies>\n    <inbound>\n        <base />\n        <set-header name=\"Content-Type\" exists-action=\"override\">\n            <value>application/json</value>\n        </set-header>\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>\n",
-    "$fxv#3": "<policies>\n    <inbound>\n        <base />\n        <set-header name=\"Content-Type\" exists-action=\"override\">\n            <value>application/json</value>\n        </set-header>\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>\n",
-    "$fxv#4": "<policies>\n    <inbound>\n        <base />\n        <set-header name=\"Content-Type\" exists-action=\"override\">\n            <value>application/json</value>\n        </set-header>\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>\n"
   },
   "resources": [
     {
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
-      "name": "[format('{0}-api', parameters('apiName'))]",
+      "name": "namedvalues",
       "properties": {
         "expressionEvaluationOptions": {
           "scope": "inner"
@@ -57,17 +53,151 @@
           "apimServiceName": {
             "value": "[parameters('apimServiceName')]"
           },
-          "apiName": {
-            "value": "[parameters('apiName')]"
+          "keyVaultName": {
+            "value": "[parameters('keyVaultName')]"
+          },
+          "namedValues": {
+            "value": "[parameters('namedValuesConfig')]"
+          },
+          "identity": {
+            "value": "[parameters('identity')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "5111737871291435640"
+            }
+          },
+          "parameters": {
+            "apimServiceName": {
+              "type": "string"
+            },
+            "keyVaultName": {
+              "type": "string"
+            },
+            "namedValues": {
+              "type": "array"
+            },
+            "identity": {
+              "type": "object"
+            }
+          },
+          "variables": {
+            "namedValueSecretRefs": "[filter(parameters('namedValues'), lambda('value', equals(lambdaVariables('value').secret, true())))]",
+            "namedValueTextRefs": "[filter(parameters('namedValues'), lambda('value', equals(lambdaVariables('value').secret, false())))]"
+          },
+          "resources": [
+            {
+              "copy": {
+                "name": "namedValuesText",
+                "count": "[length(variables('namedValueTextRefs'))]"
+              },
+              "type": "Microsoft.ApiManagement/service/namedValues",
+              "apiVersion": "2022-09-01-preview",
+              "name": "[format('{0}/{1}', parameters('apimServiceName'), variables('namedValueTextRefs')[copyIndex()].name)]",
+              "properties": {
+                "displayName": "[variables('namedValueTextRefs')[copyIndex()].name]",
+                "value": "[variables('namedValueTextRefs')[copyIndex()].value]",
+                "secret": false
+              }
+            },
+            {
+              "copy": {
+                "name": "namedValuesSecret",
+                "count": "[length(variables('namedValueSecretRefs'))]"
+              },
+              "type": "Microsoft.ApiManagement/service/namedValues",
+              "apiVersion": "2022-09-01-preview",
+              "name": "[format('{0}/{1}', parameters('apimServiceName'), variables('namedValueSecretRefs')[copyIndex()].name)]",
+              "properties": {
+                "displayName": "[variables('namedValueSecretRefs')[copyIndex()].name]",
+                "secret": true,
+                "keyVault": {
+                  "secretIdentifier": "[format('{0}secrets/{1}', reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('identity').userassigned.resourceGroup), 'Microsoft.KeyVault/vaults', parameters('keyVaultName')), '2023-02-01').vaultUri, variables('namedValueSecretRefs')[copyIndex()].value)]",
+                  "identityClientId": "[reference(extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('identity').userassigned.resourceGroup), 'Microsoft.ManagedIdentity/userAssignedIdentities', parameters('identity').userassigned.name), '2023-01-31').clientId]"
+                }
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "backends",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "apimServiceName": {
+            "value": "[parameters('apimServiceName')]"
+          },
+          "backendsConfig": {
+            "value": "[parameters('backendsConfig')]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "3115175055013452854"
+            }
+          },
+          "parameters": {
+            "apimServiceName": {
+              "type": "string"
+            },
+            "backendsConfig": {
+              "type": "array"
+            }
+          },
+          "resources": [
+            {
+              "copy": {
+                "name": "backend",
+                "count": "[length(parameters('backendsConfig'))]"
+              },
+              "type": "Microsoft.ApiManagement/service/backends",
+              "apiVersion": "2021-08-01",
+              "name": "[format('{0}/{1}', parameters('apimServiceName'), parameters('backendsConfig')[copyIndex()].name)]",
+              "properties": {
+                "url": "[parameters('backendsConfig')[copyIndex()].url]",
+                "protocol": "[parameters('backendsConfig')[copyIndex()].protocol]"
+              }
+            }
+          ]
+        }
+      }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "api",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "apimServiceName": {
+            "value": "[parameters('apimServiceName')]"
           },
           "apiDisplayName": {
             "value": "[parameters('apiDisplayName')]"
           },
           "apiPath": {
-            "value": "[parameters('apiPath')]"
-          },
-          "openApiSpec": {
-            "value": "[parameters('openApiSpec')]"
+            "value": "[parameters('apiPathName')]"
           },
           "subscriptionKeyVaultName": {
             "value": "[parameters('subscriptionKeyVaultName')]"
@@ -83,23 +213,17 @@
             "_generator": {
               "name": "bicep",
               "version": "0.39.26.7824",
-              "templateHash": "12281980053896328790"
+              "templateHash": "6946133524957609664"
             }
           },
           "parameters": {
             "apimServiceName": {
               "type": "string"
             },
-            "apiName": {
-              "type": "string"
-            },
             "apiDisplayName": {
               "type": "string"
             },
             "apiPath": {
-              "type": "string"
-            },
-            "openApiSpec": {
               "type": "string"
             },
             "subscriptionKeyVaultName": {
@@ -112,35 +236,34 @@
             }
           },
           "variables": {
-            "$fxv#0": "<policies>\r\n    <inbound>\r\n        <base />\r\n        <set-backend-service base-url=\"http://172.28.2.22:5000\" />\r\n    </inbound>\r\n    <backend>\r\n        <base />\r\n    </backend>\r\n    <outbound>\r\n        <base />\r\n    </outbound>\r\n    <on-error>\r\n        <base />\r\n    </on-error>\r\n</policies>\r\n",
+            "$fxv#0": "{\r\n  \"openapi\": \"3.0.1\",\r\n  \"info\": {\r\n    \"title\": \"Movu Outbound API\",\r\n    \"description\": \"Movu outbound order operations exposed through APIM.\",\r\n    \"version\": \"1.0.0\"\r\n  },\r\n  \"paths\": {\r\n    \"/api/v3/orders\": {\r\n      \"get\": {\r\n        \"tags\": [\"Orders\"],\r\n        \"summary\": \"Get orders\",\r\n        \"operationId\": \"GetOrders\",\r\n        \"responses\": {\r\n          \"200\": {\r\n            \"description\": \"OK\"\r\n          },\r\n          \"400\": {\r\n            \"description\": \"Bad Request\"\r\n          }\r\n        }\r\n      },\r\n      \"post\": {\r\n        \"tags\": [\"Orders\"],\r\n        \"summary\": \"Upsert order\",\r\n        \"operationId\": \"UpsertOrder\",\r\n        \"requestBody\": {\r\n          \"required\": true,\r\n          \"content\": {\r\n            \"application/json\": {\r\n              \"schema\": {\r\n                \"type\": \"object\"\r\n              }\r\n            }\r\n          }\r\n        },\r\n        \"responses\": {\r\n          \"201\": {\r\n            \"description\": \"Created\"\r\n          },\r\n          \"400\": {\r\n            \"description\": \"Bad Request\"\r\n          },\r\n          \"404\": {\r\n            \"description\": \"Not Found\"\r\n          }\r\n        }\r\n      }\r\n    },\r\n    \"/api/v3/orders/{id}\": {\r\n      \"get\": {\r\n        \"tags\": [\"Orders\"],\r\n        \"summary\": \"Get order by id\",\r\n        \"operationId\": \"GetOrderById\",\r\n        \"parameters\": [\r\n          {\r\n            \"name\": \"id\",\r\n            \"in\": \"path\",\r\n            \"required\": true,\r\n            \"schema\": {\r\n              \"type\": \"string\"\r\n            }\r\n          }\r\n        ],\r\n        \"responses\": {\r\n          \"200\": {\r\n            \"description\": \"OK\"\r\n          },\r\n          \"400\": {\r\n            \"description\": \"Bad Request\"\r\n          },\r\n          \"404\": {\r\n            \"description\": \"Not Found\"\r\n          }\r\n        }\r\n      },\r\n      \"patch\": {\r\n        \"tags\": [\"Orders\"],\r\n        \"summary\": \"Patch order\",\r\n        \"operationId\": \"PatchOrder\",\r\n        \"parameters\": [\r\n          {\r\n            \"name\": \"id\",\r\n            \"in\": \"path\",\r\n            \"required\": true,\r\n            \"schema\": {\r\n              \"type\": \"string\"\r\n            }\r\n          }\r\n        ],\r\n        \"requestBody\": {\r\n          \"required\": true,\r\n          \"content\": {\r\n            \"application/json\": {\r\n              \"schema\": {\r\n                \"type\": \"object\"\r\n              }\r\n            }\r\n          }\r\n        },\r\n        \"responses\": {\r\n          \"200\": {\r\n            \"description\": \"OK\"\r\n          },\r\n          \"400\": {\r\n            \"description\": \"Bad Request\"\r\n          },\r\n          \"404\": {\r\n            \"description\": \"Not Found\"\r\n          }\r\n        }\r\n      }\r\n    },\r\n    \"/api/v3/orders/{id}/orderlines\": {\r\n      \"post\": {\r\n        \"tags\": [\"Orders\"],\r\n        \"summary\": \"Create order lines\",\r\n        \"operationId\": \"PostOrderLines\",\r\n        \"parameters\": [\r\n          {\r\n            \"name\": \"id\",\r\n            \"in\": \"path\",\r\n            \"required\": true,\r\n            \"schema\": {\r\n              \"type\": \"string\"\r\n            }\r\n          }\r\n        ],\r\n        \"requestBody\": {\r\n          \"required\": true,\r\n          \"content\": {\r\n            \"application/json\": {\r\n              \"schema\": {\r\n                \"type\": \"object\"\r\n              }\r\n            }\r\n          }\r\n        },\r\n        \"responses\": {\r\n          \"201\": {\r\n            \"description\": \"Created\"\r\n          },\r\n          \"400\": {\r\n            \"description\": \"Bad Request\"\r\n          },\r\n          \"404\": {\r\n            \"description\": \"Not Found\"\r\n          },\r\n          \"409\": {\r\n            \"description\": \"Conflict\"\r\n          }\r\n        }\r\n      }\r\n    }\r\n  }\r\n}\r\n",
+            "$fxv#1": "<policies>\n    <inbound>\n        <base />\n        <set-backend-service backend-id=\"movu-outbound-backend\" />\n    </inbound>\n    <backend>\r\n        <base />\r\n    </backend>\r\n    <outbound>\r\n        <base />\r\n    </outbound>\r\n    <on-error>\r\n        <base />\r\n    </on-error>\r\n</policies>\r\n",
             "shouldExportSubscriptionKey": "[not(empty(parameters('subscriptionKeyVaultName')))]"
           },
           "resources": [
             {
               "type": "Microsoft.ApiManagement/service/apis",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}', parameters('apimServiceName'), parameters('apiName'))]",
+              "apiVersion": "2024-06-01-preview",
+              "name": "[format('{0}/{1}', parameters('apimServiceName'), toLower(replace(parameters('apiDisplayName'), ' ', '')))]",
               "properties": {
                 "displayName": "[parameters('apiDisplayName')]",
-                "path": "[parameters('apiPath')]",
-                "protocols": [
-                  "https"
-                ],
-                "subscriptionRequired": true,
                 "format": "openapi+json",
-                "value": "[parameters('openApiSpec')]"
+                "isCurrent": true,
+                "path": "[parameters('apiPath')]",
+                "subscriptionRequired": true,
+                "value": "[variables('$fxv#0')]"
               }
             },
             {
               "type": "Microsoft.ApiManagement/service/apis/policies",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}/{2}', parameters('apimServiceName'), parameters('apiName'), 'policy')]",
+              "apiVersion": "2021-08-01",
+              "name": "[format('{0}/{1}/{2}', split(format('{0}/{1}', parameters('apimServiceName'), toLower(replace(parameters('apiDisplayName'), ' ', ''))), '/')[0], split(format('{0}/{1}', parameters('apimServiceName'), toLower(replace(parameters('apiDisplayName'), ' ', ''))), '/')[1], 'policy')]",
               "properties": {
                 "format": "rawxml",
-                "value": "[variables('$fxv#0')]"
+                "value": "[variables('$fxv#1')]"
               },
               "dependsOn": [
-                "[resourceId('Microsoft.ApiManagement/service/apis', parameters('apimServiceName'), parameters('apiName'))]"
+                "[resourceId('Microsoft.ApiManagement/service/apis', split(format('{0}/{1}', parameters('apimServiceName'), toLower(replace(parameters('apiDisplayName'), ' ', ''))), '/')[0], split(format('{0}/{1}', parameters('apimServiceName'), toLower(replace(parameters('apiDisplayName'), ' ', ''))), '/')[1])]"
               ]
             },
             {
@@ -158,7 +281,7 @@
               "condition": "[variables('shouldExportSubscriptionKey')]",
               "type": "Microsoft.Resources/deployments",
               "apiVersion": "2025-04-01",
-              "name": "[format('{0}-subscription-key-secret', parameters('apiName'))]",
+              "name": "subscription-key-secret",
               "properties": {
                 "expressionEvaluationOptions": {
                   "scope": "inner"
@@ -214,9 +337,9 @@
             }
           ],
           "outputs": {
-            "apiNameOut": {
+            "apiName": {
               "type": "string",
-              "value": "[parameters('apiName')]"
+              "value": "[toLower(replace(parameters('apiDisplayName'), ' ', ''))]"
             }
           }
         }
@@ -225,45 +348,18 @@
     {
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
-      "name": "[format('{0}-opGetOrders', parameters('apiName'))]",
+      "name": "operations",
       "properties": {
         "expressionEvaluationOptions": {
           "scope": "inner"
         },
         "mode": "Incremental",
         "parameters": {
+          "apiName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', 'api'), '2025-04-01').outputs.apiName.value]"
+          },
           "apimServiceName": {
             "value": "[parameters('apimServiceName')]"
-          },
-          "apiName": {
-            "value": "[parameters('apiName')]"
-          },
-          "operationName": {
-            "value": "GetOrders"
-          },
-          "displayName": {
-            "value": "Get Orders"
-          },
-          "method": {
-            "value": "GET"
-          },
-          "urlTemplate": {
-            "value": "/api/v3/orders"
-          },
-          "policyXml": {
-            "value": "[variables('$fxv#0')]"
-          },
-          "responses": {
-            "value": [
-              {
-                "statusCode": 200,
-                "description": "OK"
-              },
-              {
-                "statusCode": 400,
-                "description": "Bad Request"
-              }
-            ]
           }
         },
         "template": {
@@ -273,595 +369,315 @@
             "_generator": {
               "name": "bicep",
               "version": "0.39.26.7824",
-              "templateHash": "12845510290760114707"
+              "templateHash": "8626416895580604870"
             }
           },
           "parameters": {
-            "apimServiceName": {
-              "type": "string"
-            },
             "apiName": {
               "type": "string"
             },
-            "operationName": {
+            "apimServiceName": {
               "type": "string"
-            },
-            "displayName": {
-              "type": "string"
-            },
-            "method": {
-              "type": "string"
-            },
-            "urlTemplate": {
-              "type": "string"
-            },
-            "policyXml": {
-              "type": "string",
-              "defaultValue": ""
-            },
-            "templateParameters": {
-              "type": "array",
-              "defaultValue": []
-            },
-            "responses": {
-              "type": "array",
-              "defaultValue": []
             }
           },
           "resources": [
             {
-              "type": "Microsoft.ApiManagement/service/apis/operations",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}/{2}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('{0}_getorders', toLower(parameters('apiName')))]",
               "properties": {
-                "displayName": "[parameters('displayName')]",
-                "method": "[parameters('method')]",
-                "urlTemplate": "[parameters('urlTemplate')]",
-                "templateParameters": "[parameters('templateParameters')]",
-                "responses": "[parameters('responses')]"
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "apiName": {
+                    "value": "[parameters('apiName')]"
+                  },
+                  "apimServiceName": {
+                    "value": "[parameters('apimServiceName')]"
+                  },
+                  "operationId": {
+                    "value": "GetOrders"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.39.26.7824",
+                      "templateHash": "6386185952848086767"
+                    }
+                  },
+                  "parameters": {
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "apimServiceName": {
+                      "type": "string"
+                    },
+                    "operationId": {
+                      "type": "string"
+                    }
+                  },
+                  "variables": {
+                    "$fxv#0": "<policies>\n    <inbound>\n        <base />\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>\n"
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.ApiManagement/service/apis/operations/policies",
+                      "apiVersion": "2021-04-01-preview",
+                      "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationId'), 'policy')]",
+                      "properties": {
+                        "format": "rawxml",
+                        "value": "[variables('$fxv#0')]"
+                      }
+                    }
+                  ]
+                }
               }
             },
             {
-              "condition": "[not(empty(parameters('policyXml')))]",
-              "type": "Microsoft.ApiManagement/service/apis/operations/policies",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'), 'policy')]",
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('{0}_getorderbyid', toLower(parameters('apiName')))]",
               "properties": {
-                "format": "rawxml",
-                "value": "[parameters('policyXml')]"
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.ApiManagement/service/apis/operations', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]"
-              ]
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "apiName": {
+                    "value": "[parameters('apiName')]"
+                  },
+                  "apimServiceName": {
+                    "value": "[parameters('apimServiceName')]"
+                  },
+                  "operationId": {
+                    "value": "GetOrderById"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.39.26.7824",
+                      "templateHash": "6386185952848086767"
+                    }
+                  },
+                  "parameters": {
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "apimServiceName": {
+                      "type": "string"
+                    },
+                    "operationId": {
+                      "type": "string"
+                    }
+                  },
+                  "variables": {
+                    "$fxv#0": "<policies>\n    <inbound>\n        <base />\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>\n"
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.ApiManagement/service/apis/operations/policies",
+                      "apiVersion": "2021-04-01-preview",
+                      "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationId'), 'policy')]",
+                      "properties": {
+                        "format": "rawxml",
+                        "value": "[variables('$fxv#0')]"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('{0}_patchorder', toLower(parameters('apiName')))]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "apiName": {
+                    "value": "[parameters('apiName')]"
+                  },
+                  "apimServiceName": {
+                    "value": "[parameters('apimServiceName')]"
+                  },
+                  "operationId": {
+                    "value": "PatchOrder"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.39.26.7824",
+                      "templateHash": "10956899082401105651"
+                    }
+                  },
+                  "parameters": {
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "apimServiceName": {
+                      "type": "string"
+                    },
+                    "operationId": {
+                      "type": "string"
+                    }
+                  },
+                  "variables": {
+                    "$fxv#0": "<policies>\n    <inbound>\n        <base />\n        <set-header name=\"Content-Type\" exists-action=\"override\">\n            <value>application/json</value>\n        </set-header>\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>\n"
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.ApiManagement/service/apis/operations/policies",
+                      "apiVersion": "2021-04-01-preview",
+                      "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationId'), 'policy')]",
+                      "properties": {
+                        "format": "rawxml",
+                        "value": "[variables('$fxv#0')]"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('{0}_postorders', toLower(parameters('apiName')))]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "apiName": {
+                    "value": "[parameters('apiName')]"
+                  },
+                  "apimServiceName": {
+                    "value": "[parameters('apimServiceName')]"
+                  },
+                  "operationId": {
+                    "value": "UpsertOrder"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.39.26.7824",
+                      "templateHash": "10956899082401105651"
+                    }
+                  },
+                  "parameters": {
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "apimServiceName": {
+                      "type": "string"
+                    },
+                    "operationId": {
+                      "type": "string"
+                    }
+                  },
+                  "variables": {
+                    "$fxv#0": "<policies>\n    <inbound>\n        <base />\n        <set-header name=\"Content-Type\" exists-action=\"override\">\n            <value>application/json</value>\n        </set-header>\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>\n"
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.ApiManagement/service/apis/operations/policies",
+                      "apiVersion": "2021-04-01-preview",
+                      "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationId'), 'policy')]",
+                      "properties": {
+                        "format": "rawxml",
+                        "value": "[variables('$fxv#0')]"
+                      }
+                    }
+                  ]
+                }
+              }
+            },
+            {
+              "type": "Microsoft.Resources/deployments",
+              "apiVersion": "2025-04-01",
+              "name": "[format('{0}_postorderlines', toLower(parameters('apiName')))]",
+              "properties": {
+                "expressionEvaluationOptions": {
+                  "scope": "inner"
+                },
+                "mode": "Incremental",
+                "parameters": {
+                  "apiName": {
+                    "value": "[parameters('apiName')]"
+                  },
+                  "apimServiceName": {
+                    "value": "[parameters('apimServiceName')]"
+                  },
+                  "operationId": {
+                    "value": "PostOrderLines"
+                  }
+                },
+                "template": {
+                  "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+                  "contentVersion": "1.0.0.0",
+                  "metadata": {
+                    "_generator": {
+                      "name": "bicep",
+                      "version": "0.39.26.7824",
+                      "templateHash": "10956899082401105651"
+                    }
+                  },
+                  "parameters": {
+                    "apiName": {
+                      "type": "string"
+                    },
+                    "apimServiceName": {
+                      "type": "string"
+                    },
+                    "operationId": {
+                      "type": "string"
+                    }
+                  },
+                  "variables": {
+                    "$fxv#0": "<policies>\n    <inbound>\n        <base />\n        <set-header name=\"Content-Type\" exists-action=\"override\">\n            <value>application/json</value>\n        </set-header>\n    </inbound>\n    <backend>\n        <base />\n    </backend>\n    <outbound>\n        <base />\n    </outbound>\n    <on-error>\n        <base />\n    </on-error>\n</policies>\n"
+                  },
+                  "resources": [
+                    {
+                      "type": "Microsoft.ApiManagement/service/apis/operations/policies",
+                      "apiVersion": "2021-04-01-preview",
+                      "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationId'), 'policy')]",
+                      "properties": {
+                        "format": "rawxml",
+                        "value": "[variables('$fxv#0')]"
+                      }
+                    }
+                  ]
+                }
+              }
             }
           ]
         }
       },
       "dependsOn": [
-        "[resourceId('Microsoft.Resources/deployments', format('{0}-api', parameters('apiName')))]"
-      ]
-    },
-    {
-      "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
-      "name": "[format('{0}-opGetOrderById', parameters('apiName'))]",
-      "properties": {
-        "expressionEvaluationOptions": {
-          "scope": "inner"
-        },
-        "mode": "Incremental",
-        "parameters": {
-          "apimServiceName": {
-            "value": "[parameters('apimServiceName')]"
-          },
-          "apiName": {
-            "value": "[parameters('apiName')]"
-          },
-          "operationName": {
-            "value": "GetOrderById"
-          },
-          "displayName": {
-            "value": "Get Order By Id"
-          },
-          "method": {
-            "value": "GET"
-          },
-          "urlTemplate": {
-            "value": "/api/v3/orders/{id}"
-          },
-          "policyXml": {
-            "value": "[variables('$fxv#1')]"
-          },
-          "templateParameters": {
-            "value": [
-              {
-                "name": "id",
-                "required": true,
-                "type": "string"
-              }
-            ]
-          },
-          "responses": {
-            "value": [
-              {
-                "statusCode": 200,
-                "description": "OK"
-              },
-              {
-                "statusCode": 400,
-                "description": "Bad Request"
-              },
-              {
-                "statusCode": 404,
-                "description": "Not Found"
-              }
-            ]
-          }
-        },
-        "template": {
-          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-          "contentVersion": "1.0.0.0",
-          "metadata": {
-            "_generator": {
-              "name": "bicep",
-              "version": "0.39.26.7824",
-              "templateHash": "12845510290760114707"
-            }
-          },
-          "parameters": {
-            "apimServiceName": {
-              "type": "string"
-            },
-            "apiName": {
-              "type": "string"
-            },
-            "operationName": {
-              "type": "string"
-            },
-            "displayName": {
-              "type": "string"
-            },
-            "method": {
-              "type": "string"
-            },
-            "urlTemplate": {
-              "type": "string"
-            },
-            "policyXml": {
-              "type": "string",
-              "defaultValue": ""
-            },
-            "templateParameters": {
-              "type": "array",
-              "defaultValue": []
-            },
-            "responses": {
-              "type": "array",
-              "defaultValue": []
-            }
-          },
-          "resources": [
-            {
-              "type": "Microsoft.ApiManagement/service/apis/operations",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}/{2}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]",
-              "properties": {
-                "displayName": "[parameters('displayName')]",
-                "method": "[parameters('method')]",
-                "urlTemplate": "[parameters('urlTemplate')]",
-                "templateParameters": "[parameters('templateParameters')]",
-                "responses": "[parameters('responses')]"
-              }
-            },
-            {
-              "condition": "[not(empty(parameters('policyXml')))]",
-              "type": "Microsoft.ApiManagement/service/apis/operations/policies",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'), 'policy')]",
-              "properties": {
-                "format": "rawxml",
-                "value": "[parameters('policyXml')]"
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.ApiManagement/service/apis/operations', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]"
-              ]
-            }
-          ]
-        }
-      },
-      "dependsOn": [
-        "[resourceId('Microsoft.Resources/deployments', format('{0}-api', parameters('apiName')))]"
-      ]
-    },
-    {
-      "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
-      "name": "[format('{0}-opPatchOrder', parameters('apiName'))]",
-      "properties": {
-        "expressionEvaluationOptions": {
-          "scope": "inner"
-        },
-        "mode": "Incremental",
-        "parameters": {
-          "apimServiceName": {
-            "value": "[parameters('apimServiceName')]"
-          },
-          "apiName": {
-            "value": "[parameters('apiName')]"
-          },
-          "operationName": {
-            "value": "PatchOrder"
-          },
-          "displayName": {
-            "value": "Patch Order"
-          },
-          "method": {
-            "value": "PATCH"
-          },
-          "urlTemplate": {
-            "value": "/api/v3/orders/{id}"
-          },
-          "policyXml": {
-            "value": "[variables('$fxv#2')]"
-          },
-          "templateParameters": {
-            "value": [
-              {
-                "name": "id",
-                "required": true,
-                "type": "string"
-              }
-            ]
-          },
-          "responses": {
-            "value": [
-              {
-                "statusCode": 200,
-                "description": "OK"
-              },
-              {
-                "statusCode": 400,
-                "description": "Bad Request"
-              },
-              {
-                "statusCode": 404,
-                "description": "Not Found"
-              }
-            ]
-          }
-        },
-        "template": {
-          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-          "contentVersion": "1.0.0.0",
-          "metadata": {
-            "_generator": {
-              "name": "bicep",
-              "version": "0.39.26.7824",
-              "templateHash": "12845510290760114707"
-            }
-          },
-          "parameters": {
-            "apimServiceName": {
-              "type": "string"
-            },
-            "apiName": {
-              "type": "string"
-            },
-            "operationName": {
-              "type": "string"
-            },
-            "displayName": {
-              "type": "string"
-            },
-            "method": {
-              "type": "string"
-            },
-            "urlTemplate": {
-              "type": "string"
-            },
-            "policyXml": {
-              "type": "string",
-              "defaultValue": ""
-            },
-            "templateParameters": {
-              "type": "array",
-              "defaultValue": []
-            },
-            "responses": {
-              "type": "array",
-              "defaultValue": []
-            }
-          },
-          "resources": [
-            {
-              "type": "Microsoft.ApiManagement/service/apis/operations",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}/{2}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]",
-              "properties": {
-                "displayName": "[parameters('displayName')]",
-                "method": "[parameters('method')]",
-                "urlTemplate": "[parameters('urlTemplate')]",
-                "templateParameters": "[parameters('templateParameters')]",
-                "responses": "[parameters('responses')]"
-              }
-            },
-            {
-              "condition": "[not(empty(parameters('policyXml')))]",
-              "type": "Microsoft.ApiManagement/service/apis/operations/policies",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'), 'policy')]",
-              "properties": {
-                "format": "rawxml",
-                "value": "[parameters('policyXml')]"
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.ApiManagement/service/apis/operations', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]"
-              ]
-            }
-          ]
-        }
-      },
-      "dependsOn": [
-        "[resourceId('Microsoft.Resources/deployments', format('{0}-api', parameters('apiName')))]"
-      ]
-    },
-    {
-      "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
-      "name": "[format('{0}-opPostOrders', parameters('apiName'))]",
-      "properties": {
-        "expressionEvaluationOptions": {
-          "scope": "inner"
-        },
-        "mode": "Incremental",
-        "parameters": {
-          "apimServiceName": {
-            "value": "[parameters('apimServiceName')]"
-          },
-          "apiName": {
-            "value": "[parameters('apiName')]"
-          },
-          "operationName": {
-            "value": "UpsertOrder"
-          },
-          "displayName": {
-            "value": "Post Orders"
-          },
-          "method": {
-            "value": "POST"
-          },
-          "urlTemplate": {
-            "value": "/api/v3/orders"
-          },
-          "policyXml": {
-            "value": "[variables('$fxv#3')]"
-          },
-          "responses": {
-            "value": [
-              {
-                "statusCode": 201,
-                "description": "Created"
-              },
-              {
-                "statusCode": 400,
-                "description": "Bad Request"
-              },
-              {
-                "statusCode": 404,
-                "description": "Not Found"
-              }
-            ]
-          }
-        },
-        "template": {
-          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-          "contentVersion": "1.0.0.0",
-          "metadata": {
-            "_generator": {
-              "name": "bicep",
-              "version": "0.39.26.7824",
-              "templateHash": "12845510290760114707"
-            }
-          },
-          "parameters": {
-            "apimServiceName": {
-              "type": "string"
-            },
-            "apiName": {
-              "type": "string"
-            },
-            "operationName": {
-              "type": "string"
-            },
-            "displayName": {
-              "type": "string"
-            },
-            "method": {
-              "type": "string"
-            },
-            "urlTemplate": {
-              "type": "string"
-            },
-            "policyXml": {
-              "type": "string",
-              "defaultValue": ""
-            },
-            "templateParameters": {
-              "type": "array",
-              "defaultValue": []
-            },
-            "responses": {
-              "type": "array",
-              "defaultValue": []
-            }
-          },
-          "resources": [
-            {
-              "type": "Microsoft.ApiManagement/service/apis/operations",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}/{2}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]",
-              "properties": {
-                "displayName": "[parameters('displayName')]",
-                "method": "[parameters('method')]",
-                "urlTemplate": "[parameters('urlTemplate')]",
-                "templateParameters": "[parameters('templateParameters')]",
-                "responses": "[parameters('responses')]"
-              }
-            },
-            {
-              "condition": "[not(empty(parameters('policyXml')))]",
-              "type": "Microsoft.ApiManagement/service/apis/operations/policies",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'), 'policy')]",
-              "properties": {
-                "format": "rawxml",
-                "value": "[parameters('policyXml')]"
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.ApiManagement/service/apis/operations', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]"
-              ]
-            }
-          ]
-        }
-      },
-      "dependsOn": [
-        "[resourceId('Microsoft.Resources/deployments', format('{0}-api', parameters('apiName')))]"
-      ]
-    },
-    {
-      "type": "Microsoft.Resources/deployments",
-      "apiVersion": "2025-04-01",
-      "name": "[format('{0}-opPostOrderLines', parameters('apiName'))]",
-      "properties": {
-        "expressionEvaluationOptions": {
-          "scope": "inner"
-        },
-        "mode": "Incremental",
-        "parameters": {
-          "apimServiceName": {
-            "value": "[parameters('apimServiceName')]"
-          },
-          "apiName": {
-            "value": "[parameters('apiName')]"
-          },
-          "operationName": {
-            "value": "PostOrderLines"
-          },
-          "displayName": {
-            "value": "Post OrderLines"
-          },
-          "method": {
-            "value": "POST"
-          },
-          "urlTemplate": {
-            "value": "/api/v3/orders/{id}/orderlines"
-          },
-          "policyXml": {
-            "value": "[variables('$fxv#4')]"
-          },
-          "templateParameters": {
-            "value": [
-              {
-                "name": "id",
-                "required": true,
-                "type": "string"
-              }
-            ]
-          },
-          "responses": {
-            "value": [
-              {
-                "statusCode": 201,
-                "description": "Created"
-              },
-              {
-                "statusCode": 400,
-                "description": "Bad Request"
-              },
-              {
-                "statusCode": 404,
-                "description": "Not Found"
-              },
-              {
-                "statusCode": 409,
-                "description": "Conflict"
-              }
-            ]
-          }
-        },
-        "template": {
-          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
-          "contentVersion": "1.0.0.0",
-          "metadata": {
-            "_generator": {
-              "name": "bicep",
-              "version": "0.39.26.7824",
-              "templateHash": "12845510290760114707"
-            }
-          },
-          "parameters": {
-            "apimServiceName": {
-              "type": "string"
-            },
-            "apiName": {
-              "type": "string"
-            },
-            "operationName": {
-              "type": "string"
-            },
-            "displayName": {
-              "type": "string"
-            },
-            "method": {
-              "type": "string"
-            },
-            "urlTemplate": {
-              "type": "string"
-            },
-            "policyXml": {
-              "type": "string",
-              "defaultValue": ""
-            },
-            "templateParameters": {
-              "type": "array",
-              "defaultValue": []
-            },
-            "responses": {
-              "type": "array",
-              "defaultValue": []
-            }
-          },
-          "resources": [
-            {
-              "type": "Microsoft.ApiManagement/service/apis/operations",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}/{2}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]",
-              "properties": {
-                "displayName": "[parameters('displayName')]",
-                "method": "[parameters('method')]",
-                "urlTemplate": "[parameters('urlTemplate')]",
-                "templateParameters": "[parameters('templateParameters')]",
-                "responses": "[parameters('responses')]"
-              }
-            },
-            {
-              "condition": "[not(empty(parameters('policyXml')))]",
-              "type": "Microsoft.ApiManagement/service/apis/operations/policies",
-              "apiVersion": "2022-08-01",
-              "name": "[format('{0}/{1}/{2}/{3}', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'), 'policy')]",
-              "properties": {
-                "format": "rawxml",
-                "value": "[parameters('policyXml')]"
-              },
-              "dependsOn": [
-                "[resourceId('Microsoft.ApiManagement/service/apis/operations', parameters('apimServiceName'), parameters('apiName'), parameters('operationName'))]"
-              ]
-            }
-          ]
-        }
-      },
-      "dependsOn": [
-        "[resourceId('Microsoft.Resources/deployments', format('{0}-api', parameters('apiName')))]"
+        "[resourceId('Microsoft.Resources/deployments', 'api')]",
+        "[resourceId('Microsoft.Resources/deployments', 'backends')]",
+        "[resourceId('Microsoft.Resources/deployments', 'namedvalues')]"
       ]
     }
   ]
