@@ -2,7 +2,7 @@ param apiName string
 param apimServiceName string
 
 module webhook 'operations/webhook.bicep' = {
-  name: '${toLower(apiName)}_webhook'
+  name: '${deployment().name}_${toLower(apiName)}_webhook'
   params: {
     apiName: apiName
     apimServiceName: apimServiceName
@@ -11,7 +11,7 @@ module webhook 'operations/webhook.bicep' = {
 }
 
 module getOrderById 'operations/get-order-by-id.bicep' = {
-  name: '${toLower(apiName)}_getorderbyid'
+  name: '${deployment().name}_${toLower(apiName)}_getorderbyid'
   params: {
     apiName: apiName
     apimServiceName: apimServiceName

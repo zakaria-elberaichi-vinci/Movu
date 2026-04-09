@@ -43,7 +43,7 @@ resource apiSubscription 'Microsoft.ApiManagement/service/subscriptions@2022-08-
 }
 
 module subscriptionKeySecret '../../../_modules/keyVaultSecret.bicep' = if (shouldExportSubscriptionKey) {
-  name: 'subscription-key-secret'
+  name: '${deployment().name}_subscription-key-secret'
   params: {
     keyVaultName: subscriptionKeyVaultName
     secretName: subscriptionKeySecretName
