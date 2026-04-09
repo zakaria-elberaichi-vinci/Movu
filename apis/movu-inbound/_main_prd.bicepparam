@@ -3,7 +3,7 @@ using '_main.bicep'
 param apimServiceName = 'apim-appint-prd-ne'
 param keyVaultName = 'kv-appint-prd-ne'
 param apiPathName = 'movu-inbound'
-param apiDisplayName = 'Movu Inbound'
+param apiDisplayName = 'Movu-Inbound'
 
 param identity = {
   userassigned: {
@@ -18,7 +18,7 @@ param namedValuesConfig = [
     secret: false
     value: 'Prd'
   }
-]
+] 
 
 param namedValuesLogicAppUrlsConfig = [
   {
