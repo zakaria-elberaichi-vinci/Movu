@@ -2,7 +2,7 @@ param apiName string
 param apimServiceName string
 
 module getOrders 'operations/get-orders.bicep' = {
-  name: '${deployment().name}_${toLower(apiName)}_getorders'
+  name: take('${deployment().name}_${toLower(apiName)}_getorders', 64)
   params: {
     apiName: apiName
     apimServiceName: apimServiceName
@@ -11,7 +11,7 @@ module getOrders 'operations/get-orders.bicep' = {
 }
 
 module getOrderById 'operations/get-order-by-id.bicep' = {
-  name: '${deployment().name}_${toLower(apiName)}_getorderbyid'
+  name: take('${deployment().name}_${toLower(apiName)}_getorderbyid', 64)
   params: {
     apiName: apiName
     apimServiceName: apimServiceName
@@ -20,7 +20,7 @@ module getOrderById 'operations/get-order-by-id.bicep' = {
 }
 
 module patchOrder 'operations/patch-order.bicep' = {
-  name: '${deployment().name}_${toLower(apiName)}_patchorder'
+  name: take('${deployment().name}_${toLower(apiName)}_patchorder', 64)
   params: {
     apiName: apiName
     apimServiceName: apimServiceName
@@ -29,7 +29,7 @@ module patchOrder 'operations/patch-order.bicep' = {
 }
 
 module postOrders 'operations/post-orders.bicep' = {
-  name: '${deployment().name}_${toLower(apiName)}_postorders'
+  name: take('${deployment().name}_${toLower(apiName)}_postorders', 64)
   params: {
     apiName: apiName
     apimServiceName: apimServiceName
@@ -38,7 +38,7 @@ module postOrders 'operations/post-orders.bicep' = {
 }
 
 module postOrderLines 'operations/post-order-lines.bicep' = {
-  name: '${deployment().name}_${toLower(apiName)}_postorderlines'
+  name: take('${deployment().name}_${toLower(apiName)}_postorderlines', 64)
   params: {
     apiName: apiName
     apimServiceName: apimServiceName

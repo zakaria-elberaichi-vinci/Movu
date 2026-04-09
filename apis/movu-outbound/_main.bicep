@@ -13,7 +13,7 @@ resource existingApimService 'Microsoft.ApiManagement/service@2021-04-01-preview
 }
 
 module namedValuesModule 'modules/namedValues.bicep' = {
-  name: '${deployment().name}_namedvalues'
+  name: take('${deployment().name}_namedvalues', 64)
   params: {
     apimServiceName: existingApimService.name
     keyVaultName: keyVaultName
@@ -23,7 +23,7 @@ module namedValuesModule 'modules/namedValues.bicep' = {
 }
 
 module backendsModule 'modules/backends.bicep' = {
-  name: '${deployment().name}_backends'
+  name: take('${deployment().name}_backends', 64)
   params: {
     apimServiceName: existingApimService.name
     backendsConfig: backendsConfig
@@ -31,7 +31,7 @@ module backendsModule 'modules/backends.bicep' = {
 }
 
 module apiModule 'modules/api.bicep' = {
-  name: '${deployment().name}_api'
+  name: take('${deployment().name}_api', 64)
   params: {
     apimServiceName: existingApimService.name
     apiDisplayName: apiDisplayName
@@ -42,7 +42,7 @@ module apiModule 'modules/api.bicep' = {
 }
 
 module operationsModule 'modules/operations.bicep' = {
-  name: '${deployment().name}_operations'
+  name: take('${deployment().name}_operations', 64)
   params: {
     apiName: apiModule.outputs.apiName
     apimServiceName: apimServiceName
