@@ -1,0 +1,13 @@
+$version: 1
+$input: JSON
+$output: XML
+$sourceSchema: get_handlingunits.json
+$targetSchema: getHandligunits.xsd
+$targetNamespaces:
+  xsd: http://www.w3.org/2001/XMLSchema
+  ns0: urn:sap-com:document:sap:idoc:zsaldI01
+ns0:ZSALDI01:
+  ns0:IDOC:
+    $for(/root/*):
+      ns0:ZZSALDI01:
+        ns0:WERKS: id
