@@ -25,7 +25,7 @@ steps:
       inlineScript: |
         az config set bicep.use_binary_from_path=false
         az deployment group create \
-          --name "deploy-${{ parameters.environment }}-movu-outbound-api" \
+          --name "d-${{ parameters.environment }}-mo-$(Build.BuildId)" \
           --mode "Incremental" \
           --subscription "${{ parameters.azureSubscriptionName }}" \
           --resource-group "${{ parameters.resourceGroupName }}" \

@@ -1,183 +1,54 @@
-targetScope = 'resourceGroup'
-
+param apiDisplayName string
+param apiPathName string
 param apimServiceName string
-param apiName string = 'movu-outbound'
-param apiDisplayName string = 'Movu-Outbound'
-param apiPath string = 'movu-outbound'
+param keyVaultName string
+param identity object
+param backendsConfig array
+param namedValuesConfig array
 param subscriptionKeyVaultName string = ''
 param subscriptionKeySecretName string = 'movu-apim-subscription-key'
-param openApiSpec string
 
-module api './modules/api.bicep' = {
-  name: '${apiName}-api'
+resource existingApimService 'Microsoft.ApiManagement/service@2021-04-01-preview' existing = {
+  name: apimServiceName
+}
+
+module namedValuesModule 'modules/namedValues.bicep' = {
+  name: take('${deployment().name}_namedvalues', 64)
   params: {
-    apimServiceName: apimServiceName
-    apiName: apiName
+    apimServiceName: existingApimService.name
+    keyVaultName: keyVaultName
+    namedValues: namedValuesConfig
+    identity: identity
+  }
+}
+
+module backendsModule 'modules/backends.bicep' = {
+  name: take('${deployment().name}_backends', 64)
+  params: {
+    apimServiceName: existingApimService.name
+    backendsConfig: backendsConfig
+  }
+}
+
+module apiModule 'modules/api.bicep' = {
+  name: take('${deployment().name}_api', 64)
+  params: {
+    apimServiceName: existingApimService.name
     apiDisplayName: apiDisplayName
-    apiPath: apiPath
-    openApiSpec: openApiSpec
+    apiPath: apiPathName
     subscriptionKeyVaultName: subscriptionKeyVaultName
     subscriptionKeySecretName: subscriptionKeySecretName
   }
 }
 
-module opGetOrders './modules/operations/Generic.bicep' = {
-  name: '${apiName}-opGetOrders'
+module operationsModule 'modules/operations.bicep' = {
+  name: take('${deployment().name}_operations', 64)
   params: {
+    apiName: apiModule.outputs.apiName
     apimServiceName: apimServiceName
-    apiName: apiName
-    operationName: 'GetOrders'
-    displayName: 'Get Orders'
-    method: 'GET'
-    urlTemplate: '/api/v3/orders'
-    policyXml: loadTextContent('./configs/policies/GetOrders.xml')
-    responses: [
-      {
-        statusCode: 200
-        description: 'OK'
-      }
-      {
-        statusCode: 400
-        description: 'Bad Request'
-      }
-    ]
   }
-  dependsOn: [ api ]
-}
-
-module opGetOrderById './modules/operations/Generic.bicep' = {
-  name: '${apiName}-opGetOrderById'
-  params: {
-    apimServiceName: apimServiceName
-    apiName: apiName
-    operationName: 'GetOrderById'
-    displayName: 'Get Order By Id'
-    method: 'GET'
-    urlTemplate: '/api/v3/orders/{id}'
-    policyXml: loadTextContent('./configs/policies/GetOrderById.xml')
-    templateParameters: [
-      {
-        name: 'id'
-        required: true
-        type: 'string'
-      }
-    ]
-    responses: [
-      {
-        statusCode: 200
-        description: 'OK'
-      }
-      {
-        statusCode: 400
-        description: 'Bad Request'
-      }
-      {
-        statusCode: 404
-        description: 'Not Found'
-      }
-    ]
-  }
-  dependsOn: [ api ]
-}
-
-module opPatchOrder './modules/operations/Generic.bicep' = {
-  name: '${apiName}-opPatchOrder'
-  params: {
-    apimServiceName: apimServiceName
-    apiName: apiName
-    operationName: 'PatchOrder'
-    displayName: 'Patch Order'
-    method: 'PATCH'
-    urlTemplate: '/api/v3/orders/{id}'
-    policyXml: loadTextContent('./configs/policies/PatchOrder.xml')
-    templateParameters: [
-      {
-        name: 'id'
-        required: true
-        type: 'string'
-      }
-    ]
-    responses: [
-      {
-        statusCode: 200
-        description: 'OK'
-      }
-      {
-        statusCode: 400
-        description: 'Bad Request'
-      }
-      {
-        statusCode: 404
-        description: 'Not Found'
-      }
-    ]
-  }
-  dependsOn: [ api ]
-}
-
-module opPostOrders './modules/operations/Generic.bicep' = {
-  name: '${apiName}-opPostOrders'
-  params: {
-    apimServiceName: apimServiceName
-    apiName: apiName
-    operationName: 'UpsertOrder'
-    displayName: 'Post Orders'
-    method: 'POST'
-    urlTemplate: '/api/v3/orders'
-    policyXml: loadTextContent('./configs/policies/PostOrders.xml')
-    responses: [
-      {
-        statusCode: 201
-        description: 'Created'
-      }
-      {
-        statusCode: 400
-        description: 'Bad Request'
-      }
-      {
-        statusCode: 404
-        description: 'Not Found'
-      }
-    ]
-  }
-  dependsOn: [ api ]
-}
-
-module opPostOrderLines './modules/operations/Generic.bicep' = {
-  name: '${apiName}-opPostOrderLines'
-  params: {
-    apimServiceName: apimServiceName
-    apiName: apiName
-    operationName: 'PostOrderLines'
-    displayName: 'Post OrderLines'
-    method: 'POST'
-    urlTemplate: '/api/v3/orders/{id}/orderlines'
-    policyXml: loadTextContent('./configs/policies/PostOrderlines.xml')
-    templateParameters: [
-      {
-        name: 'id'
-        required: true
-        type: 'string'
-      }
-    ]
-    responses: [
-      {
-        statusCode: 201
-        description: 'Created'
-      }
-      {
-        statusCode: 400
-        description: 'Bad Request'
-      }
-      {
-        statusCode: 404
-        description: 'Not Found'
-      }
-      {
-        statusCode: 409
-        description: 'Conflict'
-      }
-    ]
-  }
-  dependsOn: [ api ]
+  dependsOn: [
+    namedValuesModule
+    backendsModule
+  ]
 }

@@ -21,6 +21,12 @@ var processorFunction = {
   resourceGroupName: catalog.outputs.functionApps.logisticsWarehousing01.resourceGroupName
   route: catalog.outputs.functionApps.logisticsWarehousing01.functions.mappingsExecute
 }
+var flowExecuteFunction = {
+  appName: catalog.outputs.functionApps.logisticsWarehousing01.name
+  resourceGroupName: catalog.outputs.functionApps.logisticsWarehousing01.resourceGroupName
+  route: 'flows/execute'
+}
+var flowInputStorageAccountName = catalog.outputs.storage.accounts['01']
 var wrapperFunction = {
   appName: catalog.outputs.functionApps.logisticsWarehousing01.name
   resourceGroupName: catalog.outputs.functionApps.logisticsWarehousing01.resourceGroupName
@@ -97,6 +103,8 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     location: location
     logicAppResources: logicAppResources
     messageVersion: messageVersion
+    flowExecuteFunction: flowExecuteFunction
+    flowInputStorageAccountName: flowInputStorageAccountName
     processorFunction: processorFunction
     wrapperFunction: wrapperFunction
     appServicePlan: {
@@ -130,6 +138,14 @@ module receiverLogicApp 'la-rcv/la-rcv-warehousing-partner-webhook.bicep' = {
       logicAppName: 'la-${catalog.outputs.infra.naming.infix}-rcv-${logicAppResources.nameSuffix}-partner-webhook'
       orchestratorTopicName: serviceBusNames.orchestratorTopicName
       receiverSubject: 'rcv-warehousing-partner-webhook'
+      webhookRoutes: {
+        'movu.wmtord': {
+          domain: 'movu'
+          action: 'webhook'
+          service: 'wmtord'
+          version: messageVersion
+        }
+      }
     }
     serviceBusSettings: {
       information: {

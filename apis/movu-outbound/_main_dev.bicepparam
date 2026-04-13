@@ -1,9 +1,31 @@
-using './_main.bicep'
+using '_main.bicep'
 
 param apimServiceName = 'apim-appint-dev-we'
-param apiName = 'movu-outbound'
+param keyVaultName = 'kv-appint-dev-we'
+param apiPathName = 'movu-outbound'
 param apiDisplayName = 'Movu-Outbound'
-param apiPath = 'movu-outbound'
 param subscriptionKeyVaultName = 'kv-appint-dev-we'
 param subscriptionKeySecretName = 'movu-apim-subscription-key'
-param openApiSpec = loadTextContent('./configs/_openapi.json')
+
+param identity = {
+  userassigned: {
+    name: 'uami-appint-dev-we-infra'
+    resourceGroup: 'rg-appint-dev-we-infra'
+  }
+}
+
+param namedValuesConfig = [
+  {
+    name: 'environment'
+    secret: false
+    value: 'Dev'
+  }
+]
+
+param backendsConfig = [
+  {
+    name: 'movu-outbound-backend'
+    protocol: 'http'
+    url: 'http://172.28.2.22:5000'
+  }
+]

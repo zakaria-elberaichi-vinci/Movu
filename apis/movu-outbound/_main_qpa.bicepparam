@@ -1,7 +1,29 @@
-using './_main.bicep'
+using '_main.bicep'
 
 param apimServiceName = 'apim-appint-qpa-we'
-param apiName = 'movu-outbound'
+param keyVaultName = 'kv-appint-qpa-we'
+param apiPathName = 'movu-outbound'
 param apiDisplayName = 'Movu-Outbound'
-param apiPath = 'movu-outbound'
-param openApiSpec = loadTextContent('./configs/_openapi.json')
+
+param identity = {
+  userassigned: {
+    name: 'uami-appint-qpa-we-infra'
+    resourceGroup: 'rg-appint-qpa-we-infra'
+  }
+}
+
+param namedValuesConfig = [
+  {
+    name: 'environment'
+    secret: false
+    value: 'Qpa'
+  }
+]
+
+param backendsConfig = [
+  {
+    name: 'movu-outbound-backend'
+    protocol: 'http'
+    url: 'http://172.28.2.22:5000'
+  }
+]

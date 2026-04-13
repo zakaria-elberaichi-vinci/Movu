@@ -1,0 +1,47 @@
+param apiName string
+param apimServiceName string
+
+module getOrders 'operations/get-orders.bicep' = {
+  name: take('${deployment().name}_${toLower(apiName)}_getorders', 64)
+  params: {
+    apiName: apiName
+    apimServiceName: apimServiceName
+    operationId: 'GetOrders'
+  }
+}
+
+module getOrderById 'operations/get-order-by-id.bicep' = {
+  name: take('${deployment().name}_${toLower(apiName)}_getorderbyid', 64)
+  params: {
+    apiName: apiName
+    apimServiceName: apimServiceName
+    operationId: 'GetOrderById'
+  }
+}
+
+module patchOrder 'operations/patch-order.bicep' = {
+  name: take('${deployment().name}_${toLower(apiName)}_patchorder', 64)
+  params: {
+    apiName: apiName
+    apimServiceName: apimServiceName
+    operationId: 'PatchOrder'
+  }
+}
+
+module postOrders 'operations/post-orders.bicep' = {
+  name: take('${deployment().name}_${toLower(apiName)}_postorders', 64)
+  params: {
+    apiName: apiName
+    apimServiceName: apimServiceName
+    operationId: 'UpsertOrder'
+  }
+}
+
+module postOrderLines 'operations/post-order-lines.bicep' = {
+  name: take('${deployment().name}_${toLower(apiName)}_postorderlines', 64)
+  params: {
+    apiName: apiName
+    apimServiceName: apimServiceName
+    operationId: 'PostOrderLines'
+  }
+}

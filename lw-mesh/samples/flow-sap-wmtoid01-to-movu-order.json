@@ -23,6 +23,7 @@
     }
   },
   "processor": {
+    "flowKey": "movu-id-order-lines",
     "functionName": "processSapWmtoid01ToMovuOrder",
     "mode": "sync",
     "requestContractVersion": "1.0",
