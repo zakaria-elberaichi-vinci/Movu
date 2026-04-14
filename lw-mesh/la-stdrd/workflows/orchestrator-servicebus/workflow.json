@@ -27,7 +27,7 @@
           "Parse_Message": {
             "type": "ParseJson",
             "inputs": {
-              "content": "@json(triggerBody()?['contentData'])",
+              "content": "@triggerBody()?['contentData']",
               "schema": {
                 "type": "object"
               }

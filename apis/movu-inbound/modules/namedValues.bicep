@@ -64,11 +64,19 @@ resource namedValuesTriggerUrls 'Microsoft.ApiManagement/service/namedValues@202
     parent: apim
     properties: {
       displayName: nv.name
-      secret: true
-      value: listCallbackUrl(
-        resourceId(nv.logicAppResourceGroup, 'Microsoft.Logic/workflows/triggers', nv.logicAppName, nv.triggerName),
-        '2019-05-01'
-      ).value
+      secret: false
+      value: replace(
+        replace(
+          listCallbackUrl(
+            resourceId(nv.logicAppResourceGroup, 'Microsoft.Logic/workflows/triggers', nv.logicAppName, nv.triggerName),
+            '2019-05-01'
+          ).basePath,
+          ':443',
+          ''
+        ),
+        '/${nv.triggerName}/paths/invoke',
+        ''
+      )
     }
   }
 ]
