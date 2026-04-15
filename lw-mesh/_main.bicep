@@ -27,6 +27,7 @@ var flowExecuteFunction = {
   route: 'flows/execute'
 }
 var flowInputStorageAccountName = catalog.outputs.storage.accounts['01']
+var receiverBlobContainerName = 'incoming-webhooks'
 var wrapperFunction = {
   appName: catalog.outputs.functionApps.logisticsWarehousing01.name
   resourceGroupName: catalog.outputs.functionApps.logisticsWarehousing01.resourceGroupName
@@ -49,6 +50,15 @@ var appInsightsName = 'appi-${catalog.outputs.infra.naming.infix}-${logicAppReso
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
   name: logAnalyticsWorkspaceName
   scope: resourceGroup(logAnalyticsResourceGroupName)
+}
+
+module receiverBlobContainer 'modules/blob-container-existing-storage.bicep' = {
+  name: '${deployment().name}_blob_container'
+  scope: resourceGroup(logicAppResources.commonResourceGroupName)
+  params: {
+    containerName: receiverBlobContainerName
+    storageAccountName: flowInputStorageAccountName
+  }
 }
 
 module storageAccount 'br/public:avm/res/storage/storage-account:0.13.2' = {
@@ -135,6 +145,10 @@ module receiverLogicApp 'la-rcv/la-rcv-warehousing-partner-webhook.bicep' = {
     location: location
     receiverSettings: {
       businessFlow: businessFlow
+      blobStorage: {
+        accountName: flowInputStorageAccountName
+        containerName: receiverBlobContainerName
+      }
       logicAppName: 'la-${catalog.outputs.infra.naming.infix}-rcv-${logicAppResources.nameSuffix}-partner-webhook'
       orchestratorTopicName: serviceBusNames.orchestratorTopicName
       receiverSubject: 'rcv-warehousing-partner-webhook'
@@ -154,6 +168,9 @@ module receiverLogicApp 'la-rcv/la-rcv-warehousing-partner-webhook.bicep' = {
       }
     }
   }
+  dependsOn: [
+    receiverBlobContainer
+  ]
 }
 
 module serviceBusMesh 'modules/servicebus-mesh.bicep' = {

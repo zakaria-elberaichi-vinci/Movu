@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.39.26.7824",
-      "templateHash": "7332143824178002368"
+      "templateHash": "10126853261331762050"
     }
   },
   "parameters": {
@@ -21,6 +21,7 @@
     "meshDisplayName": "[if(contains(parameters('logicAppResources'), 'displayName'), parameters('logicAppResources').displayName, 'LW Mesh')]",
     "businessFlow": "[if(contains(parameters('logicAppResources'), 'businessFlow'), parameters('logicAppResources').businessFlow, 'lw-mesh')]",
     "messageVersion": "[if(contains(parameters('logicAppResources').serviceBus, 'messageVersion'), parameters('logicAppResources').serviceBus.messageVersion, '1.0')]",
+    "receiverBlobContainerName": "incoming-webhooks",
     "serviceBusNames": {
       "orchestratorTopicName": "sbst-mesh-warehousing",
       "orchestratorSubscriptionName": "[parameters('logicAppResources').serviceBus.orchestrator.subscriptionName]",
@@ -2556,6 +2557,58 @@
           }
         }
       }
+    },
+    {
+      "type": "Microsoft.Resources/deployments",
+      "apiVersion": "2025-04-01",
+      "name": "[format('{0}_blob_container', deployment().name)]",
+      "resourceGroup": "[parameters('logicAppResources').commonResourceGroupName]",
+      "properties": {
+        "expressionEvaluationOptions": {
+          "scope": "inner"
+        },
+        "mode": "Incremental",
+        "parameters": {
+          "containerName": {
+            "value": "[variables('receiverBlobContainerName')]"
+          },
+          "storageAccountName": {
+            "value": "[reference(resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name)), '2025-04-01').outputs.storage.value.accounts['01']]"
+          }
+        },
+        "template": {
+          "$schema": "https://schema.management.azure.com/schemas/2019-04-01/deploymentTemplate.json#",
+          "contentVersion": "1.0.0.0",
+          "metadata": {
+            "_generator": {
+              "name": "bicep",
+              "version": "0.39.26.7824",
+              "templateHash": "12023560701728621406"
+            }
+          },
+          "parameters": {
+            "storageAccountName": {
+              "type": "string"
+            },
+            "containerName": {
+              "type": "string"
+            }
+          },
+          "resources": [
+            {
+              "type": "Microsoft.Storage/storageAccounts/blobServices/containers",
+              "apiVersion": "2023-01-01",
+              "name": "[format('{0}/{1}/{2}', parameters('storageAccountName'), 'default', parameters('containerName'))]",
+              "properties": {
+                "publicAccess": "None"
+              }
+            }
+          ]
+        }
+      },
+      "dependsOn": [
+        "[resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name))]"
+      ]
     },
     {
       "type": "Microsoft.Resources/deployments",
@@ -8695,6 +8748,10 @@
           "receiverSettings": {
             "value": {
               "businessFlow": "[variables('businessFlow')]",
+              "blobStorage": {
+                "accountName": "[reference(resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name)), '2025-04-01').outputs.storage.value.accounts['01']]",
+                "containerName": "[variables('receiverBlobContainerName')]"
+              },
               "logicAppName": "[format('la-{0}-rcv-{1}-partner-webhook', reference(resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name)), '2025-04-01').outputs.infra.value.naming.infix, parameters('logicAppResources').nameSuffix)]",
               "orchestratorTopicName": "[variables('serviceBusNames').orchestratorTopicName]",
               "receiverSubject": "rcv-warehousing-partner-webhook",
@@ -8724,7 +8781,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.39.26.7824",
-              "templateHash": "419489174823674327"
+              "templateHash": "10185709422137475047"
             }
           },
           "parameters": {
@@ -8750,7 +8807,9 @@
             "receiverSubject": "[parameters('receiverSettings').receiverSubject]",
             "businessFlow": "[parameters('receiverSettings').businessFlow]",
             "orchestratorTopicName": "[parameters('receiverSettings').orchestratorTopicName]",
-            "webhookRoutes": "[parameters('receiverSettings').webhookRoutes]"
+            "webhookRoutes": "[parameters('receiverSettings').webhookRoutes]",
+            "blobStorageAccountName": "[parameters('receiverSettings').blobStorage.accountName]",
+            "blobContainerName": "[parameters('receiverSettings').blobStorage.containerName]"
           },
           "resources": [
             {
@@ -8870,61 +8929,40 @@
                             }
                           }
                         },
-                        "ComposeCorrelationId": {
+                        "ComposeIngressContext": {
                           "type": "Compose",
                           "runAfter": {
                             "ParseRequest": [
                               "Succeeded"
                             ]
                           },
-                          "inputs": "@body('ParseRequest')?['correlationId']"
-                        },
-                        "ComposeMessageBody": {
-                          "type": "Compose",
-                          "runAfter": {
-                            "ComposeCorrelationId": [
-                              "Succeeded"
-                            ]
-                          },
-                          "inputs": "@removeProperty(body('ParseRequest'), 'correlationId')"
-                        },
-                        "ComposeRouteKey": {
-                          "type": "Compose",
-                          "runAfter": {
-                            "ComposeMessageBody": [
-                              "Succeeded"
-                            ]
-                          },
-                          "inputs": "@concat(toLower(body('ParseRequest')?['partnerKey']), '.', toLower(body('ParseRequest')?['webhookType']))"
-                        },
-                        "ComposeWebhookRoutes": {
-                          "type": "Compose",
-                          "runAfter": {
-                            "ComposeRouteKey": [
-                              "Succeeded"
-                            ]
-                          },
-                          "inputs": "[variables('webhookRoutes')]"
-                        },
-                        "ComposeResolvedRoute": {
-                          "type": "Compose",
-                          "runAfter": {
-                            "ComposeWebhookRoutes": [
-                              "Succeeded"
-                            ]
-                          },
-                          "inputs": "@outputs('ComposeWebhookRoutes')?[outputs('ComposeRouteKey')]"
+                          "inputs": {
+                            "correlationId": "@body('ParseRequest')?['correlationId']",
+                            "partnerKey": "@toLower(body('ParseRequest')?['partnerKey'])",
+                            "webhookType": "@toLower(body('ParseRequest')?['webhookType'])",
+                            "routeKey": "@concat(toLower(body('ParseRequest')?['partnerKey']), '.', toLower(body('ParseRequest')?['webhookType']))",
+                            "webhookRoutes": "[variables('webhookRoutes')]",
+                            "blobContainerName": "[variables('blobContainerName')]",
+                            "blobFileName": "@concat(body('ParseRequest')?['correlationId'], '.json')",
+                            "blobName": "@concat(toLower(body('ParseRequest')?['partnerKey']), '/', toLower(body('ParseRequest')?['webhookType']), '/', formatDateTime(utcNow(), 'yyyyMMdd'), '/', body('ParseRequest')?['correlationId'], '.json')",
+                            "blobFilePath": "[format('@concat(''/{0}/'', toLower(body(''ParseRequest'')?[''partnerKey'']), ''/'', toLower(body(''ParseRequest'')?[''webhookType'']), ''/'', formatDateTime(utcNow(), ''yyyyMMdd''), ''/'', body(''ParseRequest'')?[''correlationId''], ''.json'')', variables('blobContainerName'))]",
+                            "blobContent": "@body('ParseRequest')",
+                            "serviceBusContentData": {
+                              "blob-filePath": "[format('@concat(''/{0}/'', toLower(body(''ParseRequest'')?[''partnerKey'']), ''/'', toLower(body(''ParseRequest'')?[''webhookType'']), ''/'', formatDateTime(utcNow(), ''yyyyMMdd''), ''/'', body(''ParseRequest'')?[''correlationId''], ''.json'')', variables('blobContainerName'))]",
+                              "blob-fileName": "@concat(body('ParseRequest')?['correlationId'], '.json')"
+                            }
+                          }
                         },
                         "ValidateWebhookRoute": {
                           "type": "If",
                           "runAfter": {
-                            "ComposeResolvedRoute": [
+                            "ComposeIngressContext": [
                               "Succeeded"
                             ]
                           },
                           "expression": {
                             "equals": [
-                              "@empty(outputs('ComposeResolvedRoute'))",
+                              "@empty(outputs('ComposeIngressContext')?['webhookRoutes']?[outputs('ComposeIngressContext')?['routeKey']])",
                               true
                             ]
                           },
@@ -8942,14 +8980,14 @@
                                   {
                                     "data": {
                                       "businessFlow": "[variables('businessFlow')]",
-                                      "correlationId": "@{outputs('ComposeCorrelationId')}",
+                                      "correlationId": "@{outputs('ComposeIngressContext')?['correlationId']}",
                                       "logicAppName": "[variables('logicAppName')]",
-                                      "partnerKey": "@{body('ParseRequest')?['partnerKey']}",
+                                      "partnerKey": "@{outputs('ComposeIngressContext')?['partnerKey']}",
                                       "resourceGroup": "[resourceGroup().name]",
-                                      "routeKey": "@{outputs('ComposeRouteKey')}",
+                                      "routeKey": "@{outputs('ComposeIngressContext')?['routeKey']}",
                                       "runid": "@{workflow()['run']['name']}",
                                       "subscriptionId": "[subscription().subscriptionId]",
-                                      "webhookType": "@{body('ParseRequest')?['webhookType']}",
+                                      "webhookType": "@{outputs('ComposeIngressContext')?['webhookType']}",
                                       "workflow": "@{workflow()['name']}"
                                     },
                                     "dataVersion": "1",
@@ -8976,9 +9014,9 @@
                                 "statusCode": 400,
                                 "body": {
                                   "status": "Rejected",
-                                  "correlationId": "@outputs('ComposeCorrelationId')",
+                                  "correlationId": "@outputs('ComposeIngressContext')?['correlationId']",
                                   "receiver": "[variables('receiverSubject')]",
-                                  "routeKey": "@outputs('ComposeRouteKey')"
+                                  "routeKey": "@outputs('ComposeIngressContext')?['routeKey']"
                                 }
                               }
                             },
@@ -9002,8 +9040,31 @@
                           },
                           "else": {
                             "actions": {
+                              "UploadPayloadToBlob": {
+                                "type": "Http",
+                                "inputs": {
+                                  "uri": "[format('@concat(''https://{0}.blob.core.windows.net/'', outputs(''ComposeIngressContext'')?[''blobContainerName''], ''/'', outputs(''ComposeIngressContext'')?[''blobName''])', variables('blobStorageAccountName'))]",
+                                  "method": "PUT",
+                                  "headers": {
+                                    "Content-Type": "application/json",
+                                    "x-ms-blob-type": "BlockBlob",
+                                    "x-ms-version": "2023-11-03"
+                                  },
+                                  "body": "@string(outputs('ComposeIngressContext')?['blobContent'])",
+                                  "authentication": {
+                                    "type": "ManagedServiceIdentity",
+                                    "audience": "https://storage.azure.com/",
+                                    "identity": "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('identitySettings').resourceGroupName), 'Microsoft.ManagedIdentity/userAssignedIdentities', parameters('identitySettings').name)]"
+                                  }
+                                }
+                              },
                               "SendMessageToOrchestratorTopic": {
                                 "type": "ApiConnection",
+                                "runAfter": {
+                                  "UploadPayloadToBlob": [
+                                    "Succeeded"
+                                  ]
+                                },
                                 "inputs": {
                                   "host": {
                                     "connection": {
@@ -9012,16 +9073,16 @@
                                   },
                                   "method": "post",
                                   "body": {
-                                    "ContentData": "@base64(string(outputs('ComposeMessageBody')))",
+                                    "ContentData": "@base64(string(outputs('ComposeIngressContext')?['serviceBusContentData']))",
                                     "ContentType": "application/json",
-                                    "CorrelationId": "@outputs('ComposeCorrelationId')",
-                                    "Label": "[format('@concat(''{0}'', ''.'', outputs(''ComposeResolvedRoute'')?[''service''], ''.'', outputs(''ComposeCorrelationId''))', variables('receiverSubject'))]",
+                                    "CorrelationId": "@outputs('ComposeIngressContext')?['correlationId']",
+                                    "Label": "[format('@concat(''{0}'', ''.'', outputs(''ComposeIngressContext'')?[''webhookRoutes'']?[outputs(''ComposeIngressContext'')?[''routeKey'']]?.service, ''.'', outputs(''ComposeIngressContext'')?[''correlationId''])', variables('receiverSubject'))]",
                                     "Properties": {
-                                      "Domain": "@outputs('ComposeResolvedRoute')?['domain']",
-                                      "Action": "@outputs('ComposeResolvedRoute')?['action']",
-                                      "Service": "@outputs('ComposeResolvedRoute')?['service']",
-                                      "Version": "@outputs('ComposeResolvedRoute')?['version']",
-                                      "correlationId": "@outputs('ComposeCorrelationId')"
+                                      "Domain": "@outputs('ComposeIngressContext')?['webhookRoutes']?[outputs('ComposeIngressContext')?['routeKey']]?.domain",
+                                      "Action": "@outputs('ComposeIngressContext')?['webhookRoutes']?[outputs('ComposeIngressContext')?['routeKey']]?.action",
+                                      "Service": "@outputs('ComposeIngressContext')?['webhookRoutes']?[outputs('ComposeIngressContext')?['routeKey']]?.service",
+                                      "Version": "@outputs('ComposeIngressContext')?['webhookRoutes']?[outputs('ComposeIngressContext')?['routeKey']]?.version",
+                                      "correlationId": "@outputs('ComposeIngressContext')?['correlationId']"
                                     }
                                   },
                                   "path": "[format('/@{{encodeURIComponent(''{0}'')}}/messages', variables('orchestratorTopicName'))]",
@@ -9048,14 +9109,14 @@
                                     {
                                       "data": {
                                         "businessFlow": "[variables('businessFlow')]",
-                                        "correlationId": "@{outputs('ComposeCorrelationId')}",
+                                        "correlationId": "@{outputs('ComposeIngressContext')?['correlationId']}",
                                         "logicAppName": "[variables('logicAppName')]",
-                                        "partnerKey": "@{body('ParseRequest')?['partnerKey']}",
+                                        "partnerKey": "@{outputs('ComposeIngressContext')?['partnerKey']}",
                                         "resourceGroup": "[resourceGroup().name]",
-                                        "routeKey": "@{outputs('ComposeRouteKey')}",
+                                        "routeKey": "@{outputs('ComposeIngressContext')?['routeKey']}",
                                         "runid": "@{workflow()['run']['name']}",
                                         "subscriptionId": "[subscription().subscriptionId]",
-                                        "webhookType": "@{body('ParseRequest')?['webhookType']}",
+                                        "webhookType": "@{outputs('ComposeIngressContext')?['webhookType']}",
                                         "workflow": "@{workflow()['name']}"
                                       },
                                       "dataVersion": "1",
@@ -9080,9 +9141,9 @@
                                   "statusCode": 202,
                                   "body": {
                                     "status": "Accepted",
-                                    "correlationId": "@outputs('ComposeCorrelationId')",
+                                    "correlationId": "@outputs('ComposeIngressContext')?['correlationId']",
                                     "receiver": "[variables('receiverSubject')]",
-                                    "routeKey": "@outputs('ComposeRouteKey')"
+                                    "routeKey": "@outputs('ComposeIngressContext')?['routeKey']"
                                   }
                                 }
                               }
@@ -9318,7 +9379,8 @@
         }
       },
       "dependsOn": [
-        "[resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name))]"
+        "[resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name))]",
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('logicAppResources').commonResourceGroupName), 'Microsoft.Resources/deployments', format('{0}_blob_container', deployment().name))]"
       ]
     },
     {
