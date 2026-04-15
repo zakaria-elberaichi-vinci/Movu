@@ -109,7 +109,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
         }
       }
       actions: {
-        RunTry: {
+        Try: {
           type: 'Scope'
           runAfter: {}
           actions: {
@@ -368,10 +368,10 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
             }
           }
         }
-        RunCatch: {
+        Catch: {
           type: 'Scope'
           runAfter: {
-            RunTry: [
+            Try: [
               'Failed'
               'TimedOut'
             ]

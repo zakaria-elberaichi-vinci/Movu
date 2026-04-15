@@ -139,10 +139,10 @@ module receiverLogicApp 'la-rcv/la-rcv-warehousing-partner-webhook.bicep' = {
       orchestratorTopicName: serviceBusNames.orchestratorTopicName
       receiverSubject: 'rcv-warehousing-partner-webhook'
       webhookRoutes: {
-        'movu.wmtord': {
+        'movu.wmtoco': {
           domain: 'movu'
           action: 'webhook'
-          service: 'wmtord'
+          service: 'wmtoco'
           version: messageVersion
         }
       }

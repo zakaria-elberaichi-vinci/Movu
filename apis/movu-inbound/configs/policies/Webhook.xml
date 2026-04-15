@@ -25,7 +25,7 @@
             var orderId = (string)(requestBody["orderId"] ?? payload?["order"] ?? payload?["id"]);
 
             requestBody["partnerKey"] = "movu";
-            requestBody["webhookType"] = "wmtord";
+            requestBody["webhookType"] = "wmtoco";
             requestBody["correlationId"] = correlationId;
             requestBody["orderId"] = orderId;
             requestBody["notificationType"] = requestBody["notificationType"] ?? notification?["notificationType"];

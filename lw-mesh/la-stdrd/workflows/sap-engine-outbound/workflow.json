@@ -39,7 +39,7 @@
         },
         "runAfter": {}
       },
-      "RunTry": {
+      "Try": {
         "type": "Scope",
         "actions": {
           "BuildProcessorRequest": {
@@ -98,7 +98,10 @@
             "type": "If",
             "expression": {
               "not": {
-                "equals": ["@body('ParseProcessorResponse')?['status']", "Succeeded"]
+                "equals": [
+                  "@body('ParseProcessorResponse')?['status']",
+                  "Succeeded"
+                ]
               }
             },
             "actions": {
@@ -156,7 +159,7 @@
           "ParseEngineMessage": ["SUCCEEDED"]
         }
       },
-      "RunCatch": {
+      "Catch": {
         "type": "Scope",
         "actions": {
           "PublishErrorEvent": {
@@ -204,7 +207,7 @@
           }
         },
         "runAfter": {
-          "RunTry": ["FAILED", "TIMEDOUT"]
+          "Try": ["FAILED", "TIMEDOUT"]
         }
       }
     },
@@ -212,4 +215,3 @@
   },
   "kind": "Stateful"
 }
-

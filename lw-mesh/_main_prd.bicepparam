@@ -36,7 +36,7 @@ param logicAppResources = {
         filter: {
           domain: 'sap'
           action: 'inbound'
-          service: 'wmtoid01'
+          service: 'wmtoco'
           version: '1.0'
         }
       }

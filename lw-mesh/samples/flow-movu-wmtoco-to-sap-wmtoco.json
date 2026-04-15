@@ -1,29 +1,29 @@
 {
-  "id": "flow-movu-wmtord-to-sap-wmtoid01-v1",
+  "id": "flow-movu-wmtoco-to-sap-wmtoco-v1",
   "active": true,
   "docType": "meshFlow",
   "schemaVersion": "1.0",
-  "name": "movu-wmtord-to-sap-wmtoid01",
+  "name": "movu-wmtoco-to-sap-wmtoco",
   "lookup": {
     "domain": "movu",
     "action": "webhook",
-    "service": "wmtord",
+    "service": "wmtoco",
     "version": "1.0"
   },
   "routing": {
     "engine": {
       "topicName": "sbst-mesh-warehousing-engine",
-      "label": "engine.movu-wmtord-to-sap-wmtoid01",
+      "label": "engine.movu-wmtoco-to-sap-wmtoco",
       "userProperties": {
         "domain": "sap",
         "action": "inbound",
-        "service": "wmtoid01",
+        "service": "wmtoco",
         "version": "1.0"
       }
     }
   },
   "processor": {
-    "functionName": "processMovuWmtordToSapWmtoid01"
+    "functionName": "processMovuWmtocoToSapWmtoco"
   },
   "wrapper": {
     "functionName": "wrapperFunction",
@@ -36,7 +36,7 @@
     "serviceBus": {
       "entityName": "sbst-pubsub-app-integration-bemovu1120-dev01",
       "contentType": "application/json",
-      "label": "send-idoc-async.sap.WMTOID01",
+      "label": "send-idoc-async.sap.WMTOCO",
       "userProperties": {
         "domain": "SAP",
         "action": "Send",

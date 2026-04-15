@@ -39,7 +39,7 @@
         },
         "runAfter": {}
       },
-      "RunTry": {
+      "Try": {
         "type": "Scope",
         "actions": {
           "BuildWrapperRequest": {
@@ -188,7 +188,10 @@
             "type": "If",
             "expression": {
               "not": {
-                "equals": ["@body('ParseProcessorResponse')?['status']", "Succeeded"]
+                "equals": [
+                  "@body('ParseProcessorResponse')?['status']",
+                  "Succeeded"
+                ]
               }
             },
             "actions": {
@@ -211,7 +214,10 @@
           "ValidateDispatchType": {
             "type": "If",
             "expression": {
-              "equals": ["@body('ParseProcessorResponse')?['dispatch']?['type']", "serviceBus"]
+              "equals": [
+                "@body('ParseProcessorResponse')?['dispatch']?['type']",
+                "serviceBus"
+              ]
             },
             "actions": {},
             "else": {
@@ -294,7 +300,7 @@
           "ParseEngineMessage": ["SUCCEEDED"]
         }
       },
-      "RunCatch": {
+      "Catch": {
         "type": "Scope",
         "actions": {
           "PublishErrorEvent": {
@@ -342,7 +348,7 @@
           }
         },
         "runAfter": {
-          "RunTry": ["FAILED", "TIMEDOUT"]
+          "Try": ["FAILED", "TIMEDOUT"]
         }
       }
     },
