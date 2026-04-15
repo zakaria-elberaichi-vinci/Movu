@@ -275,7 +275,7 @@
                     "eventType": "Trigger Successful",
                     "id": "@{guid()}",
                     "metadataVersion": "1",
-                    "subject": "@{body('ParseEngineMessage')?['flow']?['observability']?['eventSubject']}"
+                    "subject": "eventgridtrigger"
                   }
                 ]
               },
@@ -316,7 +316,7 @@
                     "eventType": "Trigger Error",
                     "id": "@{guid()}",
                     "metadataVersion": "1",
-                    "subject": "@{body('ParseEngineMessage')?['flow']?['observability']?['eventSubject']}"
+                    "subject": "eventgridtrigger"
                   }
                 ]
               },

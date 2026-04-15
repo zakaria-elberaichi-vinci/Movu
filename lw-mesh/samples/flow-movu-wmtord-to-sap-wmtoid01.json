@@ -23,35 +23,12 @@
     }
   },
   "processor": {
-    "functionName": "processMovuWmtordToSapWmtoid01",
-    "mode": "sync",
-    "requestContractVersion": "1.0",
-    "supportsEnrichment": true,
-    "supportsMappings": true,
-    "supportsDispatch": true
+    "functionName": "processMovuWmtordToSapWmtoid01"
   },
   "wrapper": {
     "functionName": "wrapperFunction",
     "sourceFormat": "json",
-    "targetFormat": "json",
-    "output": {
-      "fullFilePath": "mesh-wrapper/movu/wmtord/{correlationId}.json"
-    }
-  },
-  "source": {
-    "transport": "serviceBus",
-    "payloadKind": "jsonMessage",
-    "body": {
-      "orderIdField": "orderId",
-      "notificationPayloadField": "payload"
-    },
-    "userProperties": {
-      "domain": "Domain",
-      "action": "Action",
-      "service": "Service",
-      "version": "Version",
-      "correlationId": "correlationId"
-    }
+    "targetFormat": "json"
   },
   "target": {
     "system": "sap",
@@ -67,9 +44,5 @@
         "version": "1.0"
       }
     }
-  },
-  "observability": {
-    "businessFlow": "lw-mesh",
-    "eventSubject": "eventgridtrigger"
   }
 }

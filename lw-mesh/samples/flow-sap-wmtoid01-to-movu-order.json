@@ -23,43 +23,6 @@
     }
   },
   "processor": {
-    "flowKey": "movu-id-order-lines",
-    "functionName": "processSapWmtoid01ToMovuOrder",
-    "mode": "sync",
-    "requestContractVersion": "1.0",
-    "supportsEnrichment": true,
-    "supportsMappings": true,
-    "supportsDispatch": true
-  },
-  "source": {
-    "transport": "serviceBus",
-    "payloadKind": "blobReference",
-    "body": {
-      "blobFilePathField": "blob-filepath",
-      "blobFileNameField": "blob-filename"
-    },
-    "userProperties": {
-      "domain": "Domain",
-      "action": "Action",
-      "service": "Service",
-      "version": "Version",
-      "correlationId": "correlationId",
-      "receiverPartner": "RCVPRN"
-    }
-  },
-  "target": {
-    "system": "movu",
-    "transport": "api",
-    "api": {
-      "apiName": "api-outbound-movu",
-      "operationName": "UpsertOrder",
-      "operationPath": "/api/v3/orders",
-      "method": "POST",
-      "contentType": "application/json"
-    }
-  },
-  "observability": {
-    "businessFlow": "lw-mesh",
-    "eventSubject": "eventgridtrigger"
+    "flowKey": "movu-id-order-lines"
   }
 }

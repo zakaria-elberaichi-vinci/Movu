@@ -165,7 +165,7 @@
                           "eventType": "Trigger Successful",
                           "id": "@{guid()}",
                           "metadataVersion": "1",
-                          "subject": "@{body('Parse_Flow_Response')?['flow']?['observability']?['eventSubject']}"
+                          "subject": "eventgridtrigger"
                         }
                       ]
                     },

@@ -1,0 +1,11 @@
+{
+  "status": "Succeeded",
+  "correlationId": "live-smoke-movu-20260407T120056Z",
+  "traceId": "372abd9b1eb5c54d143ff40590525a8c",
+  "timestampUtc": "2026-04-15T09:40:12.613Z",
+  "trackedProperties": {
+    "businessProcessIdType1": "orderId",
+    "businessProcessId1": "O-260407120056",
+    "idocNumber": "1000000290452549"
+  }
+}
