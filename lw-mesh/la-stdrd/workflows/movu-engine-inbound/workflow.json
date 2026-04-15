@@ -49,8 +49,8 @@
               "sourceFormat": "@body('ParseEngineMessage')?['flow']?['wrapper']?['sourceFormat']",
               "targetFormat": "@body('ParseEngineMessage')?['flow']?['wrapper']?['targetFormat']",
               "input": {
-                "fullFilePath": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-filepath']",
-                "fileName": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-filename']"
+                "fullFilePath": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath']",
+                "fileName": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-fileName']"
               },
               "context": {
                 "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
