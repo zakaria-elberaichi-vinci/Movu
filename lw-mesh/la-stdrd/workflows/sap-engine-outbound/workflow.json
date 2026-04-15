@@ -24,7 +24,7 @@
       "ParseEngineMessage": {
         "type": "ParseJson",
         "inputs": {
-          "content": "@json(triggerBody()?['contentData'])",
+          "content": "@triggerBody()?['contentData']",
           "schema": {
             "type": "object",
             "properties": {
@@ -34,7 +34,7 @@
               "input": { "type": "object" },
               "flow": { "type": "object" }
             },
-            "required": ["correlationId", "flow"]
+            "required": ["flow"]
           }
         },
         "runAfter": {}
@@ -45,7 +45,7 @@
           "BuildProcessorRequest": {
             "type": "Compose",
             "inputs": {
-              "correlationId": "@body('ParseEngineMessage')?['correlationId']",
+              "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
               "flowId": "@body('ParseEngineMessage')?['flowId']",
               "flowName": "@body('ParseEngineMessage')?['flowName']",
               "input": "@body('ParseEngineMessage')?['input']",
@@ -126,7 +126,7 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{body('ParseEngineMessage')?['correlationId']}",
+                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -167,7 +167,7 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{body('ParseEngineMessage')?['correlationId']}",
+                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",

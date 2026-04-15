@@ -163,7 +163,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                   'Succeeded'
                 ]
               }
-              inputs: '@body(\'ParseRequest\')'
+              inputs: '@removeProperty(body(\'ParseRequest\'), \'correlationId\')'
             }
             ComposeRouteKey: {
               type: 'Compose'
@@ -298,6 +298,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                           Action: '@outputs(\'ComposeResolvedRoute\')?[\'action\']'
                           Service: '@outputs(\'ComposeResolvedRoute\')?[\'service\']'
                           Version: '@outputs(\'ComposeResolvedRoute\')?[\'version\']'
+                          correlationId: '@outputs(\'ComposeCorrelationId\')'
                         }
                       }
                       path: '/@{encodeURIComponent(\'${orchestratorTopicName}\')}/messages'

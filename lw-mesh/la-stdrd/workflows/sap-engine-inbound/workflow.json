@@ -24,7 +24,7 @@
       "ParseEngineMessage": {
         "type": "ParseJson",
         "inputs": {
-          "content": "@json(triggerBody()?['contentData'])",
+          "content": "@triggerBody()?['contentData']",
           "schema": {
             "type": "object",
             "properties": {
@@ -34,7 +34,7 @@
               "input": { "type": "object" },
               "flow": { "type": "object" }
             },
-            "required": ["correlationId", "flow"]
+            "required": ["flow"]
           }
         },
         "runAfter": {}
@@ -53,7 +53,7 @@
                 "fileName": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-filename']"
               },
               "context": {
-                "correlationId": "@body('ParseEngineMessage')?['correlationId']",
+                "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
                 "flowId": "@body('ParseEngineMessage')?['flowId']",
                 "flowName": "@body('ParseEngineMessage')?['flowName']"
               }
@@ -122,7 +122,7 @@
           "BuildProcessorRequest": {
             "type": "Compose",
             "inputs": {
-              "correlationId": "@body('ParseEngineMessage')?['correlationId']",
+              "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
               "flowId": "@body('ParseEngineMessage')?['flowId']",
               "flowName": "@body('ParseEngineMessage')?['flowName']",
               "input": "@body('ParseWrapperResponse')",
@@ -240,7 +240,7 @@
                 "message": {
                   "contentData": "@string(body('ParseProcessorResponse')?['dispatch']?['contentData'])",
                   "contentType": "@body('ParseProcessorResponse')?['dispatch']?['contentType']",
-                  "correlationId": "@body('ParseEngineMessage')?['correlationId']",
+                  "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
                   "messageId": "@guid()",
                   "label": "@body('ParseProcessorResponse')?['dispatch']?['label']",
                   "userProperties": "@body('ParseProcessorResponse')?['dispatch']?['userProperties']"
@@ -264,7 +264,7 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{body('ParseEngineMessage')?['correlationId']}",
+                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -305,7 +305,7 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{body('ParseEngineMessage')?['correlationId']}",
+                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",

@@ -24,7 +24,7 @@
       "ParseEngineMessage": {
         "type": "ParseJson",
         "inputs": {
-          "content": "@json(triggerBody()?['contentData'])",
+          "content": "@triggerBody()?['contentData']",
           "schema": {
             "type": "object",
             "properties": {
@@ -46,7 +46,7 @@
               },
               "flow": { "type": "object" }
             },
-            "required": ["correlationId", "input", "flow"]
+            "required": ["input", "flow"]
           }
         },
         "runAfter": {}
@@ -177,7 +177,7 @@
                     "message": {
                       "contentData": "@string(outputs('SelectServiceBusMessage')?['contentData'])",
                       "contentType": "@outputs('SelectServiceBusMessage')?['contentType']",
-                      "correlationId": "@body('ParseFlowResponse')?['correlationId']",
+                      "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
                       "messageId": "@guid()",
                       "label": "@outputs('SelectServiceBusMessage')?['label']",
                       "userProperties": "@outputs('SelectServiceBusMessage')?['userProperties']"
@@ -206,7 +206,7 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{body('ParseFlowResponse')?['correlationId']}",
+                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -260,7 +260,7 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{body('ParseEngineMessage')?['correlationId']}",
+                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
