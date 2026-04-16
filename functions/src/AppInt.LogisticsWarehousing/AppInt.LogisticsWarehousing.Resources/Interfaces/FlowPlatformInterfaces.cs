@@ -43,7 +43,7 @@ public interface IFlowExecutionHandler<TInput, TOutput> : IFlowExecutionHandler<
 {
     Type InputType { get; }
 
-    new Task<TOutput> HandleAsync(TInput input, FlowExecutionContext context, CancellationToken cancellationToken);
+    Task<TOutput> HandleAsync(TInput input, FlowExecutionContext context, CancellationToken cancellationToken);
 }
 
 public interface IFlowRegistry
