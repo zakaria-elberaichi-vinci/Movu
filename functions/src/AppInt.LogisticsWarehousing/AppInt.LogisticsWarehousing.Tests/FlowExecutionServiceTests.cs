@@ -307,6 +307,93 @@ public sealed class FlowExecutionServiceTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_Should_Omit_Priority_When_Due_Is_Missing()
+    {
+        var idocXml = @"<?xml version=""1.0"" encoding=""UTF-8""?>
+<ZWMTOID01_EWMS>
+  <IDOC>
+    <E1LTORH>
+      <BETYP>I</BETYP>
+      <LZNUM>TO-12345</LZNUM>
+      <TANUM>987654321</TANUM>
+      <REFNR>REF-001</REFNR>
+      <LGTOR>GATE-01</LGTOR>
+      <PLDAT>00000000</PLDAT>
+      <PZEIT>000000</PZEIT>
+      <TAPRI>5</TAPRI>
+      <E1LTORI>
+        <MATNR>000000000012345678</MATNR>
+        <CHARG>BATCH001</CHARG>
+        <BESTQ>A</BESTQ>
+        <NLENR>HU-IN-001</NLENR>
+        <Z1LTORI>
+          <VSOLA>100</VSOLA>
+          <ALTME>EA</ALTME>
+          <BRGEW>150.5</BRGEW>
+        </Z1LTORI>
+        <ZMATMAS_CLAF>
+          <ATNAM>PALLET_LENGTH_CM</ATNAM>
+          <AUSP1>120</AUSP1>
+        </ZMATMAS_CLAF>
+        <ZMATMAS_CLAF>
+          <ATNAM>PALLET_WIDTH_CM</ATNAM>
+          <AUSP1>80</AUSP1>
+        </ZMATMAS_CLAF>
+        <ZMATMAS_CLAF>
+          <ATNAM>PALLET_HEIGHT_CM</ATNAM>
+          <AUSP1>100</AUSP1>
+        </ZMATMAS_CLAF>
+        <Z1MOVU_STCAT>
+          <MOV_STCAT>CAT1</MOV_STCAT>
+          <MOV_CRTYP>EURO</MOV_CRTYP>
+        </Z1MOVU_STCAT>
+      </E1LTORI>
+    </E1LTORH>
+  </IDOC>
+</ZWMTOID01_EWMS>";
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc.xml", idocXml);
+
+        string? capturedRequestBody = null;
+        var httpClientFactory = new StubHttpClientFactory(
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                ReasonPhrase = "Created"
+            },
+            onRequest: (_, requestBody) => capturedRequestBody = requestBody);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuIdOrderLines,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "idoc.xml"
+                })
+            },
+            new RequestExecutionMetadata("corr-movu-priority", "trace-movu-priority"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>();
+        capturedRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var payloadDocument = JsonDocument.Parse(capturedRequestBody!);
+        var root = payloadDocument.RootElement;
+        root.TryGetProperty("due", out _).Should().BeFalse();
+        root.TryGetProperty("priority", out _).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ExecuteAsync_Should_Reject_Invalid_ClaimsCheck_Input_For_XDocument_Flow()
     {
         await using var serviceProvider = TestServiceProviderFactory.Create(new InMemoryBlobStorageGateway());

@@ -172,6 +172,14 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         // Priority
         var priorityValue = hdr.Element("TAPRI")?.Value;
         int? priority = !string.IsNullOrEmpty(priorityValue) && int.TryParse(priorityValue, out var p) ? p : null;
+        if (priority is not null && string.IsNullOrEmpty(dueValue))
+        {
+            _logger.LogWarning(
+                "Skipping priority '{Priority}' because due date is missing for order '{OrderId}'",
+                priority,
+                orderId);
+            priority = null;
+        }
 
         // Gate header value
         var gateHdr = Normalize(hdr.Element("LGTOR")?.Value);
