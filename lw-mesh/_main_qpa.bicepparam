@@ -6,8 +6,6 @@ param logicAppResources = {
   displayName: 'LW Mesh'
   businessFlow: 'lw-mesh'
   resourceGroup: 'rg-appint-qpa-we-lw'
-  commonResourceGroupName: 'rg-appint-qpa-we-common'
-  infraResourceGroupName: 'rg-appint-qpa-we-infra'
   serviceBus: {
     messageVersion: '1.0'
     sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-qpa01'

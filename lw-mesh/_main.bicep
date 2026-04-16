@@ -24,7 +24,7 @@ var receiverLogicAppName = 'la-${catalog.outputs.infra.naming.infix}-rcv-${logic
 
 module receiverBlobContainer 'modules/blob-container-existing-storage.bicep' = {
   name: '${deployment().name}_blob_container'
-  scope: resourceGroup(logicAppResources.infraResourceGroupName)
+  scope: resourceGroup('rg-app-integration-${logicAppResources.environment}-infra')
   params: {
     containerName: receiverBlobContainerName
     storageAccountName: flowInputStorageAccountName
