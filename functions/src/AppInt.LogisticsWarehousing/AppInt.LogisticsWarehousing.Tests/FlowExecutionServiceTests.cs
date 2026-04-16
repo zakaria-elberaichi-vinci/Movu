@@ -250,10 +250,14 @@ public sealed class FlowExecutionServiceTests
             CancellationToken.None);
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
-        outcome.TrackedProperties.Should().ContainKey("messageType").WhoseValue.Should().Be("WMTORD");
-        outcome.TrackedProperties.Should().ContainKey("idocType").WhoseValue.Should().Be("WMTOID01");
-        outcome.TrackedProperties.Should().ContainKey("receiverPort").WhoseValue.Should().Be("AZ_VARIOUS");
-        outcome.TrackedProperties.Should().ContainKey("receiverPartner").WhoseValue.Should().Be("BEMOVU1120");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("messageType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMTORD");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("receiverPort");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("AZ_VARIOUS");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("idocType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("WMTOID01");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("RCVPRN");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("bemovu1120");
 
         var responseFactory = new FlowResponseFactory();
         var response = responseFactory.CreateSuccess(
@@ -679,10 +683,14 @@ public sealed class FlowExecutionServiceTests
             includeExceptionDetails: false);
 
         response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
-        response.TrackedProperties.Should().ContainKey("messageType").WhoseValue.Should().Be("WMTORD");
-        response.TrackedProperties.Should().ContainKey("idocType").WhoseValue.Should().Be("WMTOID01");
-        response.TrackedProperties.Should().ContainKey("receiverPort").WhoseValue.Should().Be("AZ_VARIOUS");
-        response.TrackedProperties.Should().ContainKey("receiverPartner").WhoseValue.Should().Be("BEMOVU1120");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("messageType");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMTORD");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("receiverPort");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("AZ_VARIOUS");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("idocType");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("WMTOID01");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("RCVPRN");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("bemovu1120");
     }
 
     [Fact]

@@ -115,18 +115,22 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
     {
         var idocElement = GetIdocElement(idocDocument);
         var controlRecord = idocElement?.Element("EDI_DC40");
-        var headerRecord = idocElement?.Element("E1LTORH");
-
-        var betyp = Normalize(headerRecord?.Element("BETYP")?.Value);
-        var lznum = Normalize(headerRecord?.Element("LZNUM")?.Value);
+        var messageType = Normalize(controlRecord?.Element("MESTYP")?.Value) ?? string.Empty;
+        var receiverPort = Normalize(controlRecord?.Element("RCVPOR")?.Value) ?? string.Empty;
+        var idocType = Normalize(controlRecord?.Element("IDOCTYP")?.Value) ?? string.Empty;
+        var receiverPartner = Normalize(controlRecord?.Element("RCVPRN")?.Value) ?? string.Empty;
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["idocNumber"] = Normalize(controlRecord?.Element("DOCNUM")?.Value) ?? string.Empty,
-            ["messageType"] = Normalize(controlRecord?.Element("MESTYP")?.Value) ?? string.Empty,
-            ["idocType"] = Normalize(controlRecord?.Element("IDOCTYP")?.Value) ?? string.Empty,
-            ["receiverPort"] = Normalize(controlRecord?.Element("RCVPOR")?.Value) ?? string.Empty,
-            ["receiverPartner"] = Normalize(controlRecord?.Element("RCVPRN")?.Value) ?? string.Empty
+            ["BusinessProcessIdType1"] = "messageType",
+            ["BusinessProcessId1"] = messageType,
+            ["BusinessProcessIdType2"] = "receiverPort",
+            ["BusinessProcessId2"] = receiverPort,
+            ["BusinessProcessIdType3"] = "idocType",
+            ["BusinessProcessId3"] = idocType,
+            ["BusinessProcessIdType4"] = "RCVPRN",
+            ["BusinessProcessId4"] = receiverPartner.ToLowerInvariant()
         };
     }
 
