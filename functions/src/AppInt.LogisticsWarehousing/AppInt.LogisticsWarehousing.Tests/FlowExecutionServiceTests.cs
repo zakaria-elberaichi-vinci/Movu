@@ -250,8 +250,6 @@ public sealed class FlowExecutionServiceTests
             CancellationToken.None);
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
-        outcome.TrackedProperties.Should().ContainKey("businessProcessIdType1").WhoseValue.Should().Be("orderId");
-        outcome.TrackedProperties.Should().ContainKey("businessProcessId1").WhoseValue.Should().Be("I-TO-0002242283");
         outcome.TrackedProperties.Should().ContainKey("messageType").WhoseValue.Should().Be("WMTORD");
         outcome.TrackedProperties.Should().ContainKey("idocType").WhoseValue.Should().Be("WMTOID01");
         outcome.TrackedProperties.Should().ContainKey("receiverPort").WhoseValue.Should().Be("AZ_VARIOUS");
@@ -681,8 +679,6 @@ public sealed class FlowExecutionServiceTests
             includeExceptionDetails: false);
 
         response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
-        response.TrackedProperties.Should().ContainKey("businessProcessIdType1").WhoseValue.Should().Be("orderId");
-        response.TrackedProperties.Should().ContainKey("businessProcessId1").WhoseValue.Should().Be("I-TO-0002242283");
         response.TrackedProperties.Should().ContainKey("messageType").WhoseValue.Should().Be("WMTORD");
         response.TrackedProperties.Should().ContainKey("idocType").WhoseValue.Should().Be("WMTOID01");
         response.TrackedProperties.Should().ContainKey("receiverPort").WhoseValue.Should().Be("AZ_VARIOUS");

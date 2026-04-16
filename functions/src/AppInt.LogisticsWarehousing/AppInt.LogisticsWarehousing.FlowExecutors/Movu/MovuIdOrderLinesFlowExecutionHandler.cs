@@ -123,7 +123,6 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["idocNumber"] = Normalize(controlRecord?.Element("DOCNUM")?.Value) ?? string.Empty,
-            ["businessProcessIdType1"] = "orderId",
             ["messageType"] = Normalize(controlRecord?.Element("MESTYP")?.Value) ?? string.Empty,
             ["idocType"] = Normalize(controlRecord?.Element("IDOCTYP")?.Value) ?? string.Empty,
             ["receiverPort"] = Normalize(controlRecord?.Element("RCVPOR")?.Value) ?? string.Empty,
