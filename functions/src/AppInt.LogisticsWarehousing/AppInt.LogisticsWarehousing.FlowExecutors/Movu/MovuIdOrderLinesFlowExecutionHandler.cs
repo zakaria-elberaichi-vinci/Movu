@@ -119,15 +119,15 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
 
         var betyp = Normalize(headerRecord?.Element("BETYP")?.Value);
         var lznum = Normalize(headerRecord?.Element("LZNUM")?.Value);
-        var businessProcessId1 = !string.IsNullOrEmpty(betyp) && !string.IsNullOrEmpty(lznum)
-            ? $"{betyp}-{lznum}"
-            : string.Empty;
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["idocNumber"] = Normalize(controlRecord?.Element("DOCNUM")?.Value) ?? string.Empty,
             ["businessProcessIdType1"] = "orderId",
-            ["businessProcessId1"] = businessProcessId1
+            ["messageType"] = Normalize(controlRecord?.Element("MESTYP")?.Value) ?? string.Empty,
+            ["idocType"] = Normalize(controlRecord?.Element("IDOCTYP")?.Value) ?? string.Empty,
+            ["receiverPort"] = Normalize(controlRecord?.Element("RCVPOR")?.Value) ?? string.Empty,
+            ["receiverPartner"] = Normalize(controlRecord?.Element("RCVPRN")?.Value) ?? string.Empty
         };
     }
 
