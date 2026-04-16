@@ -1,4 +1,5 @@
 using System.Net;
+using System.Text;
 using System.Text.Json;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
@@ -19,6 +20,8 @@ namespace AppInt.LogisticsWarehousing.Tests;
 
 public sealed class FlowExecutionServiceTests
 {
+    private const string MovuOrdersBaseUrl = "https://test-movu-apim.azure-api.net/movu-outbound/api/v3/orders";
+
     [Fact]
     public async Task ExecuteAsync_Should_Ping_Google_And_Return_All_Traces()
     {
@@ -208,6 +211,157 @@ public sealed class FlowExecutionServiceTests
         result.Success.Should().BeTrue();
         result.MovuOrderId.Should().Be("O-12345");
         result.OrderLineCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Patch_When_Movu_Order_Already_Exists()
+    {
+        var idocXml = BuildMovuIdocWithQuantity("100");
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc.xml", idocXml);
+
+        var requests = new List<(string Method, string Url, string? SubscriptionKey)>();
+        var httpClientFactory = new StubHttpClientFactory(
+            new[]
+            {
+                CreateResponse(HttpStatusCode.OK, @"{""id"":""I-TO-12345""}", "OK"),
+                CreateResponse(HttpStatusCode.OK, @"{""patched"":true}", "OK")
+            },
+            onRequest: (request, _) =>
+            {
+                requests.Add((
+                    request.Method.Method,
+                    request.RequestUri?.ToString() ?? string.Empty,
+                    request.Headers.TryGetValues("Ocp-Apim-Subscription-Key", out var values) ? values.SingleOrDefault() : null));
+            });
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuIdOrderLines,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "idoc.xml"
+                })
+            },
+            new RequestExecutionMetadata("corr-movu-patch", "trace-movu-patch"),
+            CancellationToken.None);
+
+        var result = outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
+        result.ResponsePayload.Should().Contain(@"""patched"":true");
+        requests.Select(r => r.Method).Should().Equal("GET", "PATCH");
+        requests.Select(r => r.Url).Should().Equal(
+            $"{MovuOrdersBaseUrl}/I-TO-12345",
+            $"{MovuOrdersBaseUrl}/I-TO-12345");
+        requests.Should().OnlyContain(r => r.SubscriptionKey == "test-subscription-key");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Post_When_Movu_Order_Does_Not_Exist()
+    {
+        var idocXml = BuildMovuIdocWithQuantity("100");
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc.xml", idocXml);
+
+        var requests = new List<(string Method, string Url)>();
+        var httpClientFactory = new StubHttpClientFactory(
+            new[]
+            {
+                CreateResponse(HttpStatusCode.NotFound, @"{""error"":""not_found""}", "Not Found"),
+                CreateResponse(HttpStatusCode.Created, @"{""created"":true}", "Created")
+            },
+            onRequest: (request, _) =>
+            {
+                requests.Add((
+                    request.Method.Method,
+                    request.RequestUri?.ToString() ?? string.Empty));
+            });
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuIdOrderLines,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "idoc.xml"
+                })
+            },
+            new RequestExecutionMetadata("corr-movu-post", "trace-movu-post"),
+            CancellationToken.None);
+
+        var result = outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
+        result.ResponsePayload.Should().Contain(@"""created"":true");
+        requests.Select(r => r.Method).Should().Equal("GET", "POST");
+        requests.Select(r => r.Url).Should().Equal(
+            $"{MovuOrdersBaseUrl}/I-TO-12345",
+            MovuOrdersBaseUrl);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Patch_After_Post_Conflict_When_Order_Was_Created_In_Parallel()
+    {
+        var idocXml = BuildMovuIdocWithQuantity("100");
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc.xml", idocXml);
+
+        var requests = new List<(string Method, string Url)>();
+        var httpClientFactory = new StubHttpClientFactory(
+            new[]
+            {
+                CreateResponse(HttpStatusCode.NotFound, @"{""error"":""not_found""}", "Not Found"),
+                CreateResponse(HttpStatusCode.Conflict, @"{""error"":""already_exists""}", "Conflict"),
+                CreateResponse(HttpStatusCode.OK, @"{""patchedAfterConflict"":true}", "OK")
+            },
+            onRequest: (request, _) =>
+            {
+                requests.Add((
+                    request.Method.Method,
+                    request.RequestUri?.ToString() ?? string.Empty));
+            });
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuIdOrderLines,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "idoc.xml"
+                })
+            },
+            new RequestExecutionMetadata("corr-movu-patch-after-conflict", "trace-movu-patch-after-conflict"),
+            CancellationToken.None);
+
+        var result = outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
+        result.ResponsePayload.Should().Contain(@"""patchedAfterConflict"":true");
+        requests.Select(r => r.Method).Should().Equal("GET", "POST", "PATCH");
+        requests.Select(r => r.Url).Should().Equal(
+            $"{MovuOrdersBaseUrl}/I-TO-12345",
+            MovuOrdersBaseUrl,
+            $"{MovuOrdersBaseUrl}/I-TO-12345");
     }
 
     [Fact]
@@ -475,6 +629,24 @@ public sealed class FlowExecutionServiceTests
   </IDOC>
 </ZWMTOID01_EWMS>";
 
+    private static HttpResponseMessage CreateResponse(
+        HttpStatusCode statusCode,
+        string? body = null,
+        string? reasonPhrase = null)
+    {
+        var response = new HttpResponseMessage(statusCode)
+        {
+            ReasonPhrase = reasonPhrase
+        };
+
+        if (body is not null)
+        {
+            response.Content = new StringContent(body, Encoding.UTF8, "application/json");
+        }
+
+        return response;
+    }
+
     private sealed class StubHttpClientFactory : IHttpClientFactory
     {
         private readonly HttpClient _client;
@@ -483,7 +655,14 @@ public sealed class FlowExecutionServiceTests
             HttpResponseMessage responseMessage,
             Action<HttpRequestMessage, string?>? onRequest = null)
         {
-            _client = new HttpClient(new StubHttpMessageHandler(responseMessage, onRequest), disposeHandler: true);
+            _client = new HttpClient(new StubHttpMessageHandler(new[] { responseMessage }, onRequest), disposeHandler: true);
+        }
+
+        public StubHttpClientFactory(
+            IReadOnlyList<HttpResponseMessage> responseMessages,
+            Action<HttpRequestMessage, string?>? onRequest = null)
+        {
+            _client = new HttpClient(new StubHttpMessageHandler(responseMessages, onRequest), disposeHandler: true);
         }
 
         public HttpClient CreateClient(string name) => _client;
@@ -491,14 +670,22 @@ public sealed class FlowExecutionServiceTests
 
     private sealed class StubHttpMessageHandler : HttpMessageHandler
     {
-        private readonly HttpResponseMessage _responseMessage;
+        private readonly IReadOnlyList<ResponseTemplate> _responseTemplates;
         private readonly Action<HttpRequestMessage, string?>? _onRequest;
+        private int _requestCount;
 
         public StubHttpMessageHandler(
-            HttpResponseMessage responseMessage,
+            IReadOnlyList<HttpResponseMessage> responseMessages,
             Action<HttpRequestMessage, string?>? onRequest = null)
         {
-            _responseMessage = responseMessage;
+            if (responseMessages.Count == 0)
+            {
+                throw new ArgumentException("At least one response template is required.", nameof(responseMessages));
+            }
+
+            _responseTemplates = responseMessages
+                .Select(response => ResponseTemplate.From(response))
+                .ToList();
             _onRequest = onRequest;
         }
 
@@ -508,7 +695,37 @@ public sealed class FlowExecutionServiceTests
                 ? null
                 : await request.Content.ReadAsStringAsync(cancellationToken);
             _onRequest?.Invoke(request, requestBody);
-            return _responseMessage;
+
+            var templateIndex = Math.Min(_requestCount, _responseTemplates.Count - 1);
+            _requestCount++;
+            return _responseTemplates[templateIndex].ToHttpResponseMessage();
+        }
+
+        private sealed record ResponseTemplate(HttpStatusCode StatusCode, string? ReasonPhrase, string? Body)
+        {
+            public static ResponseTemplate From(HttpResponseMessage response)
+            {
+                var body = response.Content is null
+                    ? null
+                    : response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+
+                return new ResponseTemplate(response.StatusCode, response.ReasonPhrase, body);
+            }
+
+            public HttpResponseMessage ToHttpResponseMessage()
+            {
+                var response = new HttpResponseMessage(StatusCode)
+                {
+                    ReasonPhrase = ReasonPhrase
+                };
+
+                if (Body is not null)
+                {
+                    response.Content = new StringContent(Body, Encoding.UTF8, "application/json");
+                }
+
+                return response;
+            }
         }
     }
 }
