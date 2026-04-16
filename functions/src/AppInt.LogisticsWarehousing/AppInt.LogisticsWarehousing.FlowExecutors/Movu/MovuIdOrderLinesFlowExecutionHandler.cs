@@ -3,6 +3,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.Resources.Abstractions;
+using AppInt.LogisticsWarehousing.Resources.Helpers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using Microsoft.Extensions.Logging;
@@ -271,9 +272,15 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         var bestq = Normalize(line.Element("BESTQ")?.Value);
         var quality = string.IsNullOrEmpty(bestq) ? "A" : bestq;
 
-        // Quantity
+        // Quantity is expected as nullable int by the Movu API.
         var vsola = Normalize(line.Element("Z1LTORI")?.Element("VSOLA")?.Value);
-        double? quantity = !string.IsNullOrEmpty(vsola) && double.TryParse(vsola, out var q) ? q : null;
+        var quantity = NumericParsingHelper.ParseNullableIntInvariant(vsola);
+        if (!string.IsNullOrEmpty(vsola) && quantity is null)
+        {
+            _logger.LogWarning(
+                "Skipping non-integer VSOLA value '{Vsola}' for Movu storageProfile.quantity",
+                vsola);
+        }
 
         // Carrier type
         var crtyp = Normalize((line.Element("Z1MOVU_STCAT")?.Element("MOV_CRTYP")?.Value));

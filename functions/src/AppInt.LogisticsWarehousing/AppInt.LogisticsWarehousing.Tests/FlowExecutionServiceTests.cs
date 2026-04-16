@@ -211,6 +211,102 @@ public sealed class FlowExecutionServiceTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_Should_Serialize_Integer_Quantity_For_Movu_Order_Lines()
+    {
+        var idocXml = BuildMovuIdocWithQuantity("100");
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc.xml", idocXml);
+
+        string? capturedRequestBody = null;
+        var httpClientFactory = new StubHttpClientFactory(
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                ReasonPhrase = "Created"
+            },
+            onRequest: (_, requestBody) => capturedRequestBody = requestBody);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuIdOrderLines,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "idoc.xml"
+                })
+            },
+            new RequestExecutionMetadata("corr-movu-integer", "trace-movu-integer"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>();
+        capturedRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var payloadDocument = JsonDocument.Parse(capturedRequestBody!);
+        var quantity = payloadDocument.RootElement
+            .GetProperty("orderLines")[0]
+            .GetProperty("storageProfile")
+            .GetProperty("quantity");
+
+        quantity.ValueKind.Should().Be(JsonValueKind.Number);
+        quantity.GetInt32().Should().Be(100);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Omit_Fractional_Quantity_For_Movu_Order_Lines()
+    {
+        var idocXml = BuildMovuIdocWithQuantity("0.100");
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc.xml", idocXml);
+
+        string? capturedRequestBody = null;
+        var httpClientFactory = new StubHttpClientFactory(
+            new HttpResponseMessage(HttpStatusCode.OK)
+            {
+                ReasonPhrase = "Created"
+            },
+            onRequest: (_, requestBody) => capturedRequestBody = requestBody);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuIdOrderLines,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "idoc.xml"
+                })
+            },
+            new RequestExecutionMetadata("corr-movu-fractional", "trace-movu-fractional"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>();
+        capturedRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var payloadDocument = JsonDocument.Parse(capturedRequestBody!);
+        var storageProfile = payloadDocument.RootElement
+            .GetProperty("orderLines")[0]
+            .GetProperty("storageProfile");
+
+        storageProfile.TryGetProperty("quantity", out _).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ExecuteAsync_Should_Reject_Invalid_ClaimsCheck_Input_For_XDocument_Flow()
     {
         await using var serviceProvider = TestServiceProviderFactory.Create(new InMemoryBlobStorageGateway());
@@ -251,13 +347,56 @@ public sealed class FlowExecutionServiceTests
         response.Error.Code.Should().Be("flow_execution_failed");
     }
 
+    private static string BuildMovuIdocWithQuantity(string quantity) =>
+        $@"<?xml version=""1.0"" encoding=""UTF-8""?>
+<ZWMTOID01_EWMS>
+  <IDOC>
+    <E1LTORH>
+      <BETYP>I</BETYP>
+      <LZNUM>TO-12345</LZNUM>
+      <TANUM>987654321</TANUM>
+      <REFNR>REF-001</REFNR>
+      <LGTOR>GATE-01</LGTOR>
+      <E1LTORI>
+        <MATNR>000000000012345678</MATNR>
+        <CHARG>BATCH001</CHARG>
+        <BESTQ>A</BESTQ>
+        <NLENR>HU-IN-001</NLENR>
+        <Z1LTORI>
+          <VSOLA>{quantity}</VSOLA>
+          <ALTME>EA</ALTME>
+          <BRGEW>150.5</BRGEW>
+        </Z1LTORI>
+        <ZMATMAS_CLAF>
+          <ATNAM>PALLET_LENGTH_CM</ATNAM>
+          <AUSP1>120</AUSP1>
+        </ZMATMAS_CLAF>
+        <ZMATMAS_CLAF>
+          <ATNAM>PALLET_WIDTH_CM</ATNAM>
+          <AUSP1>80</AUSP1>
+        </ZMATMAS_CLAF>
+        <ZMATMAS_CLAF>
+          <ATNAM>PALLET_HEIGHT_CM</ATNAM>
+          <AUSP1>100</AUSP1>
+        </ZMATMAS_CLAF>
+        <Z1MOVU_STCAT>
+          <MOV_STCAT>CAT1</MOV_STCAT>
+          <MOV_CRTYP>EURO</MOV_CRTYP>
+        </Z1MOVU_STCAT>
+      </E1LTORI>
+    </E1LTORH>
+  </IDOC>
+</ZWMTOID01_EWMS>";
+
     private sealed class StubHttpClientFactory : IHttpClientFactory
     {
         private readonly HttpClient _client;
 
-        public StubHttpClientFactory(HttpResponseMessage responseMessage)
+        public StubHttpClientFactory(
+            HttpResponseMessage responseMessage,
+            Action<HttpRequestMessage, string?>? onRequest = null)
         {
-            _client = new HttpClient(new StubHttpMessageHandler(responseMessage), disposeHandler: true);
+            _client = new HttpClient(new StubHttpMessageHandler(responseMessage, onRequest), disposeHandler: true);
         }
 
         public HttpClient CreateClient(string name) => _client;
@@ -266,15 +405,23 @@ public sealed class FlowExecutionServiceTests
     private sealed class StubHttpMessageHandler : HttpMessageHandler
     {
         private readonly HttpResponseMessage _responseMessage;
+        private readonly Action<HttpRequestMessage, string?>? _onRequest;
 
-        public StubHttpMessageHandler(HttpResponseMessage responseMessage)
+        public StubHttpMessageHandler(
+            HttpResponseMessage responseMessage,
+            Action<HttpRequestMessage, string?>? onRequest = null)
         {
             _responseMessage = responseMessage;
+            _onRequest = onRequest;
         }
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
-            return Task.FromResult(_responseMessage);
+            var requestBody = request.Content is null
+                ? null
+                : await request.Content.ReadAsStringAsync(cancellationToken);
+            _onRequest?.Invoke(request, requestBody);
+            return _responseMessage;
         }
     }
 }

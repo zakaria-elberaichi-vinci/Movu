@@ -100,7 +100,7 @@ public sealed class MovuStorageProfile
     public string? Quality { get; set; }
 
     [JsonPropertyName("quantity")]
-    public double? Quantity { get; set; }
+    public int? Quantity { get; set; }
 
     [JsonPropertyName("carrierType")]
     public string? CarrierType { get; set; }
