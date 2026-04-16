@@ -1,29 +1,43 @@
 param resourceInfix string
 param environmentShortName string
+param logicAppNameSuffix string
 param uamiResourceGroupName string
 param userAssignedIdentityName string
 param keyVaultName string
 param legacyKeyVaultName string
 param storageAccountName string
 param appInsightsName string
-param cosmosLogicApp object
-param flowExecuteFunction object
+param cosmosLogicAppName string
+param cosmosLogicAppResourceGroupName string
+param flowExecuteFunctionAppName string
+param flowExecuteFunctionResourceGroupName string
+param flowExecuteFunctionRoute string
 param flowInputStorageAccountName string
-param processorFunction object
-param wrapperFunction object
+param processorFunctionAppName string
+param processorFunctionResourceGroupName string
+param processorFunctionRoute string
+param wrapperFunctionAppName string
+param wrapperFunctionResourceGroupName string
+param wrapperFunctionRoute string
 param businessFlow string
 param messageVersion string
-param serviceBusNames object
-param logicAppResources object
+param orchestratorTopicName string
+param orchestratorSubscriptionName string
+param engineTopicName string
+param movuEngineOutboundSubscriptionName string
+param movuEngineInboundSubscriptionName string
+param sapEngineInboundSubscriptionName string
+param sapEngineOutboundSubscriptionName string
 param location string = resourceGroup().location
-param appServicePlan object
+param appServicePlanName string
+param appServicePlanResourceGroupName string
 
-var logicAppName = 'la-${resourceInfix}-standard-${logicAppResources.nameSuffix}'
+var logicAppName = 'la-${resourceInfix}-standard-${logicAppNameSuffix}'
 var cosmosGetFlowCallbackUrl = listCallbackUrl(
   resourceId(
-    cosmosLogicApp.resourceGroupName,
+    cosmosLogicAppResourceGroupName,
     'Microsoft.Web/sites/hostruntime/webhooks/api/workflows/triggers',
-    cosmosLogicApp.name,
+    cosmosLogicAppName,
     'runtime',
     'workflow',
     'management',
@@ -33,20 +47,20 @@ var cosmosGetFlowCallbackUrl = listCallbackUrl(
   '2023-01-01'
 ).value
 var processorExecuteFunctionHostDefaultKey = listKeys(
-  resourceId(processorFunction.resourceGroupName, 'Microsoft.Web/sites/host', processorFunction.appName, 'default'),
+  resourceId(processorFunctionResourceGroupName, 'Microsoft.Web/sites/host', processorFunctionAppName, 'default'),
   '2022-09-01'
 ).functionKeys.default
 var flowExecuteFunctionHostDefaultKey = listKeys(
-  resourceId(flowExecuteFunction.resourceGroupName, 'Microsoft.Web/sites/host', flowExecuteFunction.appName, 'default'),
+  resourceId(flowExecuteFunctionResourceGroupName, 'Microsoft.Web/sites/host', flowExecuteFunctionAppName, 'default'),
   '2022-09-01'
 ).functionKeys.default
-var processorExecuteFunctionUrl = 'https://${processorFunction.appName}.azurewebsites.net/api/${processorFunction.route}?code=${processorExecuteFunctionHostDefaultKey}'
-var flowExecuteFunctionUrl = 'https://${flowExecuteFunction.appName}.azurewebsites.net/api/${flowExecuteFunction.route}?code=${flowExecuteFunctionHostDefaultKey}'
+var processorExecuteFunctionUrl = 'https://${processorFunctionAppName}.azurewebsites.net/api/${processorFunctionRoute}?code=${processorExecuteFunctionHostDefaultKey}'
+var flowExecuteFunctionUrl = 'https://${flowExecuteFunctionAppName}.azurewebsites.net/api/${flowExecuteFunctionRoute}?code=${flowExecuteFunctionHostDefaultKey}'
 var wrapperExecuteFunctionHostDefaultKey = listKeys(
-  resourceId(wrapperFunction.resourceGroupName, 'Microsoft.Web/sites/host', wrapperFunction.appName, 'default'),
+  resourceId(wrapperFunctionResourceGroupName, 'Microsoft.Web/sites/host', wrapperFunctionAppName, 'default'),
   '2022-09-01'
 ).functionKeys.default
-var wrapperExecuteFunctionUrl = 'https://${wrapperFunction.appName}.azurewebsites.net/api/${wrapperFunction.route}?code=${wrapperExecuteFunctionHostDefaultKey}'
+var wrapperExecuteFunctionUrl = 'https://${wrapperFunctionAppName}.azurewebsites.net/api/${wrapperFunctionRoute}?code=${wrapperExecuteFunctionHostDefaultKey}'
 
 resource userAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
   name: userAssignedIdentityName
@@ -62,8 +76,8 @@ resource storageAccount 'Microsoft.Storage/storageAccounts@2023-01-01' existing 
 }
 
 resource asp 'Microsoft.Web/serverfarms@2023-01-01' existing = {
-  name: appServicePlan.name
-  scope: resourceGroup(appServicePlan.resourceGroup)
+  name: appServicePlanName
+  scope: resourceGroup(appServicePlanResourceGroupName)
 }
 
 resource logicApp 'Microsoft.Web/sites@2023-01-01' = {
@@ -139,13 +153,13 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     environment: environmentShortName
     businessFlow: businessFlow
     messageVersion: messageVersion
-    orchestratorTopicName: serviceBusNames.orchestratorTopicName
-    orchestratorSubscriptionName: serviceBusNames.orchestratorSubscriptionName
-    engineTopicName: serviceBusNames.engineTopicName
-    movuEngineOutboundSubscriptionName: serviceBusNames.movuEngineOutboundSubscriptionName
-    movuEngineInboundSubscriptionName: serviceBusNames.movuEngineInboundSubscriptionName
-    sapEngineInboundSubscriptionName: serviceBusNames.sapEngineInboundSubscriptionName
-    sapEngineOutboundSubscriptionName: serviceBusNames.sapEngineOutboundSubscriptionName
+    orchestratorTopicName: orchestratorTopicName
+    orchestratorSubscriptionName: orchestratorSubscriptionName
+    engineTopicName: engineTopicName
+    movuEngineOutboundSubscriptionName: movuEngineOutboundSubscriptionName
+    movuEngineInboundSubscriptionName: movuEngineInboundSubscriptionName
+    sapEngineInboundSubscriptionName: sapEngineInboundSubscriptionName
+    sapEngineOutboundSubscriptionName: sapEngineOutboundSubscriptionName
     serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'
     eventGridPublish_topicEndpoint: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-topicendpoint)'
     eventGridPublish_accessKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-accesskey)'

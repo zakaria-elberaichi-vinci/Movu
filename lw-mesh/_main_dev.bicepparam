@@ -7,6 +7,7 @@ param logicAppResources = {
   businessFlow: 'lw-mesh'
   resourceGroup: 'rg-appint-dev-we-lw'
   commonResourceGroupName: 'rg-appint-dev-we-common'
+  infraResourceGroupName: 'rg-appint-dev-we-infra'
   serviceBus: {
     messageVersion: '1.0'
     sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-dev01'

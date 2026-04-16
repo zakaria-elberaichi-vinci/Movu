@@ -1,28 +1,39 @@
-param receiverSettings object
-param serviceBusSettings object
-param eventGridSettings object
-param identitySettings object
+param logicAppName string
+param receiverSubject string
+param businessFlow string
+param orchestratorTopicName string
+param webhookRoutes object
+param blobStorageAccountName string
+param blobContainerName string
+param serviceBusNamespaceName string
+param serviceBusResourceGroupName string
+param eventGridName string
+param eventGridResourceGroupName string
+param userAssignedIdentityName string
+param userAssignedIdentityResourceGroupName string
 param location string = resourceGroup().location
 
-var logicAppName = receiverSettings.logicAppName
-var receiverSubject = receiverSettings.receiverSubject
-var businessFlow = receiverSettings.businessFlow
-var orchestratorTopicName = receiverSettings.orchestratorTopicName
-var webhookRoutes = receiverSettings.webhookRoutes
-var blobStorageAccountName = receiverSettings.blobStorage.accountName
-var blobContainerName = receiverSettings.blobStorage.containerName
-
 resource userAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
-  name: identitySettings.name
-  scope: resourceGroup(subscription().subscriptionId, identitySettings.resourceGroupName)
+  name: userAssignedIdentityName
+  scope: resourceGroup(subscription().subscriptionId, userAssignedIdentityResourceGroupName)
 }
 
 module connections 'modules/connections.bicep' = {
   name: take('${deployment().name}-connections', 64)
   params: {
     logicAppName: logicAppName
-    eventGrid: eventGridSettings
-    serviceBus: serviceBusSettings
+    eventGrid: {
+      information: {
+        name: eventGridName
+        resourceGroup: eventGridResourceGroupName
+      }
+    }
+    serviceBus: {
+      information: {
+        name: serviceBusNamespaceName
+        resourceGroup: serviceBusResourceGroupName
+      }
+    }
   }
 }
 

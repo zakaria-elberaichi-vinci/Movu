@@ -7,8 +7,26 @@ param serviceBusNamespaceName string
 @description('Name of the SAP forwarding topic to subscribe to')
 param sapForwardTopicName string
 
-@description('Mesh topic and subscription names')
-param serviceBusNames object
+@description('Name of the mesh orchestrator topic')
+param orchestratorTopicName string
+
+@description('Name of the orchestrator subscription')
+param orchestratorSubscriptionName string
+
+@description('Name of the mesh engine topic')
+param engineTopicName string
+
+@description('Name of the Movu outbound subscription')
+param movuEngineOutboundSubscriptionName string
+
+@description('Name of the Movu inbound subscription')
+param movuEngineInboundSubscriptionName string
+
+@description('Name of the SAP inbound subscription')
+param sapEngineInboundSubscriptionName string
+
+@description('Name of the SAP outbound subscription')
+param sapEngineOutboundSubscriptionName string
 
 @description('Routing configuration for all engine subscriptions')
 param serviceBusRoutes object
@@ -26,8 +44,8 @@ module orchestratorSubscription '../../_modules/subscriptions-existing-topic.bic
   params: {
     ServiceBus: serviceBusSettings
     SbSubscription: {
-      topicName: serviceBusNames.orchestratorTopicName
-      subscriptionName: serviceBusNames.orchestratorSubscriptionName
+      topicName: orchestratorTopicName
+      subscriptionName: orchestratorSubscriptionName
       subscriptionforwardTo: ''
       rules: [
         {
@@ -47,7 +65,7 @@ module sapForwardSubscription '../../_modules/subscriptions-existing-topic.bicep
     SbSubscription: {
       topicName: sapForwardTopicName
       subscriptionName: 'forward-to-mesh-warehousing'
-      subscriptionforwardTo: serviceBusNames.orchestratorTopicName
+      subscriptionforwardTo: orchestratorTopicName
       rules: [
         {
           name: 'default-filter'
@@ -67,8 +85,8 @@ module movuEngineOutboundSubscription '../../_modules/subscriptions-existing-top
   params: {
     ServiceBus: serviceBusSettings
     SbSubscription: {
-      topicName: serviceBusNames.engineTopicName
-      subscriptionName: serviceBusNames.movuEngineOutboundSubscriptionName
+      topicName: engineTopicName
+      subscriptionName: movuEngineOutboundSubscriptionName
       subscriptionforwardTo: ''
       rules: [
         {
@@ -86,8 +104,8 @@ module movuEngineInboundSubscription '../../_modules/subscriptions-existing-topi
   params: {
     ServiceBus: serviceBusSettings
     SbSubscription: {
-      topicName: serviceBusNames.engineTopicName
-      subscriptionName: serviceBusNames.movuEngineInboundSubscriptionName
+      topicName: engineTopicName
+      subscriptionName: movuEngineInboundSubscriptionName
       subscriptionforwardTo: ''
       rules: [
         {
@@ -105,8 +123,8 @@ module sapEngineInboundSubscription '../../_modules/subscriptions-existing-topic
   params: {
     ServiceBus: serviceBusSettings
     SbSubscription: {
-      topicName: serviceBusNames.engineTopicName
-      subscriptionName: serviceBusNames.sapEngineInboundSubscriptionName
+      topicName: engineTopicName
+      subscriptionName: sapEngineInboundSubscriptionName
       subscriptionforwardTo: ''
       rules: [
         {
@@ -124,8 +142,8 @@ module sapEngineOutboundSubscription '../../_modules/subscriptions-existing-topi
   params: {
     ServiceBus: serviceBusSettings
     SbSubscription: {
-      topicName: serviceBusNames.engineTopicName
-      subscriptionName: serviceBusNames.sapEngineOutboundSubscriptionName
+      topicName: engineTopicName
+      subscriptionName: sapEngineOutboundSubscriptionName
       subscriptionforwardTo: ''
       rules: [
         {
