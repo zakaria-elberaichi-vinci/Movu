@@ -93,12 +93,19 @@
                 "type": "object",
                 "properties": {
                   "status": { "type": "string" },
+                  "executedAtUtc": { "type": "string" },
                   "error": { "type": "object" },
                   "correlationId": { "type": "string" },
                   "traceId": { "type": "string" },
                   "timestampUtc": { "type": "string" },
                   "traces": { "type": "array" },
                   "trackedProperties": { "type": "object" },
+                  "result": {
+                    "type": "object",
+                    "properties": {
+                      "executedAtUtc": { "type": "string" }
+                    }
+                  },
                   "serviceBus": {
                     "type": "object",
                     "properties": {
@@ -211,7 +218,7 @@
                       "workflow": "@{workflow()['name']}",
                       "status": "@{body('ParseFlowResponse')?['status']}",
                       "traceId": "@{body('ParseFlowResponse')?['traceId']}",
-                      "timestampUtc": "@{body('ParseFlowResponse')?['timestampUtc']}",
+                      "timestampUtc": "@{if(empty(body('ParseFlowResponse')?['executedAtUtc']), body('ParseFlowResponse')?['result']?['executedAtUtc'], body('ParseFlowResponse')?['executedAtUtc'])}",
                       "trackedProperties": "@body('ParseFlowResponse')?['trackedProperties']"
                     },
                     "dataVersion": "1",
