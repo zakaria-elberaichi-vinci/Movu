@@ -17,6 +17,7 @@ public sealed record FlowExecutionRegistration(
 public sealed class FlowExecutionContext
 {
     private readonly List<FlowTrace> _traces = [];
+    private readonly Dictionary<string, string> _trackedProperties = new(StringComparer.OrdinalIgnoreCase);
 
     public FlowExecutionContext(
         string correlationId,
@@ -48,6 +49,8 @@ public sealed class FlowExecutionContext
 
     public IReadOnlyList<FlowTrace> Traces => _traces;
 
+    public IReadOnlyDictionary<string, string> TrackedProperties => _trackedProperties;
+
     public void SetExecutionWindow(DateTimeOffset startedAtUtc, double durationMs)
     {
         StartedAtUtc = startedAtUtc;
@@ -66,6 +69,26 @@ public sealed class FlowExecutionContext
 
         _traces.Add(new FlowTrace(DateTimeOffset.UtcNow, level.Trim(), message.Trim(), data));
     }
+
+    public void SetTrackedProperties(IReadOnlyDictionary<string, string> trackedProperties)
+    {
+        _trackedProperties.Clear();
+
+        foreach (var (key, value) in trackedProperties)
+        {
+            SetTrackedProperty(key, value);
+        }
+    }
+
+    public void SetTrackedProperty(string key, string? value)
+    {
+        if (string.IsNullOrWhiteSpace(key))
+        {
+            return;
+        }
+
+        _trackedProperties[key.Trim()] = value ?? string.Empty;
+    }
 }
 
 public sealed record FlowExecutionOutcome(
@@ -73,4 +96,5 @@ public sealed record FlowExecutionOutcome(
     DateTimeOffset ExecutedAtUtc,
     double DurationMs,
     IReadOnlyList<FlowTrace> Traces,
+    IReadOnlyDictionary<string, string> TrackedProperties,
     object? Result);

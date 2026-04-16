@@ -42,6 +42,8 @@ public sealed class FlowSuccessResponse : IFlowApiResponse
 
     public IReadOnlyList<FlowTrace> Traces { get; init; } = [];
 
+    public IReadOnlyDictionary<string, string> TrackedProperties { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+
     public object? Result { get; init; }
 }
 
@@ -58,6 +60,8 @@ public sealed class FlowErrorResponse : IFlowApiResponse
     public DateTimeOffset TimestampUtc { get; init; }
 
     public IReadOnlyList<FlowTrace> Traces { get; init; } = [];
+
+    public IReadOnlyDictionary<string, string> TrackedProperties { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 }
 
 public sealed record FlowDescriptor(

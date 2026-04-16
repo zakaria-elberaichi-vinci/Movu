@@ -10,6 +10,7 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Google;
 using AppInt.LogisticsWarehousing.FlowExecutors.Puratos;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.Resources.Serialization;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
@@ -211,6 +212,53 @@ public sealed class FlowExecutionServiceTests
         result.Success.Should().BeTrue();
         result.MovuOrderId.Should().Be("O-12345");
         result.OrderLineCount.Should().Be(1);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Extract_TrackedProperties_From_Movu_Idoc()
+    {
+        var idocXml = BuildMovuIdocWithControlRecord("0000000224041613", "I", "TO-0002242283");
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc.xml", idocXml);
+
+        var httpClientFactory = new StubHttpClientFactory(
+            new[]
+            {
+                CreateResponse(HttpStatusCode.NotFound, @"{""error"":""not_found""}", "Not Found"),
+                CreateResponse(HttpStatusCode.Created, @"{""created"":true}", "Created")
+            });
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuIdOrderLines,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "idoc.xml"
+                })
+            },
+            new RequestExecutionMetadata("corr-movu-tracked", "trace-movu-tracked"),
+            CancellationToken.None);
+
+        outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
+        outcome.TrackedProperties.Should().ContainKey("businessProcessIdType1").WhoseValue.Should().Be("orderId");
+        outcome.TrackedProperties.Should().ContainKey("businessProcessId1").WhoseValue.Should().Be("I-TO-0002242283");
+
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateSuccess(
+            outcome,
+            new RequestExecutionMetadata("corr-movu-tracked", "trace-movu-tracked"));
+
+        response.TrackedProperties.Should().BeEquivalentTo(outcome.TrackedProperties);
     }
 
     [Fact]
@@ -586,6 +634,71 @@ public sealed class FlowExecutionServiceTests
 
         response.Traces.Should().BeEquivalentTo(traces);
         response.Error.Code.Should().Be("flow_execution_failed");
+        response.TrackedProperties.Should().BeEmpty();
+    }
+
+    [Fact]
+    public async Task FlowResponseFactory_Should_Include_TrackedProperties_On_Error_After_Handler_Failure()
+    {
+        var idocXml = BuildMovuIdocWithControlRecord("0000000224041613", "I", "TO-0002242283");
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc.xml", idocXml);
+
+        var httpClientFactory = new StubHttpClientFactory(
+            CreateResponse(HttpStatusCode.InternalServerError, @"{""error"":""upstream_failed""}", "Internal Server Error"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var metadata = new RequestExecutionMetadata("corr-movu-fail", "trace-movu-fail");
+
+        var action = async () => await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuIdOrderLines,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "idoc.xml"
+                })
+            },
+            metadata,
+            CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<FlowExecutionException>();
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateError(
+            exception.Which,
+            metadata,
+            includeExceptionDetails: false);
+
+        response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
+        response.TrackedProperties.Should().ContainKey("businessProcessIdType1").WhoseValue.Should().Be("orderId");
+        response.TrackedProperties.Should().ContainKey("businessProcessId1").WhoseValue.Should().Be("I-TO-0002242283");
+    }
+
+    [Fact]
+    public void FlowResponseFactory_Should_Return_Empty_TrackedProperties_On_Early_Error_And_Serialize_Object()
+    {
+        var factory = new FlowResponseFactory();
+        var response = factory.CreateError(
+            new FlowRequestValidationException(
+                "invalid",
+                [new ErrorDetail("flowKey", "The flowKey field is required.")]),
+            new RequestExecutionMetadata("corr-early", "trace-early"),
+            includeExceptionDetails: false);
+
+        response.TrackedProperties.Should().BeEmpty();
+
+        var serialized = JsonSerializer.Serialize(response, MapperJsonSerializer.Options);
+        using var jsonDocument = JsonDocument.Parse(serialized);
+        jsonDocument.RootElement.TryGetProperty("trackedProperties", out var trackedProperties).Should().BeTrue();
+        trackedProperties.ValueKind.Should().Be(JsonValueKind.Object);
+        trackedProperties.EnumerateObject().Should().BeEmpty();
     }
 
     private static string BuildMovuIdocWithQuantity(string quantity) =>
@@ -625,6 +738,20 @@ public sealed class FlowExecutionServiceTests
           <MOV_CRTYP>EURO</MOV_CRTYP>
         </Z1MOVU_STCAT>
       </E1LTORI>
+    </E1LTORH>
+  </IDOC>
+</ZWMTOID01_EWMS>";
+
+    private static string BuildMovuIdocWithControlRecord(string docNum, string betyp, string lznum) =>
+        $@"<?xml version=""1.0"" encoding=""UTF-8""?>
+<ZWMTOID01_EWMS>
+  <IDOC>
+    <EDI_DC40>
+      <DOCNUM>{docNum}</DOCNUM>
+    </EDI_DC40>
+    <E1LTORH>
+      <BETYP>{betyp}</BETYP>
+      <LZNUM>{lznum}</LZNUM>
     </E1LTORH>
   </IDOC>
 </ZWMTOID01_EWMS>";

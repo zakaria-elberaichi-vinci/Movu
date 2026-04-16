@@ -38,6 +38,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         CancellationToken cancellationToken)
     {
         var requestedAt = DateTimeOffset.UtcNow;
+        context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idocDocument));
 
         // 1. Log input
         context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string>
@@ -110,12 +111,43 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
             ExecutedAtUtc: requestedAt);
     }
 
+    private static IReadOnlyDictionary<string, string> ExtractTrackedPropertiesFromIdoc(XDocument idocDocument)
+    {
+        var idocElement = GetIdocElement(idocDocument);
+        var controlRecord = idocElement?.Element("EDI_DC40");
+        var headerRecord = idocElement?.Element("E1LTORH");
+
+        var betyp = Normalize(headerRecord?.Element("BETYP")?.Value);
+        var lznum = Normalize(headerRecord?.Element("LZNUM")?.Value);
+        var businessProcessId1 = !string.IsNullOrEmpty(betyp) && !string.IsNullOrEmpty(lznum)
+            ? $"{betyp}-{lznum}"
+            : string.Empty;
+
+        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["idocNumber"] = Normalize(controlRecord?.Element("DOCNUM")?.Value) ?? string.Empty,
+            ["businessProcessIdType1"] = "orderId",
+            ["businessProcessId1"] = businessProcessId1
+        };
+    }
+
+    private static XElement? GetIdocElement(XDocument idocDocument)
+    {
+        var root = idocDocument.Root;
+        if (root is null)
+        {
+            return null;
+        }
+
+        return root.Name.LocalName == "ZWMTOID01_EWMS"
+            ? root.Element("IDOC")
+            : root;
+    }
+
     private MovuOrder MapIdocToMovuOrder(XDocument idocDocument, FlowExecutionContext context)
     {
         // Navigate to IDOC element (supports both /ZWMTOID01_EWMS/IDOC and /IDOC)
-        var idocElement = idocDocument.Root?.Name.LocalName == "ZWMTOID01_EWMS"
-            ? idocDocument.Root?.Element("IDOC")
-            : idocDocument.Root;
+        var idocElement = GetIdocElement(idocDocument);
 
         if (idocElement == null)
         {

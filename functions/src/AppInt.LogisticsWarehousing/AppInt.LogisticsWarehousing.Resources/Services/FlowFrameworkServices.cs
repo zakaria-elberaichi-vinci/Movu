@@ -151,12 +151,14 @@ public sealed class FlowExecutionService : IFlowExecutionService
                 startedAt,
                 stopwatch.Elapsed.TotalMilliseconds,
                 context.Traces,
+                context.TrackedProperties,
                 result);
         }
-        catch (FlowExecutionPlatformException)
+        catch (FlowExecutionPlatformException flowException)
         {
             stopwatch.Stop();
             context.SetExecutionWindow(startedAt, stopwatch.Elapsed.TotalMilliseconds);
+            flowException.SetTrackedProperties(context.TrackedProperties);
             throw;
         }
         catch (Exception exception)
@@ -175,6 +177,7 @@ public sealed class FlowExecutionService : IFlowExecutionService
                 registration.Definition.FlowKey,
                 $"The flow '{registration.Definition.FlowKey}' failed unexpectedly.",
                 context.Traces,
+                context.TrackedProperties,
                 exception);
         }
     }
@@ -415,6 +418,7 @@ public sealed class FlowResponseFactory : IFlowResponseFactory
             TraceId = executionMetadata.TraceId,
             Version = MapperPlatformMetadata.ContractVersion,
             Traces = outcome.Traces,
+            TrackedProperties = outcome.TrackedProperties,
             Result = outcome.Result
         };
     }
@@ -428,6 +432,7 @@ public sealed class FlowResponseFactory : IFlowResponseFactory
         var code = "unhandled_error";
         var message = "An unexpected error occurred while processing the flow request.";
         IReadOnlyList<FlowTrace> traces = [];
+        IReadOnlyDictionary<string, string> trackedProperties = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         if (exception is FlowExecutionPlatformException flowException)
         {
@@ -435,6 +440,7 @@ public sealed class FlowResponseFactory : IFlowResponseFactory
             message = flowException.Message;
             details.AddRange(flowException.Details);
             traces = flowException.Traces;
+            trackedProperties = flowException.TrackedProperties;
         }
 
         if (includeExceptionDetails)
@@ -453,7 +459,8 @@ public sealed class FlowResponseFactory : IFlowResponseFactory
             CorrelationId = executionMetadata.CorrelationId,
             TraceId = executionMetadata.TraceId,
             TimestampUtc = DateTimeOffset.UtcNow,
-            Traces = traces
+            Traces = traces,
+            TrackedProperties = trackedProperties
         };
     }
 }
