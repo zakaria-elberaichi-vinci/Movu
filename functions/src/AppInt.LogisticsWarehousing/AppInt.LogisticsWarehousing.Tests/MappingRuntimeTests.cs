@@ -19,7 +19,7 @@ public sealed class MappingRuntimeTests
     public async Task JsonFormatReader_Should_Deserialize_Typed_Webhook_Notification_Model()
     {
         var reader = new JsonFormatReader();
-        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound_processed_input.json");
+        var payload = FixtureResourceLoader.LoadText("Fixtures/Inputs/movu_wmtoco/movu-wmtoco-orderline-processed-input.json");
 
         var result = await reader.ReadAsync(payload, typeof(WebhookNotificationEnvelope), CancellationToken.None);
 
@@ -88,13 +88,15 @@ public sealed class MappingRuntimeTests
             ?.Value.Should().Be("HU-10001");
         result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][1]/*[local-name()='E2LTCOX002']/*[local-name()='NLPLA']")
             ?.Value.Should().Be("MOVUREJECT");
-        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E2LTCOH003GRP']/*[local-name()='E2LTCOH003']/*[local-name()='LGNUM']")
-            ?.Value.Should().Be("112");
-        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E2LTCOH003GRP']/*[local-name()='E2LTCOH003']/*[local-name()='TANUM']")
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E2LCOHU000']/*[local-name()='TANUM']")
             ?.Value.Should().Be("4500098765");
-        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E2LTCOH003GRP']/*[local-name()='E2LTCOI004']/*[local-name()='LENUM']")
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E2LTCOH003']/*[local-name()='LGNUM']")
+            ?.Value.Should().Be("112");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E2LTCOH003']/*[local-name()='TANUM']")
+            ?.Value.Should().Be("4500098765");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E2LTCOH003']/*[local-name()='E2LTCOI004']/*[local-name()='LENUM']")
             ?.Value.Should().Be("HU-20002");
-        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E1LCOHU']")
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E2LTCOH003GRP']")
             .Should().BeNull();
 
         context.Warnings.Should().ContainSingle()

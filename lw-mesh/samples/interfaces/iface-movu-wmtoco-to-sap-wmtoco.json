@@ -34,7 +34,7 @@
     "system": "sap",
     "transport": "serviceBus",
     "serviceBus": {
-      "entityName": "sbst-pubsub-app-integration-bemovu1120-dev01",
+      "entityName": "sbst-pubsub-app-integration-dev01",
       "contentType": "application/json",
       "label": "send-idoc-async.sap.WMTOCO",
       "userProperties": {

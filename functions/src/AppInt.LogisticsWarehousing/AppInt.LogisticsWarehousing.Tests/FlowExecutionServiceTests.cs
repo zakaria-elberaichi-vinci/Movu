@@ -207,7 +207,7 @@ public sealed class FlowExecutionServiceTests
         var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
         var metadata = new RequestExecutionMetadata("corr-movu-wmtoco", "trace-movu-wmtoco");
         var input = JsonSerializer.Deserialize<JsonElement>(
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/inbound_rejected_input.json"));
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/movu_wmtoco/movu-wmtoco-orderline-rejected-input.json"));
 
         var outcome = await executionService.ExecuteAsync(
             new FlowExecutionRequest
@@ -226,7 +226,7 @@ public sealed class FlowExecutionServiceTests
         result.NotificationType.Should().Contain("OrderLineRejected");
         result.IdocXml.Should().Contain("<E2LTCOX002");
         result.IdocXml.Should().Contain("<NLPLA>MOVUREJECT</NLPLA>");
-        result.SBProps.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0"));
+        result.SBProps.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0", "sbst-pubsub-app-integration-dev01"));
 
         outcome.TrackedProperties.Should().ContainKey("notificationType");
         outcome.TrackedProperties["notificationType"].Should().Contain("OrderLineRejected");
@@ -234,7 +234,7 @@ public sealed class FlowExecutionServiceTests
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1");
         outcome.TrackedProperties.Should().ContainKey("messageType").WhoseValue.Should().Be("WMTOCO");
         outcome.TrackedProperties.Should().ContainKey("sourceSystem").WhoseValue.Should().Be("movu");
-        outcome.Traces.Should().Contain(trace => trace.Level == "Warning" && trace.Message.Contains("OrderCreated"));
+        outcome.Traces.Should().NotContain(trace => trace.Level == "Warning");
 
         var responseFactory = new FlowResponseFactory();
         var response = responseFactory.CreateSuccess(outcome, metadata);
@@ -242,8 +242,9 @@ public sealed class FlowExecutionServiceTests
 
         var serialized = JsonSerializer.Serialize(response, MapperJsonSerializer.Options);
         using var jsonDocument = JsonDocument.Parse(serialized);
-        jsonDocument.RootElement.GetProperty("result").GetProperty("sBProps").GetProperty("domain").GetString()
-            .Should().Be("SAP");
+        var sbProps = jsonDocument.RootElement.GetProperty("result").GetProperty("sBProps");
+        sbProps.GetProperty("domain").GetString().Should().Be("SAP");
+        sbProps.GetProperty("topicName").GetString().Should().Be("sbst-pubsub-app-integration-dev01");
     }
 
     [Fact]
@@ -253,7 +254,7 @@ public sealed class FlowExecutionServiceTests
         var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
         var metadata = new RequestExecutionMetadata("corr-movu-wmtoco-processed", "trace-movu-wmtoco-processed");
         var input = JsonSerializer.Deserialize<JsonElement>(
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound_processed_input.json"));
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/movu_wmtoco/movu-wmtoco-orderline-processed-input.json"));
 
         var outcome = await executionService.ExecuteAsync(
             new FlowExecutionRequest
@@ -268,9 +269,10 @@ public sealed class FlowExecutionServiceTests
         result.Success.Should().BeTrue();
         result.ConfirmationCount.Should().Be(1);
         result.NotificationType.Should().Be("OrderLineProcessed");
-        result.IdocXml.Should().Contain("<E2LTCOH003GRP");
+        result.IdocXml.Should().Contain("<E2LCOHU000");
+        result.IdocXml.Should().Contain("<E2LTCOH003");
         result.IdocXml.Should().Contain("<E2LTCOI004");
-        result.IdocXml.Should().Contain("<ARCKEY>PENDING_CORRELATION</ARCKEY>");
+        result.IdocXml.Should().Contain("<ARCKEY xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/\">PENDING_CORRELATION</ARCKEY>");
         outcome.Traces.Should().NotContain(trace => trace.Level == "Warning");
         outcome.TrackedProperties.Should().ContainKey("notificationType").WhoseValue.Should().Be("OrderLineProcessed");
     }
@@ -330,7 +332,7 @@ public sealed class FlowExecutionServiceTests
     public async Task ExecuteAsync_Should_Post_When_Movu_Order_Does_Not_Exist()
     {
         var idocXml = FixtureResourceLoader.LoadText(
-            "Fixtures/Inputs/sap-idoc-to-movu-order/idoc_outbound_success_input.xml");
+            "Fixtures/Inputs/sap_wmtoid01_to_movu_order/sap-wmtoid01-order-success-input.xml");
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc.xml", idocXml);
 
@@ -431,7 +433,7 @@ public sealed class FlowExecutionServiceTests
     public async Task ExecuteAsync_Should_Cancel_Movu_Order_Line_For_Wmcaid01()
     {
         var idocXml = FixtureResourceLoader.LoadText(
-            "Fixtures/Inputs/sap-idoc-to-movu-cancel-order-line/idoc_cancel_success_input.xml");
+            "Fixtures/Inputs/sap_wmcaid01_to_movu_cancel_order_line/sap-wmcaid01-cancel-success-input.xml");
 
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "cancel-idoc.xml", idocXml);
@@ -469,7 +471,7 @@ public sealed class FlowExecutionServiceTests
 
         using var expectedResultDocument = JsonDocument.Parse(
             FixtureResourceLoader.LoadText(
-                "Fixtures/Outputs/sap-idoc-to-movu-cancel-order-line/flow_success_expected.json"));
+                "Fixtures/Outputs/sap_wmcaid01_to_movu_cancel_order_line/movu-cancel-order-line-flow-success.json"));
         var expectedResult = expectedResultDocument.RootElement;
 
         var result = outcome.Result.Should().BeOfType<MovuCancelOrderLineFlowResult>().Subject;
@@ -579,7 +581,7 @@ public sealed class FlowExecutionServiceTests
     public async Task FlowResponseFactory_Should_Create_Standardized_Success_For_Order_Outbound_Flow()
     {
         var idocXml = FixtureResourceLoader.LoadText(
-            "Fixtures/Inputs/sap-idoc-to-movu-order/idoc_outbound_success_input.xml");
+            "Fixtures/Inputs/sap_wmtoid01_to_movu_order/sap-wmtoid01-order-success-input.xml");
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc-success.xml", idocXml);
 
@@ -617,7 +619,7 @@ public sealed class FlowExecutionServiceTests
 
         using var expectedResultDocument = JsonDocument.Parse(
             FixtureResourceLoader.LoadText(
-                "Fixtures/Outputs/sap-idoc-to-movu-order/flow_success_expected.json"));
+                "Fixtures/Outputs/sap_wmtoid01_to_movu_order/movu-order-flow-success.json"));
         var expectedResult = expectedResultDocument.RootElement;
 
         response.Status.Should().Be(expectedResult.GetProperty("status").GetString());

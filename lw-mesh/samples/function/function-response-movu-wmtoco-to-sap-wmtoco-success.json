@@ -1,0 +1,37 @@
+{
+  "status": "Succeeded",
+  "flow": {
+    "key": "movu-wmtoco-to-sap-wmtoco",
+    "name": "Map Movu webhook notifications to SAP WMTOCO confirmation IDOC",
+    "version": "1.0.0"
+  },
+  "executedAtUtc": "2026-04-15T09:40:12.613Z",
+  "durationMs": 455.5217,
+  "correlationId": "live-smoke-movu-wmtoco-20260407T120056Z",
+  "traceId": "372abd9b1eb5c54d143ff40590525a8c",
+  "version": "1.0.0",
+  "traces": [],
+  "trackedProperties": {
+    "notificationType": "OrderLineProcessed",
+    "businessProcessIdType1": "notificationType",
+    "businessProcessId1": "OrderLineProcessed",
+    "messageType": "WMTOCO",
+    "sourceSystem": "movu"
+  },
+  "result": {
+    "success": true,
+    "messageType": "WMTOCO",
+    "basicType": "WMTCID03",
+    "confirmationCount": 1,
+    "notificationType": "OrderLineProcessed",
+    "idocXml": "<Send xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send\"><idocData><EDI_DC40 SEGMENT=\"1\" xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750\"><TABNAM>EDI_DC40</TABNAM><MANDT>100</MANDT><DOCNUM /><DIRECT>2</DIRECT><IDOCTYP>WMTCID03</IDOCTYP><MESTYP>WMTOCO</MESTYP><STDMES>WMTOCO</STDMES><SNDPRT>LS</SNDPRT><SNDPRN>BEMOVU1120</SNDPRN><CREDAT>20260415</CREDAT><CRETIM>094012</CRETIM><REFMES>notif-out-001</REFMES><ARCKEY>PENDING_CORRELATION</ARCKEY></EDI_DC40><E2LCOHU000 xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750\"><TANUM>4500098765</TANUM><TAPOS>0001</TAPOS><VONHU>HU-20002</VONHU><NACHU>HU-20002</NACHU><HUENT>X</HUENT></E2LCOHU000><E2LTCOH003 xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750\"><LGNUM>112</LGNUM><TANUM>4500098765</TANUM><E2LTCOI004><TAPOS>0001</TAPOS><LENUM>HU-20002</LENUM><VQUIT>X</VQUIT></E2LTCOI004></E2LTCOH003></idocData></Send>",
+    "executedAtUtc": "2026-04-15T09:40:12.613Z",
+    "sBProps": {
+      "domain": "SAP",
+      "action": "Send",
+      "service": "IDocAsync",
+      "version": "1.0",
+      "topicName": "sbst-pubsub-app-integration-dev01"
+    }
+  }
+}

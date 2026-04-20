@@ -4,6 +4,7 @@ using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.Resources.Models.Movu.Inbound;
 using AppInt.LogisticsWarehousing.Resources.Transformations;
+using Microsoft.Extensions.Configuration;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu;
 
@@ -11,7 +12,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
     : FlowInputHandlerBase<WebhookNotificationEnvelope, MovuWmtocoToSapWmtocoFlowResult>
 {
     private const string InboundStorageUnitSegment = "E2LTCOX002";
-    private const string OutboundHeaderGroupSegment = "E2LTCOH003GRP";
+    private const string OutboundHuSegment = "E2LCOHU000";
     private const string OutboundHeaderSegment = "E2LTCOH003";
     private const string OutboundItemSegment = "E2LTCOI004";
     private const string WarehouseNumber = "112";
@@ -23,15 +24,24 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
     private const string SenderPartnerName = "BEMOVU1120";
     private const string MessageType = "WMTOCO";
     private const string BasicType = "WMTCID03";
+    private const string IntegrationTopicPrefix = "sbst-pubsub-app-integration-";
 
-    private static readonly XNamespace SendNamespace = "http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03///Send";
-    private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//";
+    private static readonly XNamespace SendNamespace = "http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send";
+    private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750";
+    private static readonly XNamespace CommonNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/";
     private static readonly HashSet<string> SupportedNotificationTypes = new(StringComparer.OrdinalIgnoreCase)
     {
         "OrderLineFinished",
         "OrderLineProcessed",
         "OrderLineRejected"
     };
+
+    private readonly IConfiguration _configuration;
+
+    public MovuWmtocoToSapWmtocoFlowExecutionHandler(IConfiguration configuration)
+    {
+        _configuration = configuration;
+    }
 
     public override string FlowKey => FlowExecutionKeys.MovuWmtocoToSapWmtoco;
 
@@ -87,7 +97,8 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
                 Domain: "SAP",
                 Action: "Send",
                 Service: "IDocAsync",
-                Version: "1.0")
+                Version: "1.0",
+                TopicName: BuildIntegrationTopicName())
         });
     }
 
@@ -230,11 +241,18 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
 
             segments.Add(
                 CreateDefinitionSegment(
-                    OutboundHeaderGroupSegment,
-                    CreateDefinitionSegment(
-                        OutboundHeaderSegment,
-                        CreateTypesElement("LGNUM", WarehouseNumber),
-                        CreateTypesElement("TANUM", transferOrderNumber)),
+                    OutboundHuSegment,
+                    CreateTypesElement("TANUM", transferOrderNumber),
+                    CreateTypesElement("TAPOS", TransferOrderItem),
+                    CreateTypesElement("VONHU", handlingUnitId),
+                    CreateTypesElement("NACHU", handlingUnitId),
+                    CreateTypesElement("HUENT", YesFlag)));
+
+            segments.Add(
+                CreateDefinitionSegment(
+                    OutboundHeaderSegment,
+                    CreateTypesElement("LGNUM", WarehouseNumber),
+                    CreateTypesElement("TANUM", transferOrderNumber),
                     CreateDefinitionSegment(
                         OutboundItemSegment,
                         CreateTypesElement("TAPOS", TransferOrderItem),
@@ -291,7 +309,18 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
         => string.IsNullOrWhiteSpace(value) ? null : CreateTypesElement(name, value);
 
     private static XElement CreateCommonElement(string name, string value)
-        => new(TypesNamespace + name, value);
+        => new(CommonNamespace + name, value);
+
+    private string BuildIntegrationTopicName()
+    {
+        var environment = _configuration["environment"]?.Trim();
+        if (string.IsNullOrWhiteSpace(environment))
+        {
+            throw new InvalidOperationException("environment configuration is missing.");
+        }
+
+        return $"{IntegrationTopicPrefix}{environment}01";
+    }
 
     private static string FirstNonEmpty(params string?[] values)
     {

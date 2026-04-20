@@ -1,0 +1,13 @@
+{
+  "notificationsType": "OrderLineRejected",
+  "notificationsId": "notif-in-001",
+  "timeStamp": "2026-03-31T10:15:30Z",
+  "contextType": "TransferOrder",
+  "payload": {
+    "id": "4500012345",
+    "order": "I-7890",
+    "terminalId": "TERM-01",
+    "gateId": "GATE-02",
+    "handlingUnitId": "HU-10001"
+  }
+}

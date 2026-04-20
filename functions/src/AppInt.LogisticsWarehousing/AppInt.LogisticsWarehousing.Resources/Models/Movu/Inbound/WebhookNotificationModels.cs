@@ -75,4 +75,5 @@ public sealed record ServiceBusProperties(
     string Domain,
     string Action,
     string Service,
-    string Version);
+    string Version,
+    string TopicName);

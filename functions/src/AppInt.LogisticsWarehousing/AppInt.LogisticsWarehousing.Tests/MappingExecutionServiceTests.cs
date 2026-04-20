@@ -11,8 +11,8 @@ namespace AppInt.LogisticsWarehousing.Tests;
 public sealed class MappingExecutionServiceTests
 {
     [Theory]
-    [InlineData(MappingKeys.JsonWebhookNotificationToWmtoco, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/json-webhook-notification-to-wmtoco/inbound_rejected_input.json", "Fixtures/Outputs/json-webhook-notification-to-wmtoco/inbound_rejected_expected.xml", "incoming/webhooks", "inbound-rejected.json", "normalized/sap", "wmtoco-inbound")]
-    [InlineData(MappingKeys.JsonWebhookNotificationToWmtoco, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound_processed_input.json", "Fixtures/Outputs/json-webhook-notification-to-wmtoco/outbound_processed_expected.xml", "incoming/webhooks", "outbound-processed.json", "normalized/sap", "wmtoco-outbound")]
+    [InlineData(MappingKeys.JsonWebhookNotificationToWmtoco, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/movu_wmtoco/movu-wmtoco-orderline-finished-input.json", "Fixtures/Outputs/movu_wmtoco/movu-wmtoco-orderline-finished-expected.xml", "incoming/webhooks", "orderline-finished.json", "normalized/sap", "wmtoco-orderline-finished")]
+    [InlineData(MappingKeys.JsonWebhookNotificationToWmtoco, FormatNames.Json, FormatNames.Xml, "Fixtures/Inputs/movu_wmtoco/movu-wmtoco-order-created-input.json", "Fixtures/Outputs/movu_wmtoco/movu-wmtoco-order-created-expected.xml", "incoming/webhooks", "order-created.json", "normalized/sap", "wmtoco-order-created")]
     public async Task ExecuteAsync_Should_Map_And_Write_Output_Blob(
         string mappingKey,
         string sourceFormat,
@@ -67,7 +67,7 @@ public sealed class MappingExecutionServiceTests
             "input",
             "incoming/webhooks",
             "outbound-processed.json",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound_processed_input.json"));
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/movu_wmtoco/movu-wmtoco-orderline-processed-input.json"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
@@ -119,7 +119,7 @@ public sealed class MappingExecutionServiceTests
             "input",
             "incoming/webhooks",
             "inbound-rejected.json",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/inbound_rejected_input.json"));
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/movu_wmtoco/movu-wmtoco-orderline-rejected-input.json"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();
@@ -179,7 +179,7 @@ public sealed class MappingExecutionServiceTests
             "input",
             "incoming/webhooks",
             "outbound-processed.json",
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound_processed_input.json"));
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/movu_wmtoco/movu-wmtoco-orderline-processed-input.json"));
 
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IMappingExecutionService>();

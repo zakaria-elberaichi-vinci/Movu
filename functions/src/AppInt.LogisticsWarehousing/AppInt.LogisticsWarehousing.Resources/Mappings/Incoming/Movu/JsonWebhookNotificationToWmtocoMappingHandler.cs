@@ -17,7 +17,7 @@ public sealed class JsonWebhookNotificationToWmTocoMappingHandler : MappingHandl
     public override string Version => "1.0.0";
 
     private const string InboundStorageUnitSegment = "E2LTCOX002";
-    private const string OutboundHeaderGroupSegment = "E2LTCOH003GRP";
+    private const string OutboundHuSegment = "E2LCOHU000";
     private const string OutboundHeaderSegment = "E2LTCOH003";
     private const string OutboundItemSegment = "E2LTCOI004";
     private const string WarehouseNumber = "112";
@@ -30,8 +30,9 @@ public sealed class JsonWebhookNotificationToWmTocoMappingHandler : MappingHandl
     private const string MessageType = "WMTOCO";
     private const string BasicType = "WMTCID03";
 
-    private static readonly XNamespace SendNamespace = "http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03///Send";
-    private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//";
+    private static readonly XNamespace SendNamespace = "http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send";
+    private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750";
+    private static readonly XNamespace CommonNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/";
 
     private static readonly HashSet<string> SupportedNotificationTypes = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -176,11 +177,18 @@ public sealed class JsonWebhookNotificationToWmTocoMappingHandler : MappingHandl
 
             segments.Add(
                 CreateDefinitionSegment(
-                    OutboundHeaderGroupSegment,
-                    CreateDefinitionSegment(
-                        OutboundHeaderSegment,
-                        CreateTypesElement("LGNUM", WarehouseNumber),
-                        CreateTypesElement("TANUM", transferOrderNumber)),
+                    OutboundHuSegment,
+                    CreateTypesElement("TANUM", transferOrderNumber),
+                    CreateTypesElement("TAPOS", TransferOrderItem),
+                    CreateTypesElement("VONHU", handlingUnitId),
+                    CreateTypesElement("NACHU", handlingUnitId),
+                    CreateTypesElement("HUENT", YesFlag)));
+
+            segments.Add(
+                CreateDefinitionSegment(
+                    OutboundHeaderSegment,
+                    CreateTypesElement("LGNUM", WarehouseNumber),
+                    CreateTypesElement("TANUM", transferOrderNumber),
                     CreateDefinitionSegment(
                         OutboundItemSegment,
                         CreateTypesElement("TAPOS", TransferOrderItem),
@@ -237,7 +245,7 @@ public sealed class JsonWebhookNotificationToWmTocoMappingHandler : MappingHandl
         => string.IsNullOrWhiteSpace(value) ? null : CreateTypesElement(name, value);
 
     private static XElement CreateCommonElement(string name, string value)
-        => new(TypesNamespace + name, value);
+        => new(CommonNamespace + name, value);
 
     private static string FirstNonEmpty(params string?[] values)
     {

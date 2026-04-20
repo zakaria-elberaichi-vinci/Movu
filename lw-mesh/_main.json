@@ -5,7 +5,7 @@
     "_generator": {
       "name": "bicep",
       "version": "0.39.26.7824",
-      "templateHash": "18001973950413738540"
+      "templateHash": "5705362619323473196"
     }
   },
   "parameters": {
@@ -2555,7 +2555,7 @@
       "type": "Microsoft.Resources/deployments",
       "apiVersion": "2025-04-01",
       "name": "[format('{0}_blob_container', deployment().name)]",
-      "resourceGroup": "[parameters('logicAppResources').infraResourceGroupName]",
+      "resourceGroup": "[format('rg-app-integration-{0}-infra', parameters('logicAppResources').environment)]",
       "properties": {
         "expressionEvaluationOptions": {
           "scope": "inner"
@@ -9574,7 +9574,7 @@
       },
       "dependsOn": [
         "[resourceId('Microsoft.Resources/deployments', format('{0}_cat', deployment().name))]",
-        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, parameters('logicAppResources').infraResourceGroupName), 'Microsoft.Resources/deployments', format('{0}_blob_container', deployment().name))]"
+        "[extensionResourceId(format('/subscriptions/{0}/resourceGroups/{1}', subscription().subscriptionId, format('rg-app-integration-{0}-infra', parameters('logicAppResources').environment)), 'Microsoft.Resources/deployments', format('{0}_blob_container', deployment().name))]"
       ]
     },
     {
@@ -9628,7 +9628,7 @@
             "_generator": {
               "name": "bicep",
               "version": "0.39.26.7824",
-              "templateHash": "5141923330400780653"
+              "templateHash": "16554315341809091328"
             }
           },
           "parameters": {
@@ -9899,8 +9899,12 @@
                       "subscriptionforwardTo": "",
                       "rules": [
                         {
-                          "name": "movu-engine-outbound-filter",
+                          "name": "movu-engine-order-filter",
                           "sqlFilter": "[format('domain = ''{0}'' AND action = ''{1}'' AND service = ''{2}'' AND version = ''{3}''', parameters('serviceBusRoutes').movuOutbound.filter.domain, parameters('serviceBusRoutes').movuOutbound.filter.action, parameters('serviceBusRoutes').movuOutbound.filter.service, parameters('serviceBusRoutes').movuOutbound.filter.version)]"
+                        },
+                        {
+                          "name": "movu-engine-cancel-filter",
+                          "sqlFilter": "[format('domain = ''{0}'' AND action = ''{1}'' AND service = ''{2}'' AND version = ''{3}''', parameters('serviceBusRoutes').movuOutboundCancel.filter.domain, parameters('serviceBusRoutes').movuOutboundCancel.filter.action, parameters('serviceBusRoutes').movuOutboundCancel.filter.service, parameters('serviceBusRoutes').movuOutboundCancel.filter.version)]"
                         }
                       ]
                     }

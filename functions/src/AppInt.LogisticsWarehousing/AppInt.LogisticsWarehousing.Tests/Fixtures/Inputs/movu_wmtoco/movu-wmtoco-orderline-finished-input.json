@@ -1,0 +1,15 @@
+{
+  "notifications": [
+    {
+      "notificationType": "OrderLineFinished",
+      "notificationId": "7e56d9e2-63de-4153-8b00-520849b15a69",
+      "timeStamp": "2026-04-01T11:22:49.9545958+00:00",
+      "contextType": "Order",
+      "payload": {
+        "id": "TO-PALLET332",
+        "order": "EMPTY-PALLET33",
+        "handlingUnitId": "EMPTY-PALLET3"
+      }
+    }
+  ]
+}

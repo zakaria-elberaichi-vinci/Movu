@@ -20,7 +20,8 @@ internal static class TestServiceProviderFactory
         var configValues = new Dictionary<string, string?>
         {
             ["MovuApimGatewayUrl"] = "https://test-movu-apim.azure-api.net",
-            ["MovuApimSubscriptionKey"] = "test-subscription-key"
+            ["MovuApimSubscriptionKey"] = "test-subscription-key",
+            ["environment"] = "dev"
         };
 
         if (!string.IsNullOrWhiteSpace(defaultAccountName))
