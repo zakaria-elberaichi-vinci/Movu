@@ -22,7 +22,7 @@
       }
     }
   },
-    "flowKey": "movu-wmtoco-to-sap-wmtoco",
+  "flowKey": "movu-wmtoco-to-sap-wmtoco",
   "wrapper": {
     "functionName": "wrapperFunction",
     "sourceFormat": "json",

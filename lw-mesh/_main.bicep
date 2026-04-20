@@ -24,7 +24,7 @@ var engineTopicName = 'sbst-mesh-warehousing-engine'
 var receiverLogicAppName = 'la-${catalog.outputs.infra.naming.infix}-rcv-${logicAppResources.nameSuffix}-partner-webhook'
 
 module receiverBlobContainer 'modules/blob-container-existing-storage.bicep' = {
-  name: '${deployment().name}_blob_container'
+  name: '${deployment().name}_blobc1'
   scope: resourceGroup('rg-app-integration-${logicAppResources.environment}-infra')
   params: {
     containerName: receiverBlobContainerName
@@ -33,7 +33,7 @@ module receiverBlobContainer 'modules/blob-container-existing-storage.bicep' = {
 }
 
 module flowBlobContainer 'modules/blob-container-existing-storage.bicep' = {
-  name: '${deployment().name}_blob_container'
+  name: '${deployment().name}_blobc2'
   scope: resourceGroup('rg-app-integration-${logicAppResources.environment}-infra')
   params: {
     containerName: flowBlobContainerName
