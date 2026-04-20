@@ -17,13 +17,26 @@ internal sealed class InMemoryBlobStorageGateway : IBlobStorageGateway
 
     public string GetText(BlobStorageReference reference)
     {
-        var blobName = BlobStoragePathBuilder.BuildInputBlobName(reference);
-        if (_blobs.TryGetValue(BuildKey(reference.AccountName!, reference.Container!, blobName), out var content))
+        var normalizedReference = reference;
+        if (BlobStorageReferenceParser.UsesFullFilePath(reference) &&
+            BlobStorageReferenceParser.TryParseFullFilePath(reference.FullFilePath, out var parsedPath))
+        {
+            normalizedReference = new BlobStorageReference
+            {
+                AccountName = reference.AccountName,
+                Container = parsedPath.Container,
+                FolderPath = parsedPath.FolderPath,
+                FileName = parsedPath.FileName
+            };
+        }
+
+        var blobName = BlobStoragePathBuilder.BuildInputBlobName(normalizedReference);
+        if (_blobs.TryGetValue(BuildKey(normalizedReference.AccountName!, normalizedReference.Container!, blobName), out var content))
         {
             return content;
         }
 
-        throw new InputBlobNotFoundException(reference.AccountName!, reference.Container!, blobName);
+        throw new InputBlobNotFoundException(normalizedReference.AccountName!, normalizedReference.Container!, blobName);
     }
 
     public Task<string> ReadTextAsync(BlobStorageReference reference, CancellationToken cancellationToken)

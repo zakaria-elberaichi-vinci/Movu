@@ -45,3 +45,12 @@ module postOrderLines 'operations/post-order-lines.bicep' = {
     operationId: 'PostOrderLines'
   }
 }
+
+module cancelOrderLine 'operations/cancel-order-line.bicep' = {
+  name: take('${deployment().name}_${toLower(apiName)}_cancelorderline', 64)
+  params: {
+    apiName: apiName
+    apimServiceName: apimServiceName
+    operationId: 'CancelOrderLine'
+  }
+}

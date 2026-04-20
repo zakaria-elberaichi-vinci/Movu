@@ -203,7 +203,8 @@ public sealed class FlowExecutionServiceTests
     [Fact]
     public async Task ExecuteAsync_Should_Map_Movu_Wmtoco_Notifications_And_Return_TrackedProperties_And_SbProps()
     {
-        await using var serviceProvider = TestServiceProviderFactory.Create(new InMemoryBlobStorageGateway());
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
         var metadata = new RequestExecutionMetadata("corr-movu-wmtoco", "trace-movu-wmtoco");
         var input = JsonSerializer.Deserialize<JsonElement>(
@@ -213,7 +214,11 @@ public sealed class FlowExecutionServiceTests
             new FlowExecutionRequest
             {
                 FlowKey = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
-                Input = input
+                Input = input,
+                Metadata = new Dictionary<string, string>
+                {
+                    ["sourceFileName"] = "movu-wmtoco-orderline-rejected-input.json"
+                }
             },
             metadata,
             CancellationToken.None);
@@ -226,7 +231,16 @@ public sealed class FlowExecutionServiceTests
         result.NotificationType.Should().Contain("OrderLineRejected");
         result.IdocXml.Should().Contain("<E2LTCOX002");
         result.IdocXml.Should().Contain("<NLPLA>MOVUREJECT</NLPLA>");
+        result.Content.BlobFilePath.Should().StartWith("processor/movu-processor/");
+        result.Content.BlobFileName.Should().EndWith(".xml");
         result.SBProps.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0", "sbst-pubsub-app-integration-dev01"));
+
+        var writtenBlob = blobStorageGateway.GetText(new BlobStorageReference
+        {
+            AccountName = "staappintegrationdev01",
+            FullFilePath = result.Content.BlobFilePath
+        });
+        writtenBlob.Should().Be(result.IdocXml);
 
         outcome.TrackedProperties.Should().ContainKey("notificationType");
         outcome.TrackedProperties["notificationType"].Should().Contain("OrderLineRejected");
@@ -234,6 +248,12 @@ public sealed class FlowExecutionServiceTests
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1");
         outcome.TrackedProperties.Should().ContainKey("messageType").WhoseValue.Should().Be("WMTOCO");
         outcome.TrackedProperties.Should().ContainKey("sourceSystem").WhoseValue.Should().Be("movu");
+        outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
+            "Received Movu webhook notification input",
+            "Mapping Movu webhook notifications to SAP WMTOCO confirmation IDOC",
+            "Mapped Movu webhook notifications to SAP WMTOCO confirmation IDOC",
+            "Sending mapped WMTOCO IDOC to blob storage",
+            "Mapped WMTOCO IDOC written to blob storage");
         outcome.Traces.Should().NotContain(trace => trace.Level == "Warning");
 
         var responseFactory = new FlowResponseFactory();
@@ -250,7 +270,8 @@ public sealed class FlowExecutionServiceTests
     [Fact]
     public async Task ExecuteAsync_Should_Map_Movu_Wmtoco_Processed_Notification_Successfully()
     {
-        await using var serviceProvider = TestServiceProviderFactory.Create(new InMemoryBlobStorageGateway());
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
         var metadata = new RequestExecutionMetadata("corr-movu-wmtoco-processed", "trace-movu-wmtoco-processed");
         var input = JsonSerializer.Deserialize<JsonElement>(
@@ -260,7 +281,11 @@ public sealed class FlowExecutionServiceTests
             new FlowExecutionRequest
             {
                 FlowKey = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
-                Input = input
+                Input = input,
+                Metadata = new Dictionary<string, string>
+                {
+                    ["sourceFileName"] = "movu-wmtoco-orderline-processed-input.json"
+                }
             },
             metadata,
             CancellationToken.None);
@@ -273,8 +298,22 @@ public sealed class FlowExecutionServiceTests
         result.IdocXml.Should().Contain("<E2LTCOH003");
         result.IdocXml.Should().Contain("<E2LTCOI004");
         result.IdocXml.Should().Contain("<ARCKEY xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/\">PENDING_CORRELATION</ARCKEY>");
+        result.Content.BlobFilePath.Should().StartWith("processor/movu-processor/");
+        result.Content.BlobFileName.Should().EndWith(".xml");
+        outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
+            "Received Movu webhook notification input",
+            "Mapping Movu webhook notifications to SAP WMTOCO confirmation IDOC",
+            "Mapped Movu webhook notifications to SAP WMTOCO confirmation IDOC",
+            "Sending mapped WMTOCO IDOC to blob storage",
+            "Mapped WMTOCO IDOC written to blob storage");
         outcome.Traces.Should().NotContain(trace => trace.Level == "Warning");
         outcome.TrackedProperties.Should().ContainKey("notificationType").WhoseValue.Should().Be("OrderLineProcessed");
+
+        blobStorageGateway.GetText(new BlobStorageReference
+        {
+            AccountName = "staappintegrationdev01",
+            FullFilePath = result.Content.BlobFilePath
+        }).Should().Be(result.IdocXml);
     }
 
     [Fact]

@@ -151,6 +151,42 @@
           }
         }
       }
+    },
+    "/api/v3/orders/{orderId}/orderlines/{orderLineId}/cancel": {
+      "post": {
+        "tags": ["Orders"],
+        "summary": "Cancel order line",
+        "operationId": "CancelOrderLine",
+        "parameters": [
+          {
+            "name": "orderId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "orderLineId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
     }
   }
 }

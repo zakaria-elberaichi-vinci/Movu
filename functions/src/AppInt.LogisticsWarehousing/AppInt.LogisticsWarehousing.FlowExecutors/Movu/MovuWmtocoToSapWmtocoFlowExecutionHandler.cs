@@ -1,6 +1,7 @@
 using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.Resources.Abstractions;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.Resources.Models.Movu.Inbound;
 using AppInt.LogisticsWarehousing.Resources.Transformations;
@@ -25,6 +26,11 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
     private const string MessageType = "WMTOCO";
     private const string BasicType = "WMTCID03";
     private const string IntegrationTopicPrefix = "sbst-pubsub-app-integration-";
+    private const string ClaimCheckStorageAccountName = "staappintegrationdev01";
+    private const string ClaimCheckContainerName = "processor";
+    private const string ClaimCheckFolderPrefix = "movu-processor";
+    private const string ClaimCheckFileExtension = ".xml";
+    private const string SourceFileNameMetadataKey = "sourceFileName";
 
     private static readonly XNamespace SendNamespace = "http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send";
     private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750";
@@ -37,10 +43,14 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
     };
 
     private readonly IConfiguration _configuration;
+    private readonly IBlobStorageGateway _blobStorageGateway;
 
-    public MovuWmtocoToSapWmtocoFlowExecutionHandler(IConfiguration configuration)
+    public MovuWmtocoToSapWmtocoFlowExecutionHandler(
+        IConfiguration configuration,
+        IBlobStorageGateway blobStorageGateway)
     {
         _configuration = configuration;
+        _blobStorageGateway = blobStorageGateway;
     }
 
     public override string FlowKey => FlowExecutionKeys.MovuWmtocoToSapWmtoco;
@@ -49,7 +59,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
 
     public override string Version => "1.0.0";
 
-    public override Task<MovuWmtocoToSapWmtocoFlowResult> HandleAsync(
+    public override async Task<MovuWmtocoToSapWmtocoFlowResult> HandleAsync(
         WebhookNotificationEnvelope input,
         FlowExecutionContext context,
         CancellationToken cancellationToken)
@@ -62,6 +72,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
             ["notificationType"] = notificationTypes
         });
 
+        context.AddTrace("Mapping Movu webhook notifications to SAP WMTOCO confirmation IDOC");
         var idocDocuments = new List<XElement>();
 
         foreach (var notification in EnumerateNotifications(input))
@@ -79,19 +90,49 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
                 level: "Warning");
         }
 
+        context.AddTrace("Mapped Movu webhook notifications to SAP WMTOCO confirmation IDOC", data: new Dictionary<string, string>
+        {
+            ["confirmationCount"] = idocDocuments.Count.ToString()
+        });
+
         var idocDocument = new XDocument(
             new XElement(
                 SendNamespace + "Send",
                 idocDocuments));
 
-        return Task.FromResult(new MovuWmtocoToSapWmtocoFlowResult
+        var serializedIdocXml = idocDocument.ToString(SaveOptions.DisableFormatting);
+        var sourceFileName = ResolveSourceFileName(context);
+        var claimCheckTarget = BuildClaimCheckTarget(executedAtUtc, sourceFileName);
+        context.AddTrace("Sending mapped WMTOCO IDOC to blob storage", data: new Dictionary<string, string>
+        {
+            ["container"] = claimCheckTarget.Container ?? string.Empty,
+            ["folderPath"] = claimCheckTarget.FolderPath ?? string.Empty,
+            ["fileName"] = claimCheckTarget.FileName ?? string.Empty
+        });
+        var claimCheckReference = await _blobStorageGateway.WriteTextAsync(
+            claimCheckTarget,
+            ClaimCheckFileExtension,
+            serializedIdocXml,
+            "application/xml",
+            cancellationToken);
+
+        context.AddTrace("Mapped WMTOCO IDOC written to blob storage", data: new Dictionary<string, string>
+        {
+            ["blobFilePath"] = claimCheckReference.FullFilePath ?? string.Empty,
+            ["blobFileName"] = claimCheckReference.FileName ?? string.Empty
+        });
+
+        return new MovuWmtocoToSapWmtocoFlowResult
         {
             Success = true,
             MessageType = MessageType,
             BasicType = BasicType,
             ConfirmationCount = idocDocuments.Count,
             NotificationType = notificationTypes,
-            IdocXml = idocDocument.ToString(SaveOptions.DisableFormatting),
+            IdocXml = serializedIdocXml,
+            Content = new ClaimCheckContent(
+                claimCheckReference.FullFilePath!,
+                claimCheckReference.FileName!),
             ExecutedAtUtc = executedAtUtc,
             SBProps = new ServiceBusProperties(
                 Domain: "SAP",
@@ -99,7 +140,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
                 Service: "IDocAsync",
                 Version: "1.0",
                 TopicName: BuildIntegrationTopicName())
-        });
+        };
     }
 
     private static IEnumerable<WebhookNotification> EnumerateNotifications(WebhookNotificationEnvelope input)
@@ -320,6 +361,37 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
         }
 
         return $"{IntegrationTopicPrefix}{environment}01";
+    }
+
+    private static BlobStorageReference BuildClaimCheckTarget(DateTimeOffset executedAtUtc, string sourceFileName)
+    {
+        var normalizedSourceFileName = Path.GetFileName(sourceFileName.Trim());
+        var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(normalizedSourceFileName);
+        if (string.IsNullOrWhiteSpace(fileNameWithoutExtension))
+        {
+            fileNameWithoutExtension = "mapped";
+        }
+
+        return new BlobStorageReference
+        {
+            AccountName = ClaimCheckStorageAccountName,
+            Container = ClaimCheckContainerName,
+            FolderPath = $"{ClaimCheckFolderPrefix}/{executedAtUtc:yyyyMMdd}",
+            FileName = $"{Guid.NewGuid():N}_{fileNameWithoutExtension}"
+        };
+    }
+
+    private string ResolveSourceFileName(FlowExecutionContext context)
+    {
+        foreach (var key in new[] { SourceFileNameMetadataKey, "originalFileName", "fileName" })
+        {
+            if (context.Metadata.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value))
+            {
+                return value.Trim();
+            }
+        }
+
+        return "mapped.xml";
     }
 
     private static string FirstNonEmpty(params string?[] values)

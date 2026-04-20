@@ -45,14 +45,15 @@
           "BuildProcessorRequest": {
             "type": "Compose",
             "inputs": {
-              "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
-              "flowId": "@body('ParseEngineMessage')?['flowId']",
-              "flowName": "@body('ParseEngineMessage')?['flowName']",
-              "input": "@body('ParseEngineMessage')?['input']",
-              "flow": "@body('ParseEngineMessage')?['flow']",
-              "runtime": {
-                "workflow": "@workflow()['name']",
-                "logicApp": "@appsetting('WEBSITE_SITE_NAME')"
+              "flowKey": "@body('ParseEngineMessage')?['flow']?['processor']?['flowKey']",
+              "input": {
+                "accountName": "@appsetting('flowInputStorageAccountName')",
+                "container": "@first(skip(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/'), 1))",
+                "folderPath": "@join(skip(take(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/'), sub(length(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/')), 1)), 2), '/')",
+                "fileName": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-fileName']"
+              },
+              "metadata": {
+                "sourceFileName": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-fileName']"
               }
             }
           },
@@ -84,16 +85,33 @@
                 "properties": {
                   "status": { "type": "string" },
                   "message": { "type": "string" },
-                  "result": { "type": "object" },
-                  "dispatch": {
+                  "result": {
                     "type": "object",
                     "properties": {
-                      "type": { "type": "string" },
-                      "entityName": { "type": "string" },
-                      "contentType": { "type": "string" },
-                      "contentData": {},
-                      "label": { "type": "string" },
-                      "userProperties": { "type": "object" }
+                      "success": { "type": "boolean" },
+                      "messageType": { "type": "string" },
+                      "basicType": { "type": "string" },
+                      "confirmationCount": { "type": "integer" },
+                      "notificationType": { "type": "string" },
+                      "idocXml": { "type": "string" },
+                      "content": {
+                        "type": "object",
+                        "properties": {
+                          "blob-filePath": { "type": "string" },
+                          "blob-fileName": { "type": "string" }
+                        }
+                      },
+                      "executedAtUtc": { "type": "string" },
+                      "sBProps": {
+                        "type": "object",
+                        "properties": {
+                          "domain": { "type": "string" },
+                          "action": { "type": "string" },
+                          "service": { "type": "string" },
+                          "version": { "type": "string" },
+                          "topicName": { "type": "string" }
+                        }
+                      }
                     }
                   }
                 },
@@ -131,24 +149,38 @@
               "ParseProcessorResponse": ["SUCCEEDED"]
             }
           },
-          "ValidateDispatchType": {
+          "ValidateServiceBusMetadata": {
             "type": "If",
             "expression": {
-              "equals": [
-                "@body('ParseProcessorResponse')?['dispatch']?['type']",
-                "serviceBus"
+              "and": [
+                {
+                  "not": {
+                    "equals": [
+                      "@empty(body('ParseProcessorResponse')?['result']?['sBProps'])",
+                      true
+                    ]
+                  }
+                },
+                {
+                  "not": {
+                    "equals": [
+                      "@empty(body('ParseProcessorResponse')?['result']?['content'])",
+                      true
+                    ]
+                  }
+                }
               ]
             },
             "actions": {},
             "else": {
               "actions": {
-                "TerminateDispatchMissing": {
+                "TerminateServiceBusMetadataMissing": {
                   "type": "Terminate",
                   "inputs": {
                     "runStatus": "Failed",
                     "runError": {
-                      "code": "DISPATCH_TYPE_INVALID",
-                      "message": "Inbound engine expects a serviceBus dispatch response."
+                      "code": "SERVICEBUS_METADATA_INVALID",
+                      "message": "Inbound engine expects a result.sBProps object."
                     }
                   }
                 }
@@ -158,18 +190,18 @@
               "ValidateProcessorStatus": ["SUCCEEDED"]
             }
           },
-          "SendDispatchMessage": {
+          "SendServiceBusMessage": {
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
-                "entityName": "@body('ParseProcessorResponse')?['dispatch']?['entityName']",
+                "entityName": "@body('ParseProcessorResponse')?['result']?['sBProps']?['topicName']",
                 "message": {
-                  "contentData": "@string(body('ParseProcessorResponse')?['dispatch']?['contentData'])",
-                  "contentType": "@body('ParseProcessorResponse')?['dispatch']?['contentType']",
+                  "contentData": "@body('ParseProcessorResponse')?['result']?['content']",
+                  "contentType": "application/json",
                   "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
                   "messageId": "@guid()",
-                  "label": "@body('ParseProcessorResponse')?['dispatch']?['label']",
-                  "userProperties": "@body('ParseProcessorResponse')?['dispatch']?['userProperties']"
+                  "label": "@body('ParseProcessorResponse')?['result']?['messageType']",
+                  "userProperties": "@body('ParseProcessorResponse')?['result']?['sBProps']"
                 }
               },
               "serviceProviderConfiguration": {
@@ -179,7 +211,7 @@
               }
             },
             "runAfter": {
-              "ValidateDispatchType": ["SUCCEEDED"]
+              "ValidateServiceBusMetadata": ["SUCCEEDED"]
             }
           },
           "PublishSuccessEvent": {
@@ -212,7 +244,7 @@
               }
             },
             "runAfter": {
-              "SendDispatchMessage": ["SUCCEEDED"]
+              "SendServiceBusMessage": ["SUCCEEDED"]
             }
           }
         },

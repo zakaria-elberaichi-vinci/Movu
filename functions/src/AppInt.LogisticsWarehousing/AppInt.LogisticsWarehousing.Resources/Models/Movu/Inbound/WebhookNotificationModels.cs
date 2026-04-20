@@ -65,11 +65,17 @@ public sealed class MovuWmtocoToSapWmtocoFlowResult
 
     public required string IdocXml { get; init; }
 
+    public required ClaimCheckContent Content { get; init; }
+
     public DateTimeOffset ExecutedAtUtc { get; init; }
 
     [JsonPropertyName("sBProps")]
     public required ServiceBusProperties SBProps { get; init; }
 }
+
+public sealed record ClaimCheckContent(
+    [property: JsonPropertyName("blob-filePath")] string BlobFilePath,
+    [property: JsonPropertyName("blob-fileName")] string BlobFileName);
 
 public sealed record ServiceBusProperties(
     string Domain,

@@ -18,10 +18,36 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "notifications": {
-                    "type": "array",
-                    "items": {
-                      "type": "object"
+                  "notificationsType": {
+                    "type": "string"
+                  },
+                  "notificationsId": {
+                    "type": "string"
+                  },
+                  "timeStamp": {
+                    "type": "string"
+                  },
+                  "contextType": {
+                    "type": "string"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "order": {
+                        "type": "string"
+                      },
+                      "terminalId": {
+                        "type": "string"
+                      },
+                      "gateId": {
+                        "type": "string"
+                      },
+                      "handlingUnitId": {
+                        "type": "string"
+                      }
                     }
                   }
                 }
@@ -32,31 +58,6 @@
         "responses": {
           "202": {
             "description": "Accepted"
-          }
-        }
-      }
-    },
-    "/api/v3/orders/{id}": {
-      "get": {
-        "tags": ["Orders"],
-        "summary": "Get order by id",
-        "operationId": "GetOrderById",
-        "parameters": [
-          {
-            "name": "id",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "OK"
-          },
-          "404": {
-            "description": "Not Found"
           }
         }
       }
