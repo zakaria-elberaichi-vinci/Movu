@@ -3,9 +3,12 @@ using AppInt.LogisticsWarehousing.Resources.Abstractions;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
+using AppInt.LogisticsWarehousing.Resources.Models;
 using AppInt.LogisticsWarehousing.Resources.Models.Movu.Inbound;
+using AppInt.LogisticsWarehousing.Resources.Services;
 using AppInt.LogisticsWarehousing.Resources.Transformations;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu;
 
@@ -26,9 +29,9 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
     private const string MessageType = "WMTOCO";
     private const string BasicType = "WMTCID03";
     private const string IntegrationTopicPrefix = "sbst-pubsub-app-integration-";
-    private const string ClaimCheckStorageAccountName = "staappintegrationdev01";
-    private const string ClaimCheckContainerName = "processor";
-    private const string ClaimCheckFolderPrefix = "movu-processor";
+    private const string ClaimCheckContainerName = "movu-processor";
+    private const string ClaimCheckFolderPathPattern = "{mappingKey}/{utcNow:yyyyMMdd}";
+    private const string ClaimCheckFileNamePattern = "{guid:N}_{sourceFileNameWithoutExtension}";
     private const string ClaimCheckFileExtension = ".xml";
     private const string SourceFileNameMetadataKey = "sourceFileName";
 
@@ -44,13 +47,16 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
 
     private readonly IConfiguration _configuration;
     private readonly IBlobStorageGateway _blobStorageGateway;
+    private readonly MapperStorageOptions _storageOptions;
 
     public MovuWmtocoToSapWmtocoFlowExecutionHandler(
         IConfiguration configuration,
-        IBlobStorageGateway blobStorageGateway)
+        IBlobStorageGateway blobStorageGateway,
+        IOptions<MapperStorageOptions> storageOptions)
     {
         _configuration = configuration;
         _blobStorageGateway = blobStorageGateway;
+        _storageOptions = storageOptions.Value;
     }
 
     public override string FlowKey => FlowExecutionKeys.MovuWmtocoToSapWmtoco;
@@ -102,9 +108,18 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
 
         var serializedIdocXml = idocDocument.ToString(SaveOptions.DisableFormatting);
         var sourceFileName = ResolveSourceFileName(context);
-        var claimCheckTarget = BuildClaimCheckTarget(executedAtUtc, sourceFileName);
+        var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(
+            _storageOptions.DefaultAccountName ?? throw new InvalidOperationException("Claim check storage account must be configured."),
+            ClaimCheckContainerName,
+            FlowKey,
+            executedAtUtc,
+            sourceFileName,
+            ClaimCheckFolderPathPattern,
+            ClaimCheckFileNamePattern,
+            ClaimCheckFileExtension);
         context.AddTrace("Sending mapped WMTOCO IDOC to blob storage", data: new Dictionary<string, string>
         {
+            ["accountName"] = claimCheckTarget.AccountName ?? string.Empty,
             ["container"] = claimCheckTarget.Container ?? string.Empty,
             ["folderPath"] = claimCheckTarget.FolderPath ?? string.Empty,
             ["fileName"] = claimCheckTarget.FileName ?? string.Empty
@@ -361,24 +376,6 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
         }
 
         return $"{IntegrationTopicPrefix}{environment}01";
-    }
-
-    private static BlobStorageReference BuildClaimCheckTarget(DateTimeOffset executedAtUtc, string sourceFileName)
-    {
-        var normalizedSourceFileName = Path.GetFileName(sourceFileName.Trim());
-        var fileNameWithoutExtension = Path.GetFileNameWithoutExtension(normalizedSourceFileName);
-        if (string.IsNullOrWhiteSpace(fileNameWithoutExtension))
-        {
-            fileNameWithoutExtension = "mapped";
-        }
-
-        return new BlobStorageReference
-        {
-            AccountName = ClaimCheckStorageAccountName,
-            Container = ClaimCheckContainerName,
-            FolderPath = $"{ClaimCheckFolderPrefix}/{executedAtUtc:yyyyMMdd}",
-            FileName = $"{Guid.NewGuid():N}_{fileNameWithoutExtension}"
-        };
     }
 
     private string ResolveSourceFileName(FlowExecutionContext context)

@@ -9,11 +9,6 @@ param logisticsWarehousingSettings = {
   functionAppEnvVar: {
     MapperPlatform__Storage__DefaultAccountName: 'staappintegrationprd01'
   }
-  tags: {
-    CostCenter: '1100X70301'
-    Environment: 'prd'
-    Application: 'logisticswarehousing'
-  }
 }
 
 param sharedSettings = {

@@ -67,9 +67,9 @@ public sealed record MappingExecutionOutcome(
 
 public sealed class MapperStorageOptions
 {
-    public string? ManagedIdentityClientId { get; init; }
+    public string? ManagedIdentityClientId { get; set; }
 
-    public string? DefaultAccountName { get; init; }
+    public string? DefaultAccountName { get; set; }
 }
 
 public static class FormatNames

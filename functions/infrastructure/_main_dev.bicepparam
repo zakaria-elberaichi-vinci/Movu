@@ -11,11 +11,6 @@ param logisticsWarehousingSettings = {
     OpenApi__AuthLevel__Document: 'Anonymous'
     OpenApi__AuthLevel__UI: 'Anonymous'
   }
-  tags: {
-    CostCenter: '1100X70301'
-    Environment: 'dev'
-    Application: 'logisticswarehousing'
-  }
 }
 
 param sharedSettings = {

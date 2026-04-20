@@ -24,10 +24,7 @@ internal static class TestServiceProviderFactory
             ["environment"] = "dev"
         };
 
-        if (!string.IsNullOrWhiteSpace(defaultAccountName))
-        {
-            configValues["MapperPlatform:Storage:DefaultAccountName"] = defaultAccountName;
-        }
+        configValues["MapperPlatform:Storage:DefaultAccountName"] = defaultAccountName ?? "staappintegrationdev01";
 
         var configuration = new ConfigurationBuilder()
             .AddInMemoryCollection(configValues)

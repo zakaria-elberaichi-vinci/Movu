@@ -21,6 +21,8 @@ namespace AppInt.LogisticsWarehousing.Tests;
 public sealed class FlowExecutionServiceTests
 {
     private const string MovuOrdersBaseUrl = "https://test-movu-apim.azure-api.net/movu-outbound/api/v3/orders";
+    private const string ClaimCheckStorageAccountName = "staappintegrationdev01";
+    private const string ClaimCheckContainerName = "movu-processor";
 
     [Fact]
     public async Task ExecuteAsync_Should_Reject_Raw_XDocument_Input()
@@ -231,13 +233,13 @@ public sealed class FlowExecutionServiceTests
         result.NotificationType.Should().Contain("OrderLineRejected");
         result.IdocXml.Should().Contain("<E2LTCOX002");
         result.IdocXml.Should().Contain("<NLPLA>MOVUREJECT</NLPLA>");
-        result.Content.BlobFilePath.Should().StartWith("processor/movu-processor/");
+        result.Content.BlobFilePath.Should().StartWith($"{ClaimCheckContainerName}/{FlowExecutionKeys.MovuWmtocoToSapWmtoco}/{result.ExecutedAtUtc:yyyyMMdd}/");
         result.Content.BlobFileName.Should().EndWith(".xml");
         result.SBProps.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0", "sbst-pubsub-app-integration-dev01"));
 
         var writtenBlob = blobStorageGateway.GetText(new BlobStorageReference
         {
-            AccountName = "staappintegrationdev01",
+            AccountName = ClaimCheckStorageAccountName,
             FullFilePath = result.Content.BlobFilePath
         });
         writtenBlob.Should().Be(result.IdocXml);
@@ -298,7 +300,7 @@ public sealed class FlowExecutionServiceTests
         result.IdocXml.Should().Contain("<E2LTCOH003");
         result.IdocXml.Should().Contain("<E2LTCOI004");
         result.IdocXml.Should().Contain("<ARCKEY xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/\">PENDING_CORRELATION</ARCKEY>");
-        result.Content.BlobFilePath.Should().StartWith("processor/movu-processor/");
+        result.Content.BlobFilePath.Should().StartWith($"{ClaimCheckContainerName}/{FlowExecutionKeys.MovuWmtocoToSapWmtoco}/{result.ExecutedAtUtc:yyyyMMdd}/");
         result.Content.BlobFileName.Should().EndWith(".xml");
         outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
             "Received Movu webhook notification input",
@@ -311,7 +313,7 @@ public sealed class FlowExecutionServiceTests
 
         blobStorageGateway.GetText(new BlobStorageReference
         {
-            AccountName = "staappintegrationdev01",
+            AccountName = ClaimCheckStorageAccountName,
             FullFilePath = result.Content.BlobFilePath
         }).Should().Be(result.IdocXml);
     }
