@@ -31,10 +31,11 @@
               "correlationId": { "type": "string" },
               "flowId": { "type": "string" },
               "flowName": { "type": "string" },
+              "flowKey": { "type": "string" },
               "input": { "type": "object" },
               "flow": { "type": "object" }
             },
-            "required": ["flow"]
+            "required": ["flowKey", "input"]
           }
         },
         "runAfter": {}
@@ -42,10 +43,10 @@
       "Try": {
         "type": "Scope",
         "actions": {
-          "BuildProcessorRequest": {
+          "BuildFlowRequest": {
             "type": "Compose",
             "inputs": {
-              "flowKey": "@body('ParseEngineMessage')?['flow']?['processor']?['flowKey']",
+              "flowKey": "@coalesce(body('ParseEngineMessage')?['flowKey'], body('ParseEngineMessage')?['flow']?['flowKey'])",
               "input": {
                 "accountName": "@appsetting('flowInputStorageAccountName')",
                 "container": "@first(skip(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/'), 1))",
@@ -57,18 +58,18 @@
               }
             }
           },
-          "CallProcessorFunction": {
+          "CallFlowFunction": {
             "type": "Http",
             "inputs": {
-              "uri": "@appsetting('processorExecuteFunctionUrl')",
+              "uri": "@appsetting('flowExecuteFunctionUrl')",
               "method": "POST",
               "headers": {
                 "Content-Type": "application/json"
               },
-              "body": "@outputs('BuildProcessorRequest')"
+              "body": "@outputs('BuildFlowRequest')"
             },
             "runAfter": {
-              "BuildProcessorRequest": ["SUCCEEDED"]
+              "BuildFlowRequest": ["SUCCEEDED"]
             },
             "runtimeConfiguration": {
               "contentTransfer": {
@@ -76,10 +77,10 @@
               }
             }
           },
-          "ParseProcessorResponse": {
+          "ParseFlowResponse": {
             "type": "ParseJson",
             "inputs": {
-              "content": "@body('CallProcessorFunction')",
+              "content": "@body('CallFlowFunction')",
               "schema": {
                 "type": "object",
                 "properties": {
@@ -119,34 +120,34 @@
               }
             },
             "runAfter": {
-              "CallProcessorFunction": ["SUCCEEDED"]
+              "CallFlowFunction": ["SUCCEEDED"]
             }
           },
-          "ValidateProcessorStatus": {
+          "ValidateFlowStatus": {
             "type": "If",
             "expression": {
               "not": {
                 "equals": [
-                  "@body('ParseProcessorResponse')?['status']",
+                  "@body('ParseFlowResponse')?['status']",
                   "Succeeded"
                 ]
               }
             },
             "actions": {
-              "TerminateProcessorFailed": {
+              "TerminateFlowFailed": {
                 "type": "Terminate",
                 "inputs": {
                   "runStatus": "Failed",
                   "runError": {
-                    "code": "PROCESSOR_FAILED",
-                    "message": "@body('ParseProcessorResponse')?['message']"
+                    "code": "FLOW_EXECUTION_FAILED",
+                    "message": "@body('ParseFlowResponse')?['message']"
                   }
                 }
               }
             },
             "else": { "actions": {} },
             "runAfter": {
-              "ParseProcessorResponse": ["SUCCEEDED"]
+              "ParseFlowResponse": ["SUCCEEDED"]
             }
           },
           "ValidateServiceBusMetadata": {
@@ -156,7 +157,7 @@
                 {
                   "not": {
                     "equals": [
-                      "@empty(body('ParseProcessorResponse')?['result']?['sBProps'])",
+                      "@empty(body('ParseFlowResponse')?['result']?['sBProps'])",
                       true
                     ]
                   }
@@ -164,7 +165,7 @@
                 {
                   "not": {
                     "equals": [
-                      "@empty(body('ParseProcessorResponse')?['result']?['content'])",
+                      "@empty(body('ParseFlowResponse')?['result']?['content'])",
                       true
                     ]
                   }
@@ -187,21 +188,21 @@
               }
             },
             "runAfter": {
-              "ValidateProcessorStatus": ["SUCCEEDED"]
+              "ValidateFlowStatus": ["SUCCEEDED"]
             }
           },
           "SendServiceBusMessage": {
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
-                "entityName": "@body('ParseProcessorResponse')?['result']?['sBProps']?['topicName']",
+                "entityName": "@body('ParseFlowResponse')?['result']?['sBProps']?['topicName']",
                 "message": {
-                  "contentData": "@body('ParseProcessorResponse')?['result']?['content']",
+                  "contentData": "@body('ParseFlowResponse')?['result']?['content']",
                   "contentType": "application/json",
                   "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
                   "messageId": "@guid()",
-                  "label": "@body('ParseProcessorResponse')?['result']?['messageType']",
-                  "userProperties": "@body('ParseProcessorResponse')?['result']?['sBProps']"
+                  "label": "@body('ParseFlowResponse')?['result']?['messageType']",
+                  "userProperties": "@body('ParseFlowResponse')?['result']?['sBProps']"
                 }
               },
               "serviceProviderConfiguration": {

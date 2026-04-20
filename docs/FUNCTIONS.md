@@ -41,7 +41,7 @@ To add a new mapping:
 
 ### Endpoint
 
-`POST /api/mappings/execute`
+`POST /api/flows/execute`
 
 ### Request Contract
 
@@ -152,10 +152,10 @@ When the Function App is running locally, you can inspect and test the API throu
 - `http://localhost:7071/api/swagger/ui`
 - `http://localhost:7071/api/openapi/v3.json`
 
-The Swagger UI exposes the `POST /api/mappings/execute` operation so you can exercise registered mappings interactively.
+The Swagger UI exposes the `POST /api/flows/execute` operation so you can exercise registered flows interactively.
 
-When hosted in Azure, use a host key or a key for the specific HTTP-triggered function when calling `POST /api/mappings/execute` or `POST /api/flows/execute`.
-If the Swagger/OpenAPI endpoints themselves are protected with `Function` auth, the `code` used to open `/api/swagger/ui` or `/api/swagger.json` can be scoped only to those OpenAPI functions and can still return `401 Unauthorized` when reused against `mappings/execute` or `flows/execute`.
+When hosted in Azure, use a host key or a key for the specific HTTP-triggered function when calling `POST /api/flows/execute`.
+If the Swagger/OpenAPI endpoints themselves are protected with `Function` auth, the `code` used to open `/api/swagger/ui` or `/api/swagger.json` can be scoped only to those OpenAPI functions and can still return `401 Unauthorized` when reused against `flows/execute`.
 
 ### Illustrative Mapping Example
 
@@ -180,7 +180,7 @@ Sample request:
 ### Local Smoke Request
 
 ```bash
-curl -X POST "http://localhost:7071/api/mappings/execute" \
+curl -X POST "http://localhost:7071/api/flows/execute" \
   -H "Content-Type: application/json" \
   -H "x-correlation-id: local-smoke-001" \
   -d '{

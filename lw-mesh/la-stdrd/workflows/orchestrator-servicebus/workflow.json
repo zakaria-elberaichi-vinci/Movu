@@ -104,16 +104,17 @@
             },
             "else": {
               "actions": {
-                "Compose_Engine_Request": {
-                  "type": "Compose",
-                  "inputs": {
-                    "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
-                    "flowId": "@body('Parse_Flow_Response')?['flow']?['id']",
-                    "flowName": "@body('Parse_Flow_Response')?['flow']?['name']",
-                    "input": {
-                      "contentData": "@body('Parse_Message')",
-                      "userProperties": "@triggerBody()?['userProperties']"
-                    },
+                    "Compose_Engine_Request": {
+                        "type": "Compose",
+                        "inputs": {
+                            "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
+                            "flowId": "@body('Parse_Flow_Response')?['flow']?['id']",
+                            "flowName": "@body('Parse_Flow_Response')?['flow']?['name']",
+                            "flowKey": "@body('Parse_Flow_Response')?['flow']?['flowKey']",
+                            "input": {
+                                "contentData": "@body('Parse_Message')",
+                                "userProperties": "@triggerBody()?['userProperties']"
+                            },
                     "flow": "@body('Parse_Flow_Response')?['flow']"
                   }
                 },

@@ -13,14 +13,10 @@ param flowExecuteFunctionAppName string
 param flowExecuteFunctionResourceGroupName string
 param flowExecuteFunctionRoute string
 param flowInputStorageAccountName string
-param processorFunctionAppName string
-param processorFunctionResourceGroupName string
-param processorFunctionRoute string
 param wrapperFunctionAppName string
 param wrapperFunctionResourceGroupName string
 param wrapperFunctionRoute string
 param businessFlow string
-param messageVersion string
 param orchestratorTopicName string
 param orchestratorSubscriptionName string
 param engineTopicName string
@@ -46,15 +42,10 @@ var cosmosGetFlowCallbackUrl = listCallbackUrl(
   ),
   '2023-01-01'
 ).value
-var processorExecuteFunctionHostDefaultKey = listKeys(
-  resourceId(processorFunctionResourceGroupName, 'Microsoft.Web/sites/host', processorFunctionAppName, 'default'),
-  '2022-09-01'
-).functionKeys.default
 var flowExecuteFunctionHostDefaultKey = listKeys(
   resourceId(flowExecuteFunctionResourceGroupName, 'Microsoft.Web/sites/host', flowExecuteFunctionAppName, 'default'),
   '2022-09-01'
 ).functionKeys.default
-var processorExecuteFunctionUrl = 'https://${processorFunctionAppName}.azurewebsites.net/api/${processorFunctionRoute}?code=${processorExecuteFunctionHostDefaultKey}'
 var flowExecuteFunctionUrl = 'https://${flowExecuteFunctionAppName}.azurewebsites.net/api/${flowExecuteFunctionRoute}?code=${flowExecuteFunctionHostDefaultKey}'
 var wrapperExecuteFunctionHostDefaultKey = listKeys(
   resourceId(wrapperFunctionResourceGroupName, 'Microsoft.Web/sites/host', wrapperFunctionAppName, 'default'),
@@ -152,7 +143,6 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     WEBSITE_LOAD_USER_PROFILE: '1'
     environment: environmentShortName
     businessFlow: businessFlow
-    messageVersion: messageVersion
     orchestratorTopicName: orchestratorTopicName
     orchestratorSubscriptionName: orchestratorSubscriptionName
     engineTopicName: engineTopicName
@@ -167,7 +157,6 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     cosmos_getFlowCallbackUrl: cosmosGetFlowCallbackUrl
     flowExecuteFunctionUrl: flowExecuteFunctionUrl
     flowInputStorageAccountName: flowInputStorageAccountName
-    processorExecuteFunctionUrl: processorExecuteFunctionUrl
     wrapperExecuteFunctionUrl: wrapperExecuteFunctionUrl
   }
 }

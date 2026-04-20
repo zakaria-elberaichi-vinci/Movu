@@ -605,7 +605,7 @@ var functionAppsCatalog = {
       name: 'func-appint-dev-we-logisticswarehousing01'
       resourceGroupName: 'rg-appint-dev-we-lw'
       functions: {
-        mappingsExecute: 'mappings/execute'
+        flowExecute: 'flow/execute'
       }
     }
     powersteering: {
@@ -709,7 +709,7 @@ var functionAppsCatalog = {
       name: 'func-appint-qpa-we-logisticswarehousing01'
       resourceGroupName: 'rg-appint-qpa-we-lw'
       functions: {
-        mappingsExecute: 'mappings/execute'
+        flowExecute: 'flow/execute'
       }
     }
     powersteering: {
@@ -813,7 +813,7 @@ var functionAppsCatalog = {
       name: 'func-appint-prd-ne-logisticswarehousing01'
       resourceGroupName: 'rg-appint-prd-ne-lw'
       functions: {
-        mappingsExecute: 'mappings/execute'
+        flowExecute: 'flow/execute'
       }
     }
     powersteering: {

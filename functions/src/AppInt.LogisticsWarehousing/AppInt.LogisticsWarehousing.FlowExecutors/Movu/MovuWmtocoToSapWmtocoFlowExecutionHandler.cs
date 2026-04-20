@@ -29,8 +29,8 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
     private const string MessageType = "WMTOCO";
     private const string BasicType = "WMTCID03";
     private const string IntegrationTopicPrefix = "sbst-pubsub-app-integration-";
-    private const string ClaimCheckContainerName = "movu-processor";
-    private const string ClaimCheckFolderPathPattern = "{mappingKey}/{utcNow:yyyyMMdd}";
+    private const string ClaimCheckContainerName = "movu-flow";
+    private const string ClaimCheckFolderPathPattern = "{flowKey}/{utcNow:yyyyMMdd}";
     private const string ClaimCheckFileNamePattern = "{guid:N}_{sourceFileNameWithoutExtension}";
     private const string ClaimCheckFileExtension = ".xml";
     private const string SourceFileNameMetadataKey = "sourceFileName";

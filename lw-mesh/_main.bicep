@@ -1,9 +1,9 @@
 param logicAppResources object
 param location string = resourceGroup().location
 
-var meshDisplayName = logicAppResources.?displayName ?? 'LW Mesh'
-var businessFlow = logicAppResources.?businessFlow ?? 'lw-mesh'
-var messageVersion = logicAppResources.serviceBus.?messageVersion ?? '1.0'
+var meshDisplayName = logicAppResources.displayName
+var businessFlow = logicAppResources.businessFlow
+var messageVersion = logicAppResources.serviceBus.messageVersion
 
 module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.8' = {
   name: '${deployment().name}_cat'
@@ -16,6 +16,7 @@ var functionAppName = catalog.outputs.functionApps.logisticsWarehousing01.name
 var functionAppResourceGroupName = catalog.outputs.functionApps.logisticsWarehousing01.resourceGroupName
 var flowInputStorageAccountName = catalog.outputs.storage.accounts['01']
 var receiverBlobContainerName = 'incoming-webhooks'
+var flowBlobContainerName = 'movu-flow'
 var meshStorageAccountName = replace('sta${catalog.outputs.infra.naming.infix}${logicAppResources.nameSuffix}', '-', '')
 var meshAppInsightsName = 'appi-${catalog.outputs.infra.naming.infix}-${logicAppResources.nameSuffix}'
 var orchestratorTopicName = 'sbst-mesh-warehousing'
@@ -27,6 +28,15 @@ module receiverBlobContainer 'modules/blob-container-existing-storage.bicep' = {
   scope: resourceGroup('rg-app-integration-${logicAppResources.environment}-infra')
   params: {
     containerName: receiverBlobContainerName
+    storageAccountName: flowInputStorageAccountName
+  }
+}
+
+module flowBlobContainer 'modules/blob-container-existing-storage.bicep' = {
+  name: '${deployment().name}_blob_container'
+  scope: resourceGroup('rg-app-integration-${logicAppResources.environment}-infra')
+  params: {
+    containerName: flowBlobContainerName
     storageAccountName: flowInputStorageAccountName
   }
 }
@@ -60,31 +70,27 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     cosmosLogicAppResourceGroupName: catalog.outputs.cosmosDb.cosmosLogicApp.resourceGroupName
     engineTopicName: engineTopicName
     environmentShortName: catalog.outputs.infra.environment
-    flowExecuteFunctionAppName: functionAppName
-    flowExecuteFunctionResourceGroupName: functionAppResourceGroupName
-    flowExecuteFunctionRoute: 'flows/execute'
     flowInputStorageAccountName: flowInputStorageAccountName
     keyVaultName: catalog.outputs.keyVault.primary.name
     legacyKeyVaultName: catalog.outputs.keyVault.legacy.name
     location: location
     logicAppNameSuffix: logicAppResources.nameSuffix
-    messageVersion: messageVersion
     movuEngineInboundSubscriptionName: logicAppResources.serviceBus.routes.movuInbound.subscriptionName
     movuEngineOutboundSubscriptionName: logicAppResources.serviceBus.routes.movuOutbound.subscriptionName
     orchestratorSubscriptionName: logicAppResources.serviceBus.orchestrator.subscriptionName
     orchestratorTopicName: orchestratorTopicName
-    processorFunctionAppName: functionAppName
-    processorFunctionResourceGroupName: functionAppResourceGroupName
-    processorFunctionRoute: catalog.outputs.functionApps.logisticsWarehousing01.functions.mappingsExecute
+    flowExecuteFunctionAppName: functionAppName
+    flowExecuteFunctionResourceGroupName: functionAppResourceGroupName
+    flowExecuteFunctionRoute: 'flow/execute'
+    wrapperFunctionAppName: functionAppName
+    wrapperFunctionResourceGroupName: functionAppResourceGroupName
+    wrapperFunctionRoute: 'flow/execute'
     resourceInfix: catalog.outputs.infra.naming.infix
     sapEngineInboundSubscriptionName: logicAppResources.serviceBus.routes.sapInbound.subscriptionName
     sapEngineOutboundSubscriptionName: logicAppResources.serviceBus.routes.sapOutbound.subscriptionName
     storageAccountName: storageAccount.outputs.name
     uamiResourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
     userAssignedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
-    wrapperFunctionAppName: functionAppName
-    wrapperFunctionResourceGroupName: functionAppResourceGroupName
-    wrapperFunctionRoute: 'wrapperFunction'
   }
 }
 

@@ -21,8 +21,6 @@
         }
       }
     },
-    "processor": {
-      "flowKey": "movu-cancel-order-line"
-    }
-  }
+  "flowKey": "movu-cancel-order-line"
+}
 ]

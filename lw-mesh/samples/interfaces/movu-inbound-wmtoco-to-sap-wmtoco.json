@@ -21,9 +21,7 @@
         }
       }
     },
-    "processor": {
-      "flowKey": "movu-wmtoco-to-sap-wmtoco"
-    },
+    "flowKey": "movu-wmtoco-to-sap-wmtoco",
     "target": {
       "system": "sap",
       "transport": "serviceBus"

@@ -22,9 +22,7 @@
       }
     }
   },
-  "processor": {
-    "functionName": "processMovuWmtocoToSapWmtoco"
-  },
+    "flowKey": "movu-wmtoco-to-sap-wmtoco",
   "wrapper": {
     "functionName": "wrapperFunction",
     "sourceFormat": "json",

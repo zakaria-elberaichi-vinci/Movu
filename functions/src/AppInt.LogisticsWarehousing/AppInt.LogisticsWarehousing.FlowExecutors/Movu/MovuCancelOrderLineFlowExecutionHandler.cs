@@ -35,13 +35,14 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
         CancellationToken cancellationToken)
     {
         var requestedAt = DateTimeOffset.UtcNow;
+        var idocElement = GetIdocElement(idocDocument)
+            ?? throw new InvalidOperationException("Could not find IDOC element in XML");
+        context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idocElement));
         context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string>
         {
             ["rootElement"] = idocDocument.Root?.Name.LocalName ?? "(unknown)"
         });
 
-        var idocElement = GetIdocElement(idocDocument)
-            ?? throw new InvalidOperationException("Could not find IDOC element in XML");
         var header = idocElement.Element("E1LTCAH")
             ?? throw new InvalidOperationException("Could not find E1LTCAH element in IDOC");
 
@@ -65,6 +66,25 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
             ["orderId"] = orderId,
             ["orderLineId"] = orderLineId
         });
+
+        _logger.LogInformation(
+            "Mapped SAP cancellation IDOC to Movu cancel request for order {OrderId}, orderLine {OrderLineId}",
+            orderId,
+            orderLineId);
+
+        var requestPayload = idocDocument.ToString(SaveOptions.DisableFormatting);
+        context.AddTrace(
+            "Serialized SAP cancellation IDOC to XML",
+            data: new Dictionary<string, string>
+            {
+                ["xmlLength"] = requestPayload.Length.ToString()
+            });
+
+        _logger.LogInformation(
+            "Serialized SAP cancellation IDOC to XML for order {OrderId}, orderLine {OrderLineId} with length {Length}",
+            orderId,
+            orderLineId,
+            requestPayload.Length);
 
         MovuOutboundOrderCancellationResponse cancellationResponse;
         try
@@ -112,6 +132,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
             Success: true,
             OrderId: orderId,
             OrderLineId: orderLineId,
+            RequestPayload: requestPayload,
             ResponsePayload: cancellationResponse.ResponseBody,
             ExecutedAtUtc: requestedAt);
     }

@@ -22,7 +22,7 @@ public sealed class FlowExecutionServiceTests
 {
     private const string MovuOrdersBaseUrl = "https://test-movu-apim.azure-api.net/movu-outbound/api/v3/orders";
     private const string ClaimCheckStorageAccountName = "staappintegrationdev01";
-    private const string ClaimCheckContainerName = "movu-processor";
+    private const string ClaimCheckContainerName = "movu-flow";
 
     [Fact]
     public async Task ExecuteAsync_Should_Reject_Raw_XDocument_Input()
@@ -519,12 +519,21 @@ public sealed class FlowExecutionServiceTests
         result.Success.Should().Be(expectedResult.GetProperty("success").GetBoolean());
         result.OrderId.Should().Be(expectedResult.GetProperty("orderId").GetString());
         result.OrderLineId.Should().Be(expectedResult.GetProperty("orderLineId").GetString());
+        result.RequestPayload.Should().Contain("<E1LTCAH>");
+        result.RequestPayload.Should().Contain("<CNAME>I-TO-0002242283</CNAME>");
+        result.RequestPayload.Should().Contain("<TANUM>4500098765</TANUM>");
         result.ResponsePayload.Should().Contain(@"""cancelled"":true");
 
         requests.Select(r => r.Method).Should().Equal("POST");
         requests.Select(r => r.Url).Should().Equal(
             $"{MovuOrdersBaseUrl}/I-TO-0002242283/orderlines/TO-4500098765/cancel");
         requests.Should().OnlyContain(r => r.SubscriptionKey == "test-subscription-key");
+        outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
+            "Received SAP IDOC input",
+            "Mapped SAP cancellation IDOC to Movu cancel request",
+            "Serialized SAP cancellation IDOC to XML",
+            "Sending cancellation request to Movu outbound API via APIM",
+            "Movu cancellation API call successful");
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041614");
         outcome.TrackedProperties.Should().ContainKey("orderId").WhoseValue.Should().Be("I-TO-0002242283");

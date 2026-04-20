@@ -31,6 +31,7 @@
               "correlationId": { "type": "string" },
               "flowId": { "type": "string" },
               "flowName": { "type": "string" },
+              "flowKey": { "type": "string" },
               "input": {
                 "type": "object",
                 "properties": {
@@ -46,7 +47,7 @@
               },
               "flow": { "type": "object" }
             },
-            "required": ["input", "flow"]
+            "required": ["input", "flowKey"]
           }
         },
         "runAfter": {}
@@ -57,7 +58,7 @@
           "BuildFlowRequest": {
             "type": "Compose",
             "inputs": {
-              "flowKey": "@body('ParseEngineMessage')?['flow']?['processor']?['flowKey']",
+              "flowKey": "@coalesce(body('ParseEngineMessage')?['flowKey'], body('ParseEngineMessage')?['flow']?['flowKey'])",
               "input": {
                 "accountName": "@appsetting('flowInputStorageAccountName')",
                 "container": "@first(skip(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/'), 1))",

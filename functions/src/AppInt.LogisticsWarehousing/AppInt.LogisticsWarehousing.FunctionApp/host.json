@@ -10,7 +10,6 @@
     "logLevel": {
       "Default": "Information",
       "Host.Results": "Information",
-      "Function.ExecuteMappingFunction": "Information",
       "Function.ExecuteFlowFunction": "Information"
     }
   }
