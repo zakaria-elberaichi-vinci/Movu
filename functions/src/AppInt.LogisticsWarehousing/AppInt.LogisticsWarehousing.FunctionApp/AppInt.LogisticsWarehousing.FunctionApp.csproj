@@ -12,7 +12,6 @@
   <ItemGroup>
     <ProjectReference Include="..\AppInt.LogisticsWarehousing.Resources\AppInt.LogisticsWarehousing.Resources.csproj" />
     <ProjectReference Include="..\AppInt.LogisticsWarehousing.FlowExecutors\AppInt.LogisticsWarehousing.FlowExecutors.csproj" />
-    <ProjectReference Include="..\AppInt.LogisticsWarehousing.MappingExecutors\AppInt.LogisticsWarehousing.MappingExecutors.csproj" />
   </ItemGroup>
 
   <ItemGroup>

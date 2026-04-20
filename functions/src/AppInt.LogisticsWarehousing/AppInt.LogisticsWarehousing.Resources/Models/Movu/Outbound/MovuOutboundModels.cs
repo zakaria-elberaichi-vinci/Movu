@@ -12,6 +12,13 @@ public sealed record MovuIdOrderLinesFlowResult(
     string? ResponsePayload,
     DateTimeOffset ExecutedAtUtc);
 
+public sealed record MovuCancelOrderLineFlowResult(
+    bool Success,
+    string OrderId,
+    string OrderLineId,
+    string? ResponsePayload,
+    DateTimeOffset ExecutedAtUtc);
+
 // Movu Order Models (matching XSLT output structure)
 public sealed class MovuOrder
 {

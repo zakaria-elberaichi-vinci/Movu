@@ -1,8 +1,8 @@
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Formats;
 using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.MappingExecutors.Incoming.Movu;
 using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.Resources.Mappings.Incoming.Movu;
 using AppInt.LogisticsWarehousing.Resources.Services;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
@@ -84,16 +84,18 @@ public sealed class MappingRuntimeTests
         result.Root!.Name.LocalName.Should().Be("Send");
         result.Root.Elements().Should().HaveCount(2);
         result.XPathSelectElements("/*[local-name()='Send']/*[local-name()='idocData']").Should().HaveCount(2);
-        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][1]/*[local-name()='E1LTCOX']/*[local-name()='LENUM']")
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][1]/*[local-name()='E2LTCOX002']/*[local-name()='LENUM']")
             ?.Value.Should().Be("HU-10001");
-        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][1]/*[local-name()='E1LTCOX']/*[local-name()='NLPLA']")
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][1]/*[local-name()='E2LTCOX002']/*[local-name()='NLPLA']")
             ?.Value.Should().Be("MOVUREJECT");
-        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E1LCOHU']/*[local-name()='TANUM']")
-            ?.Value.Should().Be("4500098765");
-        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E1LTCOH']/*[local-name()='LGNUM']")
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E2LTCOH003GRP']/*[local-name()='E2LTCOH003']/*[local-name()='LGNUM']")
             ?.Value.Should().Be("112");
-        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E1LTCOI']/*[local-name()='LENUM']")
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E2LTCOH003GRP']/*[local-name()='E2LTCOH003']/*[local-name()='TANUM']")
+            ?.Value.Should().Be("4500098765");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E2LTCOH003GRP']/*[local-name()='E2LTCOI004']/*[local-name()='LENUM']")
             ?.Value.Should().Be("HU-20002");
+        result.XPathSelectElement("/*[local-name()='Send']/*[local-name()='idocData'][2]/*[local-name()='E1LCOHU']")
+            .Should().BeNull();
 
         context.Warnings.Should().ContainSingle()
             .Which.Should().Be("Skipped webhook notification with unsupported type 'OrderCreated'.");

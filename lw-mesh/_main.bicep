@@ -5,7 +5,7 @@ var meshDisplayName = logicAppResources.?displayName ?? 'LW Mesh'
 var businessFlow = logicAppResources.?businessFlow ?? 'lw-mesh'
 var messageVersion = logicAppResources.serviceBus.?messageVersion ?? '1.0'
 
-module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.8-preview' = {
+module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.8' = {
   name: '${deployment().name}_cat'
   params: {
     env: logicAppResources.environment

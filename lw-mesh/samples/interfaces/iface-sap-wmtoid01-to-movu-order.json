@@ -1,0 +1,28 @@
+{
+  "id": "flow-sap-wmtoid01-to-movu-order",
+  "active": true,
+  "docType": "meshFlow",
+  "schemaVersion": "1.0",
+  "name": "sap-wmtoid01-to-movu-order",
+  "lookup": {
+    "domain": "bemovu1120",
+    "action": "receiveidoc",
+    "service": "wmtoid01",
+    "version": "1.0"
+  },
+  "routing": {
+    "engine": {
+      "topicName": "sbst-mesh-warehousing-engine",
+      "label": "engine.sap-wmtoid01-to-movu-order",
+      "userProperties": {
+        "domain": "movu",
+        "action": "outbound",
+        "service": "wmtoid01",
+        "version": "1.0"
+      }
+    }
+  },
+  "processor": {
+    "flowKey": "movu-id-order-lines"
+  }
+}

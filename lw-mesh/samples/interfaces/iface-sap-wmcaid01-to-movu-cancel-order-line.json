@@ -1,28 +1,28 @@
 {
-  "id": "flow-sap-wmtoid01-to-movu-order-v1",
+  "id": "flow-sap-wmcaid01-to-movu-cancel-order-line",
   "active": true,
   "docType": "meshFlow",
   "schemaVersion": "1.0",
-  "name": "sap-wmtoid01-to-movu-order",
+  "name": "sap-wmcaid01-to-movu-cancel-order-line",
   "lookup": {
     "domain": "bemovu1120",
     "action": "receiveidoc",
-    "service": "wmtoid01",
+    "service": "wmcaid01",
     "version": "1.0"
   },
   "routing": {
     "engine": {
       "topicName": "sbst-mesh-warehousing-engine",
-      "label": "engine.sap-wmtoid01-to-movu-order",
+      "label": "engine.sap-wmcaid01-to-movu-cancel-order-line",
       "userProperties": {
         "domain": "movu",
         "action": "outbound",
-        "service": "wmtoid01",
+        "service": "wmcaid01",
         "version": "1.0"
       }
     }
   },
   "processor": {
-    "flowKey": "movu-id-order-lines"
+    "flowKey": "movu-cancel-order-line"
   }
 }

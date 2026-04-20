@@ -6,10 +6,9 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
 using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu;
 using AppInt.LogisticsWarehousing.FlowExecutors.Services;
-using AppInt.LogisticsWarehousing.FlowExecutors.Google;
-using AppInt.LogisticsWarehousing.FlowExecutors.Puratos;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.Resources.Models.Movu.Inbound;
 using AppInt.LogisticsWarehousing.Resources.Serialization;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
@@ -22,72 +21,6 @@ namespace AppInt.LogisticsWarehousing.Tests;
 public sealed class FlowExecutionServiceTests
 {
     private const string MovuOrdersBaseUrl = "https://test-movu-apim.azure-api.net/movu-outbound/api/v3/orders";
-
-    [Fact]
-    public async Task ExecuteAsync_Should_Ping_Google_And_Return_All_Traces()
-    {
-        var httpClientFactory = new StubHttpClientFactory(
-            new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                ReasonPhrase = "OK"
-            });
-
-        await using var serviceProvider = TestServiceProviderFactory.Create(
-            new InMemoryBlobStorageGateway(),
-            httpClientFactory: httpClientFactory);
-
-        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
-
-        var outcome = await executionService.ExecuteAsync(
-            new FlowExecutionRequest
-            {
-                FlowKey = FlowExecutionKeys.PingGoogle
-            },
-            new RequestExecutionMetadata("corr-flow", "trace-flow"),
-            CancellationToken.None);
-
-        var result = outcome.Result.Should().BeOfType<PingGoogleFlowResult>().Subject;
-        result.Url.Should().Be("https://www.google.com/");
-        result.StatusCode.Should().Be((int)HttpStatusCode.OK);
-        result.Succeeded.Should().BeTrue();
-
-        outcome.Traces.Should().Contain(trace => trace.Message.Contains("Sending HTTP request to Google."));
-        outcome.Traces.Should().Contain(trace => trace.Message.Contains("Received HTTP response from Google."));
-    }
-
-    [Fact]
-    public async Task ExecuteAsync_Should_Ping_Puratos_And_Return_Null_Result()
-    {
-        // Arrange: Setup stub HTTP client that returns a successful response
-        var httpClientFactory = new StubHttpClientFactory(
-            new HttpResponseMessage(HttpStatusCode.OK)
-            {
-                ReasonPhrase = "OK"
-            });
-
-        await using var serviceProvider = TestServiceProviderFactory.Create(
-            new InMemoryBlobStorageGateway(),
-            httpClientFactory: httpClientFactory);
-
-        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
-
-        // Act: Execute the PingPuratos flow
-        var outcome = await executionService.ExecuteAsync(
-            new FlowExecutionRequest
-            {
-                FlowKey = FlowExecutionKeys.PingPuratos
-            },
-            new RequestExecutionMetadata("corr-puratos", "trace-puratos"),
-            CancellationToken.None);
-
-        // Assert: Verify the outcome
-        // IMPORTANT: PingPuratos returns NO result (null) because it inherits from FlowExecutionHandlerBase (non-generic)
-        outcome.Result.Should().BeNull("because PingPuratosFlowExecutionHandler inherits from FlowExecutionHandlerBase without a generic type parameter");
-
-        // Verify traces are still collected
-        outcome.Traces.Should().Contain(trace => trace.Message.Contains("Sending HTTP request to Puratos."));
-        outcome.Traces.Should().Contain(trace => trace.Message.Contains("Received HTTP response from Puratos."));
-    }
 
     [Fact]
     public async Task ExecuteAsync_Should_Reject_Raw_XDocument_Input()
@@ -268,6 +201,81 @@ public sealed class FlowExecutionServiceTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_Should_Map_Movu_Wmtoco_Notifications_And_Return_TrackedProperties_And_SbProps()
+    {
+        await using var serviceProvider = TestServiceProviderFactory.Create(new InMemoryBlobStorageGateway());
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var metadata = new RequestExecutionMetadata("corr-movu-wmtoco", "trace-movu-wmtoco");
+        var input = JsonSerializer.Deserialize<JsonElement>(
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/inbound_rejected_input.json"));
+
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
+                Input = input
+            },
+            metadata,
+            CancellationToken.None);
+
+        var result = outcome.Result.Should().BeOfType<MovuWmtocoToSapWmtocoFlowResult>().Subject;
+        result.Success.Should().BeTrue();
+        result.MessageType.Should().Be("WMTOCO");
+        result.BasicType.Should().Be("WMTCID03");
+        result.ConfirmationCount.Should().Be(1);
+        result.NotificationType.Should().Contain("OrderLineRejected");
+        result.IdocXml.Should().Contain("<E2LTCOX002");
+        result.IdocXml.Should().Contain("<NLPLA>MOVUREJECT</NLPLA>");
+        result.SBProps.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0"));
+
+        outcome.TrackedProperties.Should().ContainKey("notificationType");
+        outcome.TrackedProperties["notificationType"].Should().Contain("OrderLineRejected");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("notificationType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1");
+        outcome.TrackedProperties.Should().ContainKey("messageType").WhoseValue.Should().Be("WMTOCO");
+        outcome.TrackedProperties.Should().ContainKey("sourceSystem").WhoseValue.Should().Be("movu");
+        outcome.Traces.Should().Contain(trace => trace.Level == "Warning" && trace.Message.Contains("OrderCreated"));
+
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateSuccess(outcome, metadata);
+        response.TrackedProperties.Should().BeEquivalentTo(outcome.TrackedProperties);
+
+        var serialized = JsonSerializer.Serialize(response, MapperJsonSerializer.Options);
+        using var jsonDocument = JsonDocument.Parse(serialized);
+        jsonDocument.RootElement.GetProperty("result").GetProperty("sBProps").GetProperty("domain").GetString()
+            .Should().Be("SAP");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Map_Movu_Wmtoco_Processed_Notification_Successfully()
+    {
+        await using var serviceProvider = TestServiceProviderFactory.Create(new InMemoryBlobStorageGateway());
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var metadata = new RequestExecutionMetadata("corr-movu-wmtoco-processed", "trace-movu-wmtoco-processed");
+        var input = JsonSerializer.Deserialize<JsonElement>(
+            FixtureResourceLoader.LoadText("Fixtures/Inputs/json-webhook-notification-to-wmtoco/outbound_processed_input.json"));
+
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
+                Input = input
+            },
+            metadata,
+            CancellationToken.None);
+
+        var result = outcome.Result.Should().BeOfType<MovuWmtocoToSapWmtocoFlowResult>().Subject;
+        result.Success.Should().BeTrue();
+        result.ConfirmationCount.Should().Be(1);
+        result.NotificationType.Should().Be("OrderLineProcessed");
+        result.IdocXml.Should().Contain("<E2LTCOH003GRP");
+        result.IdocXml.Should().Contain("<E2LTCOI004");
+        result.IdocXml.Should().Contain("<ARCKEY>PENDING_CORRELATION</ARCKEY>");
+        outcome.Traces.Should().NotContain(trace => trace.Level == "Warning");
+        outcome.TrackedProperties.Should().ContainKey("notificationType").WhoseValue.Should().Be("OrderLineProcessed");
+    }
+
+    [Fact]
     public async Task ExecuteAsync_Should_Patch_When_Movu_Order_Already_Exists()
     {
         var idocXml = BuildMovuIdocWithQuantity("100");
@@ -321,7 +329,8 @@ public sealed class FlowExecutionServiceTests
     [Fact]
     public async Task ExecuteAsync_Should_Post_When_Movu_Order_Does_Not_Exist()
     {
-        var idocXml = BuildMovuIdocWithQuantity("100");
+        var idocXml = FixtureResourceLoader.LoadText(
+            "Fixtures/Inputs/sap-idoc-to-movu-order/idoc_outbound_success_input.xml");
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc.xml", idocXml);
 
@@ -416,6 +425,208 @@ public sealed class FlowExecutionServiceTests
             $"{MovuOrdersBaseUrl}/I-TO-12345",
             MovuOrdersBaseUrl,
             $"{MovuOrdersBaseUrl}/I-TO-12345");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Cancel_Movu_Order_Line_For_Wmcaid01()
+    {
+        var idocXml = FixtureResourceLoader.LoadText(
+            "Fixtures/Inputs/sap-idoc-to-movu-cancel-order-line/idoc_cancel_success_input.xml");
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "cancel-idoc.xml", idocXml);
+
+        var requests = new List<(string Method, string Url, string? SubscriptionKey)>();
+        var httpClientFactory = new StubHttpClientFactory(
+            CreateResponse(HttpStatusCode.OK, @"{""cancelled"":true}", "OK"),
+            onRequest: (request, _) =>
+            {
+                requests.Add((
+                    request.Method.Method,
+                    request.RequestUri?.ToString() ?? string.Empty,
+                    request.Headers.TryGetValues("Ocp-Apim-Subscription-Key", out var values) ? values.SingleOrDefault() : null));
+            });
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuCancelOrderLine,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "cancel-idoc.xml"
+                })
+            },
+            new RequestExecutionMetadata("corr-movu-cancel", "trace-movu-cancel"),
+            CancellationToken.None);
+
+        using var expectedResultDocument = JsonDocument.Parse(
+            FixtureResourceLoader.LoadText(
+                "Fixtures/Outputs/sap-idoc-to-movu-cancel-order-line/flow_success_expected.json"));
+        var expectedResult = expectedResultDocument.RootElement;
+
+        var result = outcome.Result.Should().BeOfType<MovuCancelOrderLineFlowResult>().Subject;
+        result.Success.Should().Be(expectedResult.GetProperty("success").GetBoolean());
+        result.OrderId.Should().Be(expectedResult.GetProperty("orderId").GetString());
+        result.OrderLineId.Should().Be(expectedResult.GetProperty("orderLineId").GetString());
+        result.ResponsePayload.Should().Contain(@"""cancelled"":true");
+
+        requests.Select(r => r.Method).Should().Equal("POST");
+        requests.Select(r => r.Url).Should().Equal(
+            $"{MovuOrdersBaseUrl}/I-TO-0002242283/orderlines/TO-4500098765/cancel");
+        requests.Should().OnlyContain(r => r.SubscriptionKey == "test-subscription-key");
+
+        outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041614");
+        outcome.TrackedProperties.Should().ContainKey("orderId").WhoseValue.Should().Be("I-TO-0002242283");
+        outcome.TrackedProperties.Should().ContainKey("orderLineId").WhoseValue.Should().Be("TO-4500098765");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Fail_When_Cancel_Idoc_Is_Missing_OrderId()
+    {
+        var idocXml = BuildMovuCancellationIdoc(
+            docNum: "0000000224041615",
+            orderId: string.Empty,
+            transferOrderNumber: "4500098765");
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "cancel-idoc-missing-order.xml", idocXml);
+
+        var httpClientFactory = new StubHttpClientFactory(
+            CreateResponse(HttpStatusCode.OK, @"{""cancelled"":true}", "OK"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+
+        var action = async () => await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuCancelOrderLine,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "cancel-idoc-missing-order.xml"
+                })
+            },
+            new RequestExecutionMetadata("corr-movu-cancel-missing-order", "trace-movu-cancel-missing-order"),
+            CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<FlowExecutionException>();
+        exception.Which.Message.Should().Contain(FlowExecutionKeys.MovuCancelOrderLine);
+    }
+
+    [Fact]
+    public async Task FlowResponseFactory_Should_Include_TrackedProperties_On_Cancel_Failure()
+    {
+        var idocXml = BuildMovuCancellationIdoc(
+            docNum: "0000000224041616",
+            orderId: "I-TO-0002242283",
+            transferOrderNumber: "4500098765");
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "cancel-idoc-fail.xml", idocXml);
+
+        var httpClientFactory = new StubHttpClientFactory(
+            CreateResponse(HttpStatusCode.InternalServerError, @"{""error"":""cancel_failed""}", "Internal Server Error"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var metadata = new RequestExecutionMetadata("corr-movu-cancel-fail", "trace-movu-cancel-fail");
+
+        var action = async () => await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuCancelOrderLine,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "cancel-idoc-fail.xml"
+                })
+            },
+            metadata,
+            CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<FlowExecutionException>();
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateError(
+            exception.Which,
+            metadata,
+            includeExceptionDetails: false);
+
+        response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041616");
+        response.TrackedProperties.Should().ContainKey("orderId").WhoseValue.Should().Be("I-TO-0002242283");
+        response.TrackedProperties.Should().ContainKey("orderLineId").WhoseValue.Should().Be("TO-4500098765");
+    }
+
+    [Fact]
+    public async Task FlowResponseFactory_Should_Create_Standardized_Success_For_Order_Outbound_Flow()
+    {
+        var idocXml = FixtureResourceLoader.LoadText(
+            "Fixtures/Inputs/sap-idoc-to-movu-order/idoc_outbound_success_input.xml");
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "idoc-success.xml", idocXml);
+
+        var httpClientFactory = new StubHttpClientFactory(
+            new[]
+            {
+                CreateResponse(HttpStatusCode.NotFound, @"{""error"":""not_found""}", "Not Found"),
+                CreateResponse(HttpStatusCode.Created, @"{""created"":true}", "Created")
+            });
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var metadata = new RequestExecutionMetadata("corr-movu-order-success", "trace-movu-order-success");
+
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuIdOrderLines,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "idoc-success.xml"
+                })
+            },
+            metadata,
+            CancellationToken.None);
+
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateSuccess(outcome, metadata);
+
+        using var expectedResultDocument = JsonDocument.Parse(
+            FixtureResourceLoader.LoadText(
+                "Fixtures/Outputs/sap-idoc-to-movu-order/flow_success_expected.json"));
+        var expectedResult = expectedResultDocument.RootElement;
+
+        response.Status.Should().Be(expectedResult.GetProperty("status").GetString());
+        response.Flow.Key.Should().Be(expectedResult.GetProperty("flowKey").GetString());
+
+        var result = response.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
+        result.Success.Should().Be(expectedResult.GetProperty("success").GetBoolean());
+        result.MovuOrderId.Should().Be(expectedResult.GetProperty("movuOrderId").GetString());
+        result.OrderLineCount.Should().Be(expectedResult.GetProperty("orderLineCount").GetInt32());
     }
 
     [Fact]
@@ -753,6 +964,24 @@ public sealed class FlowExecutionServiceTests
     </E1LTORH>
   </IDOC>
 </ZWMTOID01_EWMS>";
+
+    private static string BuildMovuCancellationIdoc(string docNum, string orderId, string transferOrderNumber) =>
+        $@"<?xml version=""1.0"" encoding=""UTF-8""?>
+<ZWMCATO_EWMS>
+  <IDOC>
+    <EDI_DC40>
+      <DOCNUM>{docNum}</DOCNUM>
+      <IDOCTYP>WMCAID01</IDOCTYP>
+      <MESTYP>WMCATO</MESTYP>
+      <RCVPOR>AZ_VARIOUS</RCVPOR>
+      <RCVPRN>BEMOVU1120</RCVPRN>
+    </EDI_DC40>
+    <E1LTCAH>
+      <CNAME>{orderId}</CNAME>
+      <TANUM>{transferOrderNumber}</TANUM>
+    </E1LTCAH>
+  </IDOC>
+</ZWMCATO_EWMS>";
 
     private static string BuildMovuIdocWithControlRecord(string docNum, string betyp, string lznum) =>
         $@"<?xml version=""1.0"" encoding=""UTF-8""?>

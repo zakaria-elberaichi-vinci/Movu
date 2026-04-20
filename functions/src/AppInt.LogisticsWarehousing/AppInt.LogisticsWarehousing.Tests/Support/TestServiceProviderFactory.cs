@@ -1,8 +1,7 @@
 using AppInt.LogisticsWarehousing.Resources.DependencyInjection;
 using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.FlowExecutors.Google;
+using AppInt.LogisticsWarehousing.Resources.Mappings.Incoming.Movu;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu;
-using AppInt.LogisticsWarehousing.MappingExecutors.Incoming.Movu;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
@@ -36,8 +35,9 @@ internal static class TestServiceProviderFactory
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Debug));
         services.AddSingleton<IConfiguration>(configuration);
         services.AddSingleton<IMovuOutboundOrderUpsertService, MovuOutboundOrderUpsertService>();
+        services.AddSingleton<IMovuOutboundOrderCancellationService, MovuOutboundOrderCancellationService>();
         services.AddGenericMapperPlatform(configuration);
-        services.AddFlowExecutionHandlers(typeof(PingGoogleFlowExecutionHandler).Assembly);
+        services.AddFlowExecutionHandlers(typeof(MovuIdOrderLinesFlowExecutionHandler).Assembly);
         services.AddMappingExecutionHandlers(typeof(JsonWebhookNotificationToWmTocoMappingHandler).Assembly);
 
         if (blobStorageGateway is not null)

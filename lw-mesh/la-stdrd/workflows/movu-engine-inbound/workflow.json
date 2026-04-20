@@ -1,4 +1,4 @@
-﻿{
+{
   "definition": {
     "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
     "contentVersion": "1.0.0.0",
@@ -42,98 +42,18 @@
       "Try": {
         "type": "Scope",
         "actions": {
-          "BuildWrapperRequest": {
-            "type": "Compose",
-            "inputs": {
-              "functionName": "@body('ParseEngineMessage')?['flow']?['wrapper']?['functionName']",
-              "sourceFormat": "@body('ParseEngineMessage')?['flow']?['wrapper']?['sourceFormat']",
-              "targetFormat": "@body('ParseEngineMessage')?['flow']?['wrapper']?['targetFormat']",
-              "input": {
-                "fullFilePath": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath']",
-                "fileName": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-fileName']"
-              },
-              "context": {
-                "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
-                "flowId": "@body('ParseEngineMessage')?['flowId']",
-                "flowName": "@body('ParseEngineMessage')?['flowName']"
-              }
-            }
-          },
-          "CallWrapperFunction": {
-            "type": "Http",
-            "inputs": {
-              "uri": "@appsetting('wrapperExecuteFunctionUrl')",
-              "method": "POST",
-              "headers": {
-                "Content-Type": "application/json"
-              },
-              "body": "@outputs('BuildWrapperRequest')"
-            },
-            "runAfter": {
-              "BuildWrapperRequest": ["SUCCEEDED"]
-            },
-            "runtimeConfiguration": {
-              "contentTransfer": {
-                "transferMode": "Chunked"
-              }
-            }
-          },
-          "ParseWrapperResponse": {
-            "type": "ParseJson",
-            "inputs": {
-              "content": "@body('CallWrapperFunction')",
-              "schema": {
-                "type": "object",
-                "properties": {
-                  "id": { "type": "string" },
-                  "correlationId": { "type": "string" },
-                  "domain": { "type": "string" },
-                  "action": { "type": "string" },
-                  "service": { "type": "string" },
-                  "version": { "type": "string" },
-                  "messageType": { "type": "string" },
-                  "receivedAt": { "type": "string" },
-                  "processedAt": { "type": "string" },
-                  "flow": { "type": "object" },
-                  "wrapper": { "type": "object" },
-                  "source": { "type": "object" },
-                  "body": {
-                    "type": "object",
-                    "properties": {
-                      "claimCheck": {
-                        "type": "object",
-                        "properties": {
-                          "storageAccountName": { "type": "string" },
-                          "containerName": { "type": "string" },
-                          "fullFilePath": { "type": "string" }
-                        }
-                      }
-                    }
-                  },
-                  "trackedProperties": { "type": "object" }
-                },
-                "required": ["correlationId", "body"]
-              }
-            },
-            "runAfter": {
-              "CallWrapperFunction": ["SUCCEEDED"]
-            }
-          },
           "BuildProcessorRequest": {
             "type": "Compose",
             "inputs": {
               "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
               "flowId": "@body('ParseEngineMessage')?['flowId']",
               "flowName": "@body('ParseEngineMessage')?['flowName']",
-              "input": "@body('ParseWrapperResponse')",
+              "input": "@body('ParseEngineMessage')?['input']",
               "flow": "@body('ParseEngineMessage')?['flow']",
               "runtime": {
                 "workflow": "@workflow()['name']",
                 "logicApp": "@appsetting('WEBSITE_SITE_NAME')"
               }
-            },
-            "runAfter": {
-              "ParseWrapperResponse": ["SUCCEEDED"]
             }
           },
           "CallProcessorFunction": {

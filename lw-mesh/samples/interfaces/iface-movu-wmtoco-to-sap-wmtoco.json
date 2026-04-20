@@ -1,5 +1,5 @@
 {
-  "id": "flow-movu-wmtoco-to-sap-wmtoco-v1",
+  "id": "iface-movu-wmtoco-to-sap-wmtoco",
   "active": true,
   "docType": "meshFlow",
   "schemaVersion": "1.0",
@@ -15,7 +15,7 @@
       "topicName": "sbst-mesh-warehousing-engine",
       "label": "engine.movu-wmtoco-to-sap-wmtoco",
       "userProperties": {
-        "domain": "sap",
+        "domain": "movu",
         "action": "inbound",
         "service": "wmtoco",
         "version": "1.0"

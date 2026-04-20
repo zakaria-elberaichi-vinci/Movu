@@ -1,10 +1,9 @@
 using AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
 using AppInt.LogisticsWarehousing.FunctionApp.Middleware;
 using AppInt.LogisticsWarehousing.FunctionApp.OpenApi;
-using AppInt.LogisticsWarehousing.FlowExecutors.Google;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu;
-using AppInt.LogisticsWarehousing.MappingExecutors.Incoming.Movu;
 using AppInt.LogisticsWarehousing.Resources.DependencyInjection;
+using AppInt.LogisticsWarehousing.Resources.Mappings.Incoming.Movu;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Extensions.OpenApi.Extensions;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,8 +24,9 @@ var host = new HostBuilder()
             .AddSingleton<IOpenApiConfigurationOptions, OpenApiConfigurationOptions>()
             .AddSingleton<IExecutionContextAccessor, ExecutionContextAccessor>()
             .AddSingleton<IMovuOutboundOrderUpsertService, MovuOutboundOrderUpsertService>()
+            .AddSingleton<IMovuOutboundOrderCancellationService, MovuOutboundOrderCancellationService>()
             .AddGenericMapperPlatform(context.Configuration)
-            .AddFlowExecutionHandlers(typeof(PingGoogleFlowExecutionHandler).Assembly)
+            .AddFlowExecutionHandlers(typeof(MovuIdOrderLinesFlowExecutionHandler).Assembly)
             .AddMappingExecutionHandlers(typeof(JsonWebhookNotificationToWmTocoMappingHandler).Assembly);
     })
     .ConfigureOpenApi()

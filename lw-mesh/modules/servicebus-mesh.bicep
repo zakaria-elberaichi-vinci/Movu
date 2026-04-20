@@ -90,8 +90,12 @@ module movuEngineOutboundSubscription '../../_modules/subscriptions-existing-top
       subscriptionforwardTo: ''
       rules: [
         {
-          name: 'movu-engine-outbound-filter'
+          name: 'movu-engine-order-filter'
           sqlFilter: 'domain = \'${serviceBusRoutes.movuOutbound.filter.domain}\' AND action = \'${serviceBusRoutes.movuOutbound.filter.action}\' AND service = \'${serviceBusRoutes.movuOutbound.filter.service}\' AND version = \'${serviceBusRoutes.movuOutbound.filter.version}\''
+        }
+        {
+          name: 'movu-engine-cancel-filter'
+          sqlFilter: 'domain = \'${serviceBusRoutes.movuOutboundCancel.filter.domain}\' AND action = \'${serviceBusRoutes.movuOutboundCancel.filter.action}\' AND service = \'${serviceBusRoutes.movuOutboundCancel.filter.service}\' AND version = \'${serviceBusRoutes.movuOutboundCancel.filter.version}\''
         }
       ]
     }

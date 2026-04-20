@@ -22,6 +22,15 @@ param logicAppResources = {
           version: '1.0'
         }
       }
+      movuOutboundCancel: {
+        subscriptionName: 'movu-engine-outbound-cancel'
+        filter: {
+          domain: 'movu'
+          action: 'outbound'
+          service: 'wmcaid01'
+          version: '1.0'
+        }
+      }
       movuInbound: {
         subscriptionName: 'movu-engine-inbound'
         filter: {
