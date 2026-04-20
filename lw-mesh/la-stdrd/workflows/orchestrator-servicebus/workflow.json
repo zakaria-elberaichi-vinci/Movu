@@ -36,7 +36,7 @@
           "Compose_Flow_Query": {
             "type": "Compose",
             "inputs": {
-              "domain": "@{toLower(triggerBody()?['userProperties']?['domain'])}",
+              "domain": "@{if(empty(triggerBody()?['userProperties']?['rcvprn']),if(empty(triggerBody()?['userProperties']?['RCVPRN']),toLower(triggerBody()?['userProperties']?['domain']),toLower(triggerBody()?['userProperties']?['RCVPRN'])),toLower(triggerBody()?['userProperties']?['rcvprn']))}",
               "action": "@{toLower(triggerBody()?['userProperties']?['action'])}",
               "service": "@{toLower(triggerBody()?['userProperties']?['service'])}",
               "version": "@{string(triggerBody()?['userProperties']?['version'])}"
@@ -242,4 +242,3 @@
   },
   "kind": "Stateful"
 }
-
