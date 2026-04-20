@@ -139,8 +139,8 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
 
     private static IReadOnlyDictionary<string, string> ExtractTrackedPropertiesFromIdoc(
         XElement idocElement,
-        string orderId,
-        string orderLineId)
+        string? orderId = null,
+        string? orderLineId = null)
     {
         var controlRecord = idocElement.Element("EDI_DC40");
         var messageType = Normalize(controlRecord?.Element("MESTYP")?.Value) ?? string.Empty;
@@ -159,8 +159,8 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
             ["BusinessProcessId3"] = idocType,
             ["BusinessProcessIdType4"] = "RCVPRN",
             ["BusinessProcessId4"] = receiverPartner.ToLowerInvariant(),
-            ["orderId"] = orderId,
-            ["orderLineId"] = orderLineId
+            ["orderId"] = orderId ?? string.Empty,
+            ["orderLineId"] = orderLineId ?? string.Empty
         };
     }
 
