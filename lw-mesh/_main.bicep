@@ -80,7 +80,7 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     orchestratorTopicName: orchestratorTopicName
     flowExecuteFunctionAppName: functionAppName
     flowExecuteFunctionResourceGroupName: functionAppResourceGroupName
-    flowExecuteFunctionRoute: 'flow/execute'
+    flowExecuteFunctionRoute: 'flows/execute'
     resourceInfix: catalog.outputs.infra.naming.infix
     sapEngineInboundSubscriptionName: logicAppResources.serviceBus.routes.sapInbound.subscriptionName
     sapEngineOutboundSubscriptionName: logicAppResources.serviceBus.routes.sapOutbound.subscriptionName
