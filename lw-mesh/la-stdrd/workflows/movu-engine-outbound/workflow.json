@@ -29,8 +29,6 @@
             "type": "object",
             "properties": {
               "correlationId": { "type": "string" },
-              "flowId": { "type": "string" },
-              "flowName": { "type": "string" },
               "flowKey": { "type": "string" },
               "input": {
                 "type": "object",
@@ -40,14 +38,14 @@
                     "properties": {
                       "blob-filePath": { "type": "string" },
                       "blob-fileName": { "type": "string" }
-                    }
-                  },
-                  "userProperties": { "type": "object" }
-                }
-              },
-              "flow": { "type": "object" }
+                    },
+                    "required": ["blob-filePath", "blob-fileName"]
+                  }
+                },
+                "required": ["contentData"]
+              }
             },
-            "required": ["input", "flowKey"]
+            "required": ["correlationId", "input", "flowKey"]
           }
         },
         "runAfter": {}
@@ -58,7 +56,7 @@
           "BuildFlowRequest": {
             "type": "Compose",
             "inputs": {
-              "flowKey": "@coalesce(body('ParseEngineMessage')?['flowKey'], body('ParseEngineMessage')?['flow']?['flowKey'])",
+              "flowKey": "@body('ParseEngineMessage')?['flowKey']",
               "input": {
                 "accountName": "@appsetting('flowInputStorageAccountName')",
                 "container": "@first(skip(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/'), 1))",
@@ -115,20 +113,11 @@
                       "contentData": {},
                       "label": { "type": "string" },
                       "userProperties": { "type": "object" }
-                    }
-                  },
-                  "dispatch": {
-                    "type": "object",
-                    "properties": {
-                      "entityName": { "type": "string" },
-                      "contentType": { "type": "string" },
-                      "contentData": {},
-                      "label": { "type": "string" },
-                      "userProperties": { "type": "object" }
-                    }
+                    },
+                    "required": ["entityName", "contentType", "contentData", "label", "userProperties"]
                   }
                 },
-                "required": ["status"]
+                "required": ["status", "executedAtUtc", "serviceBus"]
               }
             },
             "runAfter": {
@@ -159,48 +148,28 @@
               "ParseFlowResponse": ["SUCCEEDED"]
             }
           },
-          "SelectServiceBusMessage": {
-            "type": "Compose",
-            "inputs": "@if(empty(body('ParseFlowResponse')?['serviceBus']), body('ParseFlowResponse')?['dispatch'], body('ParseFlowResponse')?['serviceBus'])",
+          "SendServiceBusMessage": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "entityName": "@body('ParseFlowResponse')['serviceBus']['entityName']",
+                "message": {
+                  "contentData": "@string(body('ParseFlowResponse')['serviceBus']['contentData'])",
+                  "contentType": "@body('ParseFlowResponse')['serviceBus']['contentType']",
+                  "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
+                  "messageId": "@guid()",
+                  "label": "@body('ParseFlowResponse')['serviceBus']['label']",
+                  "userProperties": "@body('ParseFlowResponse')['serviceBus']['userProperties']"
+                }
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "serviceBus",
+                "operationId": "sendMessage",
+                "serviceProviderId": "/serviceProviders/serviceBus"
+              }
+            },
             "runAfter": {
               "ValidateFlowStatus": ["SUCCEEDED"]
-            }
-          },
-          "CheckServiceBusMessage": {
-            "type": "If",
-            "expression": {
-              "not": {
-                "equals": ["@empty(outputs('SelectServiceBusMessage'))", true]
-              }
-            },
-            "actions": {
-              "SendServiceBusMessage": {
-                "type": "ServiceProvider",
-                "inputs": {
-                  "parameters": {
-                    "entityName": "@outputs('SelectServiceBusMessage')?['entityName']",
-                    "message": {
-                      "contentData": "@string(outputs('SelectServiceBusMessage')?['contentData'])",
-                      "contentType": "@outputs('SelectServiceBusMessage')?['contentType']",
-                      "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
-                      "messageId": "@guid()",
-                      "label": "@outputs('SelectServiceBusMessage')?['label']",
-                      "userProperties": "@outputs('SelectServiceBusMessage')?['userProperties']"
-                    }
-                  },
-                  "serviceProviderConfiguration": {
-                    "connectionName": "serviceBus",
-                    "operationId": "sendMessage",
-                    "serviceProviderId": "/serviceProviders/serviceBus"
-                  }
-                }
-              }
-            },
-            "else": {
-              "actions": {}
-            },
-            "runAfter": {
-              "SelectServiceBusMessage": ["SUCCEEDED"]
             }
           },
           "PublishSuccessEvent": {
@@ -219,7 +188,7 @@
                       "workflow": "@{workflow()['name']}",
                       "status": "@{body('ParseFlowResponse')?['status']}",
                       "traceId": "@{body('ParseFlowResponse')?['traceId']}",
-                      "timestampUtc": "@{if(empty(body('ParseFlowResponse')?['executedAtUtc']), body('ParseFlowResponse')?['result']?['executedAtUtc'], body('ParseFlowResponse')?['executedAtUtc'])}",
+                      "timestampUtc": "@{body('ParseFlowResponse')['executedAtUtc']}",
                       "trackedProperties": "@body('ParseFlowResponse')?['trackedProperties']"
                     },
                     "dataVersion": "1",
@@ -237,7 +206,7 @@
               }
             },
             "runAfter": {
-              "CheckServiceBusMessage": ["SUCCEEDED"]
+              "SendServiceBusMessage": ["SUCCEEDED"]
             }
           },
           "TerminateSucceeded": {

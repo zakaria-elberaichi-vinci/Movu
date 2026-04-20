@@ -29,13 +29,23 @@
             "type": "object",
             "properties": {
               "correlationId": { "type": "string" },
-              "flowId": { "type": "string" },
-              "flowName": { "type": "string" },
               "flowKey": { "type": "string" },
-              "input": { "type": "object" },
-              "flow": { "type": "object" }
+              "input": {
+                "type": "object",
+                "properties": {
+                  "contentData": {
+                    "type": "object",
+                    "properties": {
+                      "blob-filePath": { "type": "string" },
+                      "blob-fileName": { "type": "string" }
+                    },
+                    "required": ["blob-filePath", "blob-fileName"]
+                  }
+                },
+                "required": ["contentData"]
+              }
             },
-            "required": ["flowKey", "input"]
+            "required": ["correlationId", "flowKey", "input"]
           }
         },
         "runAfter": {}
@@ -46,15 +56,12 @@
           "BuildFlowRequest": {
             "type": "Compose",
             "inputs": {
-              "flowKey": "@coalesce(body('ParseEngineMessage')?['flowKey'], body('ParseEngineMessage')?['flow']?['flowKey'])",
+              "flowKey": "@body('ParseEngineMessage')?['flowKey']",
               "input": {
                 "accountName": "@appsetting('flowInputStorageAccountName')",
                 "container": "@first(skip(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/'), 1))",
                 "folderPath": "@join(skip(take(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/'), sub(length(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/')), 1)), 2), '/')",
                 "fileName": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-fileName']"
-              },
-              "metadata": {
-                "sourceFileName": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-fileName']"
               }
             }
           },
@@ -100,7 +107,8 @@
                         "properties": {
                           "blob-filePath": { "type": "string" },
                           "blob-fileName": { "type": "string" }
-                        }
+                        },
+                        "required": ["blob-filePath", "blob-fileName"]
                       },
                       "executedAtUtc": { "type": "string" },
                       "sBProps": {
@@ -111,12 +119,14 @@
                           "service": { "type": "string" },
                           "version": { "type": "string" },
                           "topicName": { "type": "string" }
-                        }
+                        },
+                        "required": ["domain", "action", "service", "version", "topicName"]
                       }
-                    }
+                    },
+                    "required": ["messageType", "content", "sBProps"]
                   }
                 },
-                "required": ["status"]
+                "required": ["status", "result"]
               }
             },
             "runAfter": {
@@ -150,59 +160,18 @@
               "ParseFlowResponse": ["SUCCEEDED"]
             }
           },
-          "ValidateServiceBusMetadata": {
-            "type": "If",
-            "expression": {
-              "and": [
-                {
-                  "not": {
-                    "equals": [
-                      "@empty(body('ParseFlowResponse')?['result']?['sBProps'])",
-                      true
-                    ]
-                  }
-                },
-                {
-                  "not": {
-                    "equals": [
-                      "@empty(body('ParseFlowResponse')?['result']?['content'])",
-                      true
-                    ]
-                  }
-                }
-              ]
-            },
-            "actions": {},
-            "else": {
-              "actions": {
-                "TerminateServiceBusMetadataMissing": {
-                  "type": "Terminate",
-                  "inputs": {
-                    "runStatus": "Failed",
-                    "runError": {
-                      "code": "SERVICEBUS_METADATA_INVALID",
-                      "message": "Inbound engine expects a result.sBProps object."
-                    }
-                  }
-                }
-              }
-            },
-            "runAfter": {
-              "ValidateFlowStatus": ["SUCCEEDED"]
-            }
-          },
           "SendServiceBusMessage": {
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
-                "entityName": "@body('ParseFlowResponse')?['result']?['sBProps']?['topicName']",
+                "entityName": "@body('ParseFlowResponse')['result']['sBProps']['topicName']",
                 "message": {
-                  "contentData": "@body('ParseFlowResponse')?['result']?['content']",
+                  "contentData": "@body('ParseFlowResponse')['result']['content']",
                   "contentType": "application/json",
                   "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
                   "messageId": "@guid()",
-                  "label": "@body('ParseFlowResponse')?['result']?['messageType']",
-                  "userProperties": "@body('ParseFlowResponse')?['result']?['sBProps']"
+                  "label": "@body('ParseFlowResponse')['result']['messageType']",
+                  "userProperties": "@body('ParseFlowResponse')['result']['sBProps']"
                 }
               },
               "serviceProviderConfiguration": {
@@ -212,7 +181,7 @@
               }
             },
             "runAfter": {
-              "ValidateServiceBusMetadata": ["SUCCEEDED"]
+              "ValidateFlowStatus": ["SUCCEEDED"]
             }
           },
           "PublishSuccessEvent": {

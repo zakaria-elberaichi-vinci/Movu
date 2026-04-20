@@ -1,5 +1,4 @@
 param resourceInfix string
-param environmentShortName string
 param logicAppNameSuffix string
 param uamiResourceGroupName string
 param userAssignedIdentityName string
@@ -13,9 +12,6 @@ param flowExecuteFunctionAppName string
 param flowExecuteFunctionResourceGroupName string
 param flowExecuteFunctionRoute string
 param flowInputStorageAccountName string
-param wrapperFunctionAppName string
-param wrapperFunctionResourceGroupName string
-param wrapperFunctionRoute string
 param businessFlow string
 param orchestratorTopicName string
 param orchestratorSubscriptionName string
@@ -47,11 +43,6 @@ var flowExecuteFunctionHostDefaultKey = listKeys(
   '2022-09-01'
 ).functionKeys.default
 var flowExecuteFunctionUrl = 'https://${flowExecuteFunctionAppName}.azurewebsites.net/api/${flowExecuteFunctionRoute}?code=${flowExecuteFunctionHostDefaultKey}'
-var wrapperExecuteFunctionHostDefaultKey = listKeys(
-  resourceId(wrapperFunctionResourceGroupName, 'Microsoft.Web/sites/host', wrapperFunctionAppName, 'default'),
-  '2022-09-01'
-).functionKeys.default
-var wrapperExecuteFunctionUrl = 'https://${wrapperFunctionAppName}.azurewebsites.net/api/${wrapperFunctionRoute}?code=${wrapperExecuteFunctionHostDefaultKey}'
 
 resource userAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
   name: userAssignedIdentityName
@@ -141,7 +132,6 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     WEBSITE_CONTENTSHARE: storageAccount.name
     WEBSITE_NODE_DEFAULT_VERSION: '~22'
     WEBSITE_LOAD_USER_PROFILE: '1'
-    environment: environmentShortName
     businessFlow: businessFlow
     orchestratorTopicName: orchestratorTopicName
     orchestratorSubscriptionName: orchestratorSubscriptionName
@@ -153,11 +143,9 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'
     eventGridPublish_topicEndpoint: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-topicendpoint)'
     eventGridPublish_accessKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-accesskey)'
-    blobStorage_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraStorage)'
     cosmos_getFlowCallbackUrl: cosmosGetFlowCallbackUrl
     flowExecuteFunctionUrl: flowExecuteFunctionUrl
     flowInputStorageAccountName: flowInputStorageAccountName
-    wrapperExecuteFunctionUrl: wrapperExecuteFunctionUrl
   }
 }
 

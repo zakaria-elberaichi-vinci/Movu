@@ -69,7 +69,6 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     cosmosLogicAppName: catalog.outputs.cosmosDb.cosmosLogicApp.name
     cosmosLogicAppResourceGroupName: catalog.outputs.cosmosDb.cosmosLogicApp.resourceGroupName
     engineTopicName: engineTopicName
-    environmentShortName: catalog.outputs.infra.environment
     flowInputStorageAccountName: flowInputStorageAccountName
     keyVaultName: catalog.outputs.keyVault.primary.name
     legacyKeyVaultName: catalog.outputs.keyVault.legacy.name
@@ -82,9 +81,6 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     flowExecuteFunctionAppName: functionAppName
     flowExecuteFunctionResourceGroupName: functionAppResourceGroupName
     flowExecuteFunctionRoute: 'flow/execute'
-    wrapperFunctionAppName: functionAppName
-    wrapperFunctionResourceGroupName: functionAppResourceGroupName
-    wrapperFunctionRoute: 'flow/execute'
     resourceInfix: catalog.outputs.infra.naming.infix
     sapEngineInboundSubscriptionName: logicAppResources.serviceBus.routes.sapInbound.subscriptionName
     sapEngineOutboundSubscriptionName: logicAppResources.serviceBus.routes.sapOutbound.subscriptionName
