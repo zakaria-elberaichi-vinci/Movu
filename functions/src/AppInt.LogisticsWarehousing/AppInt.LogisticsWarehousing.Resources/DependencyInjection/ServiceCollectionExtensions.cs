@@ -3,12 +3,10 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Services;
 using AppInt.LogisticsWarehousing.FlowExecutors.Validation;
 using System.Reflection;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Formats;
 using AppInt.LogisticsWarehousing.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Resources.Models;
 using AppInt.LogisticsWarehousing.Resources.Services;
-using AppInt.LogisticsWarehousing.Resources.Validation;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -25,12 +23,7 @@ public static class ServiceCollectionExtensions
             services.Configure<MapperStorageOptions>(configuration.GetSection("MapperPlatform:Storage"));
         }
 
-        services.AddSingleton<IRequestContractParser, RequestContractParser>();
-        services.AddSingleton<IResponseFactory, ResponseFactory>();
-        services.AddSingleton<IMappingExecutionService, MappingExecutionService>();
-        services.AddSingleton<IMappingRegistry, MappingRegistry>();
         services.AddSingleton<IBlobStorageGateway, BlobStorageGateway>();
-        services.AddSingleton<IValidator<MappingExecutionRequest>, MappingExecutionRequestValidator>();
 
         services.AddSingleton<IFlowRequestContractParser, FlowRequestContractParser>();
         services.AddSingleton<IFlowResponseFactory, FlowResponseFactory>();
@@ -42,16 +35,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IFormatReader, XmlFormatReader>();
         services.AddSingleton<IFormatWriter, JsonFormatWriter>();
         services.AddSingleton<IFormatWriter, XmlFormatWriter>();
-
-        return services;
-    }
-
-    public static IServiceCollection AddMappingExecutionHandlers(this IServiceCollection services, params Assembly[] assemblies)
-    {
-        foreach (var handlerType in DiscoverClosedHandlers<IMappingHandler>(assemblies))
-        {
-            services.AddSingleton(typeof(IMappingHandler), handlerType);
-        }
 
         return services;
     }

@@ -3,9 +3,9 @@ using AppInt.LogisticsWarehousing.Resources.Contracts;
 
 namespace AppInt.LogisticsWarehousing.Resources.Exceptions;
 
-public abstract class MappingPlatformException : Exception
+public abstract class PlatformException : Exception
 {
-    protected MappingPlatformException(
+    protected PlatformException(
         HttpStatusCode statusCode,
         string errorCode,
         string message,
@@ -25,7 +25,7 @@ public abstract class MappingPlatformException : Exception
     public IReadOnlyList<ErrorDetail> Details { get; }
 }
 
-public sealed class RequestValidationException : MappingPlatformException
+public sealed class RequestValidationException : PlatformException
 {
     public RequestValidationException(string message, IReadOnlyList<ErrorDetail> details)
         : base(HttpStatusCode.BadRequest, "invalid_request", message, details)
@@ -33,19 +33,7 @@ public sealed class RequestValidationException : MappingPlatformException
     }
 }
 
-public sealed class UnsupportedFormatException : MappingPlatformException
-{
-    public UnsupportedFormatException(string format, string role)
-        : base(
-            HttpStatusCode.BadRequest,
-            "unsupported_format",
-            $"The {role} format '{format}' is not supported.",
-            [new ErrorDetail(role, $"Unsupported {role} format.", format)])
-    {
-    }
-}
-
-public sealed class PayloadParsingException : MappingPlatformException
+public sealed class PayloadParsingException : PlatformException
 {
     public PayloadParsingException(string format, string message)
         : base(
@@ -67,7 +55,7 @@ public sealed class PayloadParsingException : MappingPlatformException
     }
 }
 
-public sealed class InputBlobNotFoundException : MappingPlatformException
+public sealed class InputBlobNotFoundException : PlatformException
 {
     public InputBlobNotFoundException(string accountName, string container, string blobPath)
         : base(
@@ -83,7 +71,7 @@ public sealed class InputBlobNotFoundException : MappingPlatformException
     }
 }
 
-public sealed class StorageReadException : MappingPlatformException
+public sealed class StorageReadException : PlatformException
 {
     public StorageReadException(string accountName, string container, string blobPath, Exception innerException)
         : base(
@@ -100,7 +88,7 @@ public sealed class StorageReadException : MappingPlatformException
     }
 }
 
-public sealed class StorageWriteException : MappingPlatformException
+public sealed class StorageWriteException : PlatformException
 {
     public StorageWriteException(string accountName, string container, string blobName, Exception innerException)
         : base(
@@ -112,31 +100,6 @@ public sealed class StorageWriteException : MappingPlatformException
                 new ErrorDetail("output.container", "Container receiving the output blob.", container),
                 new ErrorDetail("output.blobName", "Output blob name.", blobName)
             ],
-            innerException)
-    {
-    }
-}
-
-public sealed class MappingNotFoundException : MappingPlatformException
-{
-    public MappingNotFoundException(string mappingKey)
-        : base(
-            HttpStatusCode.NotFound,
-            "mapping_not_found",
-            $"No mapping is registered for key '{mappingKey}'.",
-            [new ErrorDetail("mappingKey", "Unknown mapping key.", mappingKey)])
-    {
-    }
-}
-
-public sealed class MappingExecutionException : MappingPlatformException
-{
-    public MappingExecutionException(string mappingKey, string message, Exception? innerException = null)
-        : base(
-            HttpStatusCode.InternalServerError,
-            "mapping_execution_failed",
-            message,
-            [new ErrorDetail("mappingKey", "The mapping execution failed.", mappingKey)],
             innerException)
     {
     }

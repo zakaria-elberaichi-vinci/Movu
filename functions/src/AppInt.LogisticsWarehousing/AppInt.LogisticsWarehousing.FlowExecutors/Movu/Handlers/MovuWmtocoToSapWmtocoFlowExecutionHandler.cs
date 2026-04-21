@@ -78,7 +78,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
             ["notificationType"] = notificationTypes
         });
 
-        context.AddTrace("Mapping Movu webhook notifications to SAP WMTOCO confirmation IDOC");
+        context.AddTrace("Transforming Movu webhook notifications to SAP WMTOCO confirmation IDOC");
         var idocDocuments = new List<XElement>();
 
         foreach (var notification in EnumerateNotifications(input))
@@ -92,11 +92,11 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
         if (idocDocuments.Count == 0)
         {
             context.AddTrace(
-                "The webhook payload did not contain any supported notifications to map to WMTOCO.",
+                "The webhook payload did not contain any supported notifications to transform into WMTOCO.",
                 level: "Warning");
         }
 
-        context.AddTrace("Mapped Movu webhook notifications to SAP WMTOCO confirmation IDOC", data: new Dictionary<string, string>
+        context.AddTrace("Transformed Movu webhook notifications into SAP WMTOCO confirmation IDOC", data: new Dictionary<string, string>
         {
             ["confirmationCount"] = idocDocuments.Count.ToString()
         });
@@ -117,7 +117,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
             ClaimCheckFolderPathPattern,
             ClaimCheckFileNamePattern,
             ClaimCheckFileExtension);
-        context.AddTrace("Sending mapped WMTOCO IDOC to blob storage", data: new Dictionary<string, string>
+        context.AddTrace("Sending transformed WMTOCO IDOC to blob storage", data: new Dictionary<string, string>
         {
             ["accountName"] = claimCheckTarget.AccountName ?? string.Empty,
             ["container"] = claimCheckTarget.Container ?? string.Empty,
@@ -132,7 +132,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
             cancellationToken);
         var claimCheckFullFilePath = EnsureLeadingSlash(claimCheckReference.FullFilePath);
 
-        context.AddTrace("Mapped WMTOCO IDOC written to blob storage", data: new Dictionary<string, string>
+        context.AddTrace("Transformed WMTOCO IDOC written to blob storage", data: new Dictionary<string, string>
         {
             ["blobFilePath"] = claimCheckFullFilePath,
             ["blobFileName"] = claimCheckReference.FileName ?? string.Empty

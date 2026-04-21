@@ -219,9 +219,9 @@ public sealed class FlowExecutionService : IFlowExecutionService
                 var payload = await _blobStorageGateway.ReadTextAsync(normalizedReference, cancellationToken);
                 return ConvertBlobPayloadToFlowInput(payload, handler);
             }
-            catch (MappingPlatformException exception)
+            catch (PlatformException exception)
             {
-                throw TranslateMappingException(exception);
+                throw TranslatePlatformException(exception);
             }
         }
 
@@ -437,7 +437,7 @@ public sealed class FlowExecutionService : IFlowExecutionService
             (value.Contains('/') || value.Contains('\\'));
     }
 
-    private static FlowExecutionPlatformException TranslateMappingException(MappingPlatformException exception)
+    private static FlowExecutionPlatformException TranslatePlatformException(PlatformException exception)
     {
         return new FlowDependencyException(
             exception.StatusCode,

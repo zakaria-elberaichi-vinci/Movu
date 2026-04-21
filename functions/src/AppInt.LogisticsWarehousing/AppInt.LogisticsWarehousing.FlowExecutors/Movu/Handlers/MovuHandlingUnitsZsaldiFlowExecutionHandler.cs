@@ -97,7 +97,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
         if (records.Count == 0)
         {
             context.AddTrace(
-                "No handling units were returned by Movu for ZSALDI mapping.",
+                "No handling units were returned by Movu for ZSALDI flow execution.",
                 level: "Warning",
                 data: new Dictionary<string, string>
                 {

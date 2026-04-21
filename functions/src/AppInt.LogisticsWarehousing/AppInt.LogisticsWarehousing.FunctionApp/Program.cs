@@ -4,7 +4,6 @@ using AppInt.LogisticsWarehousing.FunctionApp.OpenApi;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using AppInt.LogisticsWarehousing.Resources.DependencyInjection;
-using AppInt.LogisticsWarehousing.Resources.Mappings.Incoming.Movu;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Extensions.OpenApi.Extensions;
 using Microsoft.Extensions.DependencyInjection;
@@ -29,8 +28,7 @@ var host = new HostBuilder()
             .AddSingleton<IMovuOutboundHandlingUnitStorageProfileService, MovuOutboundHandlingUnitStorageProfileService>()
             .AddSingleton<IMovuOutboundHandlingUnitsQueryService, MovuOutboundHandlingUnitsQueryService>()
             .AddGenericMapperPlatform(context.Configuration)
-            .AddFlowExecutionHandlers(typeof(MovuIdOrderLinesFlowExecutionHandler).Assembly)
-            .AddMappingExecutionHandlers(typeof(JsonWebhookNotificationToWmTocoMappingHandler).Assembly);
+            .AddFlowExecutionHandlers(typeof(MovuIdOrderLinesFlowExecutionHandler).Assembly);
     })
     .ConfigureOpenApi()
     .Build();

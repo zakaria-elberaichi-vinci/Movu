@@ -1,30 +1,26 @@
 # AppInt-LogisticsWarehousing
 
-Platform for logistics and warehousing integrations. This repository is structured to support multiple functional components.
+Azure Functions-based integration platform for executing registered logistics and warehousing flows.
 
-## Repository Structure
+## Repository Layout
 
 ```text
 AppInt-LogisticsWarehousing/
-├── functions/                                  # Azure Functions for data mapping
-├── _variables/                                 # Azure DevOps environment variables
-├── docs/                                       # Documentation
-└── global.json
+├── functions/   # Azure Functions solution, flow handlers, shared runtime, tests
+├── docs/        # Human-facing function and platform documentation
+└── _variables/  # Azure DevOps environment variables
 ```
 
-## Components
+## Functions
 
-### Functions
+The Functions solution hosts a thin HTTP entrypoint and a shared execution runtime for flow handlers.
 
-The Azure Functions implementation provides a reusable .NET 10 mapping platform for generic source-to-target transformations.
-
-**Features:**
-- Reference mapping: `json-webhook-notification-to-wmtoco`
-- Plugin-based architecture for new mappings
-- Supports JSON and XML formats
-- Reads from/writes to Blob Storage
-
-See [docs/FUNCTIONS.md](docs/FUNCTIONS.md) for detailed documentation including API reference, local development setup, and deployment instructions.
+Current flow keys:
+- `movu-id-order-lines`
+- `movu-cancel-order-line`
+- `movu-update-handlingunit-storageprofile`
+- `movu-handlingunits-zsaldi`
+- `movu-wmtoco-to-sap-wmtoco`
 
 ## Quick Start
 
@@ -37,25 +33,25 @@ See [docs/FUNCTIONS.md](docs/FUNCTIONS.md) for detailed documentation including 
 
 ```bash
 cd functions/src/AppInt.LogisticsWarehousing
-dotnet restore AppInt.LogisticsWarehousing.Mapper.slnx
-dotnet build AppInt.LogisticsWarehousing.Mapper.slnx
-dotnet test AppInt.LogisticsWarehousing.Mapper.slnx
+dotnet restore AppInt.LogisticsWarehousing.slnx
+dotnet build AppInt.LogisticsWarehousing.slnx
+dotnet test AppInt.LogisticsWarehousing.slnx
 ```
 
 ### Run Locally
 
 ```bash
-cd functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.Mapper.FunctionApp
+cd functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FunctionApp
 func start
 ```
 
-Access Swagger UI at `http://localhost:7071/api/swagger/ui`
+Open the Swagger UI at `http://localhost:7071/api/swagger/ui`.
 
-## Future Components
+## Documentation
 
-This repository is designed to accommodate additional functional components beyond the current Functions implementation. New capabilities can be added as peer folders to `functions/` with their own documentation in `docs/`.
+Detailed request/response examples and local execution notes live in [docs/FUNCTIONS.md](docs/FUNCTIONS.md).
 
 ## Notes
 
-- Deployment assets are prepared but no automatic Azure deployment is executed.
-- See individual component documentation for detailed configuration and usage.
+- The repository is structured for flow execution, not a separate legacy executor.
+- Deployment assets are present, but no deployment is performed automatically from this repo.

@@ -1,7 +1,8 @@
 using System.Net;
 using AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
+using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
 using AppInt.LogisticsWarehousing.Resources.Exceptions;
-using AppInt.LogisticsWarehousing.Resources.Interfaces;
+using AppInt.LogisticsWarehousing.Resources.Models;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Middleware;
 using Microsoft.Extensions.Hosting;
@@ -14,10 +15,10 @@ public sealed class ExceptionHandlingMiddleware : IFunctionsWorkerMiddleware
     private readonly IExecutionContextAccessor _executionContextAccessor;
     private readonly IHostEnvironment _hostEnvironment;
     private readonly ILogger<ExceptionHandlingMiddleware> _logger;
-    private readonly IResponseFactory _responseFactory;
+    private readonly IFlowResponseFactory _responseFactory;
 
     public ExceptionHandlingMiddleware(
-        IResponseFactory responseFactory,
+        IFlowResponseFactory responseFactory,
         IExecutionContextAccessor executionContextAccessor,
         IHostEnvironment hostEnvironment,
         ILogger<ExceptionHandlingMiddleware> logger)
@@ -54,12 +55,11 @@ public sealed class ExceptionHandlingMiddleware : IFunctionsWorkerMiddleware
 
             var responsePayload = _responseFactory.CreateError(
                 exception,
-                correlationId,
-                traceId,
+                new RequestExecutionMetadata(correlationId, traceId),
                 _hostEnvironment.IsDevelopment());
 
-            var statusCode = exception is MappingPlatformException mappingPlatformException
-                ? mappingPlatformException.StatusCode
+            var statusCode = exception is PlatformException platformException
+                ? platformException.StatusCode
                 : HttpStatusCode.InternalServerError;
 
             var response = request.CreateJsonResponse(statusCode);

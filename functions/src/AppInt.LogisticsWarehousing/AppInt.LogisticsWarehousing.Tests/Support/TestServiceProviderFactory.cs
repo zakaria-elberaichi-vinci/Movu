@@ -1,6 +1,5 @@
 using AppInt.LogisticsWarehousing.Resources.DependencyInjection;
 using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.Resources.Mappings.Incoming.Movu;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Configuration;
@@ -40,7 +39,6 @@ internal static class TestServiceProviderFactory
         services.AddSingleton<IMovuOutboundHandlingUnitsQueryService, MovuOutboundHandlingUnitsQueryService>();
         services.AddGenericMapperPlatform(configuration);
         services.AddFlowExecutionHandlers(typeof(MovuIdOrderLinesFlowExecutionHandler).Assembly);
-        services.AddMappingExecutionHandlers(typeof(JsonWebhookNotificationToWmTocoMappingHandler).Assembly);
 
         if (blobStorageGateway is not null)
         {

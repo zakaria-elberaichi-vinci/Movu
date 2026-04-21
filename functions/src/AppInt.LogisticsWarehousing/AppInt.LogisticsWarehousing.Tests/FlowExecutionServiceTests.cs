@@ -206,7 +206,7 @@ public sealed class FlowExecutionServiceTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_Should_Map_Movu_Wmtoco_Notifications_And_Return_TrackedProperties_And_SbProps()
+    public async Task ExecuteAsync_Should_Transform_Movu_Wmtoco_Notifications_And_Return_TrackedProperties_And_SbProps()
     {
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         const string sourceFileName = "movu-wmtoco-orderline-rejected-input.json";
@@ -268,10 +268,10 @@ public sealed class FlowExecutionServiceTests
         outcome.TrackedProperties.Should().ContainKey("sourceSystem").WhoseValue.Should().Be("movu");
         outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
             "Received Movu webhook notification input",
-            "Mapping Movu webhook notifications to SAP WMTOCO confirmation IDOC",
-            "Mapped Movu webhook notifications to SAP WMTOCO confirmation IDOC",
-            "Sending mapped WMTOCO IDOC to blob storage",
-            "Mapped WMTOCO IDOC written to blob storage");
+            "Transforming Movu webhook notifications to SAP WMTOCO confirmation IDOC",
+            "Transformed Movu webhook notifications into SAP WMTOCO confirmation IDOC",
+            "Sending transformed WMTOCO IDOC to blob storage",
+            "Transformed WMTOCO IDOC written to blob storage");
         outcome.Traces.Should().NotContain(trace => trace.Level == "Warning");
 
         var responseFactory = new FlowResponseFactory();
@@ -287,7 +287,7 @@ public sealed class FlowExecutionServiceTests
     }
 
     [Fact]
-    public async Task ExecuteAsync_Should_Map_Movu_Wmtoco_Processed_Notification_Successfully()
+    public async Task ExecuteAsync_Should_Transform_Movu_Wmtoco_Processed_Notification_Successfully()
     {
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         const string sourceFileName = "movu-wmtoco-orderline-processed-input.json";
@@ -334,10 +334,10 @@ public sealed class FlowExecutionServiceTests
         result.Content.BusinessFlow.Should().Be("bemovu1120");
         outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
             "Received Movu webhook notification input",
-            "Mapping Movu webhook notifications to SAP WMTOCO confirmation IDOC",
-            "Mapped Movu webhook notifications to SAP WMTOCO confirmation IDOC",
-            "Sending mapped WMTOCO IDOC to blob storage",
-            "Mapped WMTOCO IDOC written to blob storage");
+            "Transforming Movu webhook notifications to SAP WMTOCO confirmation IDOC",
+            "Transformed Movu webhook notifications into SAP WMTOCO confirmation IDOC",
+            "Sending transformed WMTOCO IDOC to blob storage",
+            "Transformed WMTOCO IDOC written to blob storage");
         outcome.Traces.Should().NotContain(trace => trace.Level == "Warning");
         outcome.TrackedProperties.Should().ContainKey("notificationType").WhoseValue.Should().Be("OrderLineProcessed");
 

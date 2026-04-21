@@ -9,8 +9,8 @@ public sealed class OpenApiConfigurationOptions : DefaultOpenApiConfigurationOpt
     public override OpenApiInfo Info { get; set; } = new()
     {
         Version = "v1",
-        Title = "AppInt Logistics Warehousing Mapping and Flow API",
-        Description = "Generic platform for exercising registered mappings and flows through Azure Functions endpoints."
+        Title = "AppInt Logistics Warehousing Flow API",
+        Description = "Generic platform for executing registered flows through Azure Functions endpoints."
     };
 
     public override OpenApiVersionType OpenApiVersion { get; set; } = OpenApiVersionType.V3;

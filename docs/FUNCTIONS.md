@@ -1,41 +1,36 @@
-# Functions (Azure Functions)
+# Functions
 
-This folder contains the Azure Functions implementation for data mapping transformations.
+This folder contains the Azure Functions implementation for the flow execution platform.
 
 ## Overview
 
-The Functions project provides a reusable .NET 10 Azure Functions mapping platform for generic source-to-target transformations. The current reference mapping is:
+The platform exposes a single HTTP endpoint that executes a registered flow by key and returns a standardized response envelope.
 
-- `json-webhook-notification-to-wmtoco`
-
-The platform is designed so that new mappings plug into a shared engine instead of being hardcoded inside the HTTP function.
+Current flows are defined in `FlowExecutionKeys`:
+- `movu-id-order-lines`
+- `movu-cancel-order-line`
+- `movu-update-handlingunit-storageprofile`
+- `movu-handlingunits-zsaldi`
+- `movu-wmtoco-to-sap-wmtoco`
 
 ## Solution Structure
 
 ```text
 functions/
-├── infrastructure/                           # Bicep and infra pipeline
 └── src/AppInt.LogisticsWarehousing/
-    ├── AppInt.LogisticsWarehousing.Mapper.slnx
-    ├── AppInt.LogisticsWarehousing.Mapper.FunctionApp/
-    ├── AppInt.LogisticsWarehousing.Mapper.Resources/
-    └── AppInt.LogisticsWarehousing.Mapper.Tests/
+    ├── AppInt.LogisticsWarehousing.slnx
+    ├── AppInt.LogisticsWarehousing.FunctionApp/
+    ├── AppInt.LogisticsWarehousing.FlowExecutors/
+    ├── AppInt.LogisticsWarehousing.Resources/
+    └── AppInt.LogisticsWarehousing.Tests/
 ```
 
 ## Architecture
 
-- The Function App stays thin: it parses the HTTP request, forwards execution to the mapping engine, and writes standardized responses.
-- The Resources project contains contracts, validators, mapping registry, format readers/writers, response factory, transformation helpers, and mapping handlers.
-- The Tests project validates success and failure paths end to end at service level.
-
-### Extensibility Model
-
-To add a new mapping:
-
-1. Add a new `IMappingHandler` implementation in the Resources project.
-2. Register a new `MappingDefinition` and the handler in `AddGenericMapperPlatform`.
-3. Reuse or add the required `IFormatReader` / `IFormatWriter`.
-4. Add tests for happy path, invalid input, and final output contract.
+- The Function App is intentionally thin: it reads the HTTP request, parses the flow contract, executes the requested flow, and writes the standardized response.
+- The Resources project contains shared contracts, exception types, blob helpers, serializers, format readers/writers, and flow runtime infrastructure.
+- The FlowExecutors project contains the actual business flow handlers and supporting flow-specific services.
+- The Tests project exercises the execution pipeline end to end at service level.
 
 ## API
 
@@ -47,14 +42,9 @@ To add a new mapping:
 
 ```json
 {
-  "mappingKey": "json-webhook-notification-to-wmtoco",
-  "sourceFormat": "json",
-  "targetFormat": "xml",
+  "flowKey": "movu-wmtoco-to-sap-wmtoco",
   "input": {
     "fullFilePath": "mapper-input/incoming/webhooks/source.json"
-  },
-  "output": {
-    "fullFilePath": "mapper-output/normalized/sap/wmtoco-outbound.xml"
   },
   "options": {
     "sampleOption": "value"
@@ -65,43 +55,36 @@ To add a new mapping:
 }
 ```
 
-`input` and `output` support two equivalent forms:
+`input` may be provided as:
+- a blob reference using `accountName`, `fullFilePath`, `container`, `folderPath`, and `fileName`
+- inline JSON payload for JSON-based flows
 
-- compact: `fullFilePath` formatted as `container[/folder...]/filename.ext`
-- structured: `container`, optional `folderPath`, and `fileName`
+XML-based flows require a blob reference input so the payload can be read before execution.
 
-`accountName` remains supported on both objects, but it becomes optional when `MapperPlatform__Storage__DefaultAccountName` is configured for the environment.
-
-### Success Response Example
+### Success Response
 
 ```json
 {
   "status": "Succeeded",
-  "mapping": {
-    "key": "json-webhook-notification-to-wmtoco",
-    "name": "Webhook notification payload to WMTCID03 SAP XML",
+  "flow": {
+    "key": "movu-wmtoco-to-sap-wmtoco",
+    "name": "Map Movu webhook notifications to SAP WMTOCO confirmation IDOC",
     "version": "1.0.0"
-  },
-  "formats": {
-    "source": "json",
-    "target": "xml"
   },
   "executedAtUtc": "2026-03-19T12:34:56.789Z",
   "durationMs": 9.42,
   "correlationId": "demo-correlation-id",
   "traceId": "demo-trace-id",
   "version": "1.0.0",
-  "warnings": [],
-  "output": {
-    "accountName": "staappintegrationdev01",
-    "container": "mapper-output",
-    "folderPath": "normalized/sap",
-    "fileName": "wmtoco-outbound.xml"
+  "traces": [],
+  "trackedProperties": {},
+  "result": {
+    "success": true
   }
 }
 ```
 
-### Error Response Example
+### Error Response
 
 ```json
 {
@@ -118,94 +101,38 @@ To add a new mapping:
   },
   "correlationId": "demo-correlation-id",
   "traceId": "demo-trace-id",
-  "timestampUtc": "2026-03-19T12:34:56.789Z"
+  "timestampUtc": "2026-03-19T12:34:56.789Z",
+  "traces": [],
+  "trackedProperties": {}
 }
 ```
 
 ## Local Development
 
-### Prerequisites
-
-- .NET SDK `10.0.201`
-- Azure Functions Core Tools
-
 ### Restore, Build, Test
 
 ```bash
 cd functions/src/AppInt.LogisticsWarehousing
-dotnet restore AppInt.LogisticsWarehousing.Mapper.slnx
-dotnet build AppInt.LogisticsWarehousing.Mapper.slnx
-dotnet test AppInt.LogisticsWarehousing.Mapper.slnx
+dotnet restore AppInt.LogisticsWarehousing.slnx
+dotnet build AppInt.LogisticsWarehousing.slnx
+dotnet test AppInt.LogisticsWarehousing.slnx
 ```
 
 ### Run Locally
 
 ```bash
-cd functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.Mapper.FunctionApp
+cd functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FunctionApp
 func start
 ```
 
 ### Swagger / OpenAPI
 
-When the Function App is running locally, you can inspect and test the API through:
+When the Function App is running locally, the API is available through:
 
 - `http://localhost:7071/api/swagger/ui`
 - `http://localhost:7071/api/openapi/v3.json`
 
-The Swagger UI exposes the `POST /api/flows/execute` operation so you can exercise registered flows interactively.
-
-When hosted in Azure, use a host key or a key for the specific HTTP-triggered function when calling `POST /api/flows/execute`.
-If the Swagger/OpenAPI endpoints themselves are protected with `Function` auth, the `code` used to open `/api/swagger/ui` or `/api/swagger.json` can be scoped only to those OpenAPI functions and can still return `401 Unauthorized` when reused against `flows/execute`.
-
-### Illustrative Mapping Example
-
-The current reference mapping converts webhook notifications into SAP XML and exercises the same request, validation, parsing, and response pipeline that new mappings should follow.
-
-Sample request:
-
-```json
-{
-  "mappingKey": "json-webhook-notification-to-wmtoco",
-  "sourceFormat": "json",
-  "targetFormat": "xml",
-  "input": {
-    "fullFilePath": "mapper-input/incoming/webhooks/source.json"
-  },
-  "output": {
-    "fullFilePath": "mapper-output/normalized/sap/wmtoco-outbound.xml"
-  }
-}
-```
-
-### Local Smoke Request
-
-```bash
-curl -X POST "http://localhost:7071/api/flows/execute" \
-  -H "Content-Type: application/json" \
-  -H "x-correlation-id: local-smoke-001" \
-  -d '{
-    "mappingKey": "json-webhook-notification-to-wmtoco",
-    "sourceFormat": "json",
-    "targetFormat": "xml",
-    "input": {
-      "accountName": "staappintegrationdev01",
-      "fullFilePath": "mapper-input/incoming/webhooks/source.json"
-    },
-    "output": {
-      "accountName": "staappintegrationdev01",
-      "fullFilePath": "mapper-output/normalized/sap/wmtoco-outbound.xml"
-    }
-  }'
-```
-
-## Deployment Assets
-
-- Infra pipeline: `functions/infrastructure/.azuredevops/pipelines/pipeline.yml`
-- App pipeline: `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.Mapper.FunctionApp/Deployment/deploy.yml`
-- Bicep uses the shared ACR-backed infra catalog module pattern and targets the shared common App Service Plan naming convention.
-
 ## Notes
 
-- This implementation prepares Azure deployment assets but does not execute any Azure deployment.
-- The function reads input from Blob Storage and writes the transformed output back to Blob Storage.
-- The engine currently supports JSON and XML as target output formats.
+- The platform is flow-oriented and no longer contains a separate mapping execution path.
+- The function reads input from Blob Storage when a blob reference is supplied and writes transformed output back to Blob Storage for the executing flow.

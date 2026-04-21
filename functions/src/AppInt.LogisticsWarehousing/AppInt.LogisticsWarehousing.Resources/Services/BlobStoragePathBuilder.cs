@@ -24,7 +24,7 @@ public static class BlobStoragePathBuilder
         if (fileName.Contains('/') || fileName.Contains('\\'))
         {
             throw new RequestValidationException(
-                "The mapping request is invalid.",
+                "The flow request is invalid.",
                 [new ErrorDetail($"{fieldPathPrefix}.fileName", $"The {fieldPathPrefix}.fileName field cannot contain path separators.", fileName)]);
         }
 
@@ -36,7 +36,7 @@ public static class BlobStoragePathBuilder
         if (string.IsNullOrWhiteSpace(normalizedFileName))
         {
             throw new RequestValidationException(
-                "The mapping request is invalid.",
+                "The flow request is invalid.",
                 [new ErrorDetail($"{fieldPathPrefix}.fileName", $"The {fieldPathPrefix}.fileName field must contain a file name.", fileName)]);
         }
 
@@ -69,7 +69,7 @@ public static class BlobStoragePathBuilder
     public static BlobStorageReference BuildClaimCheckReference(
         string accountName,
         string containerName,
-        string mappingKey,
+        string flowKey,
         DateTimeOffset executedAtUtc,
         string sourceFileName,
         string folderPathPattern,
@@ -93,14 +93,14 @@ public static class BlobStoragePathBuilder
         var guid = Guid.NewGuid();
         var folderPath = ExpandClaimCheckPattern(
             folderPathPattern,
-            mappingKey,
+            flowKey,
             executedAtUtc,
             normalizedSourceFileName,
             sourceFileNameWithoutExtension,
             guid);
         var fileName = ExpandClaimCheckPattern(
             fileNamePattern,
-            mappingKey,
+            flowKey,
             executedAtUtc,
             normalizedSourceFileName,
             sourceFileNameWithoutExtension,
@@ -127,7 +127,7 @@ public static class BlobStoragePathBuilder
 
     private static string ExpandClaimCheckPattern(
         string? pattern,
-        string mappingKey,
+        string flowKey,
         DateTimeOffset executedAtUtc,
         string sourceFileName,
         string sourceFileNameWithoutExtension,
@@ -145,7 +145,7 @@ public static class BlobStoragePathBuilder
 
             return name.ToLowerInvariant() switch
             {
-                "mappingkey" or "flowkey" => mappingKey,
+                "flowkey" => flowKey,
                 "utcnow" => string.IsNullOrWhiteSpace(format)
                     ? executedAtUtc.UtcDateTime.ToString("o")
                     : executedAtUtc.UtcDateTime.ToString(format),
