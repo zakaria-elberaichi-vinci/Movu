@@ -1,0 +1,35 @@
+<WMCAID01>
+    <IDOC BEGIN="1">
+        <EDI_DC40 SEGMENT="1">
+            <TABNAM>EDI_DC40</TABNAM>
+            <MANDT>200</MANDT>
+            <DOCNUM>1000000235728759</DOCNUM>
+            <DOCREL>758</DOCREL>
+            <STATUS>30</STATUS>
+            <DIRECT>1</DIRECT>
+            <OUTMOD>4</OUTMOD>
+            <IDOCTYP>WMCAID01</IDOCTYP>
+            <MESTYP>WMCATO</MESTYP>
+            <SNDPOR>SAPDPA</SNDPOR>
+            <SNDPRT>LS</SNDPRT>
+            <SNDPRN>DPACLNT200</SNDPRN>
+            <RCVPOR>XML-FILE</RCVPOR>
+            <RCVPRT>LS</RCVPRT>
+            <RCVPRN>BEMOVU1120</RCVPRN>
+            <CREDAT>20260421</CREDAT>
+            <CRETIM>140830</CRETIM>
+            <SERIAL>20260421140830</SERIAL>
+        </EDI_DC40>
+        <E1LTCAH SEGMENT="1">
+            <LGNUM>112</LGNUM>
+            <TANUM>0102282659</TANUM>
+            <CANRQ>X</CANRQ>
+            <SOLEX> 0.000</SOLEX>
+            <E1LTCAI SEGMENT="1">
+                <TAPOS>0001</TAPOS>
+                <VLENR>00154106872641388709</VLENR>
+                <NLENR>00154106872641388709</NLENR>
+            </E1LTCAI>
+        </E1LTCAH>
+    </IDOC>
+</WMCAID01>

@@ -133,7 +133,6 @@ module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
     sapForwardTopicName: logicAppResources.serviceBus.sapForwardTopicName
     serviceBusNamespaceName: catalog.outputs.serviceBus.name
     serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
-    serviceBusRoutes: logicAppResources.serviceBus.routes
   }
   dependsOn: [
     logicApp
