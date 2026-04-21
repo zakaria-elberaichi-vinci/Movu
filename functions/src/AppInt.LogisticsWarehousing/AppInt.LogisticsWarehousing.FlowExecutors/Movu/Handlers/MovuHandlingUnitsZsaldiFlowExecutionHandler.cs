@@ -15,8 +15,7 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 
-public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
-    : FlowInputHandlerBase<XDocument, MovuHandlingUnitsZsaldiFlowResult>
+public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler : FlowInputHandlerBase<XDocument, MovuHandlingUnitsZsaldiFlowResult>
 {
     private const string MessageType = "ZSALDI";
     private const string BasicType = "ZSALDI";
@@ -46,15 +45,10 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     }
 
     public override string FlowKey => FlowExecutionKeys.MovuHandlingUnitsZsaldi;
-
     public override string DisplayName => "Map Movu handling units to SAP ZSALDI inventory record";
-
     public override string Version => "1.0.0";
 
-    public override async Task<MovuHandlingUnitsZsaldiFlowResult> HandleAsync(
-        XDocument inputDocument,
-        FlowExecutionContext context,
-        CancellationToken cancellationToken)
+    public override async Task<MovuHandlingUnitsZsaldiFlowResult> HandleAsync(XDocument inputDocument, FlowExecutionContext context, CancellationToken cancellationToken)
     {
         var executedAtUtc = DateTimeOffset.UtcNow;
         var idocElement = GetIdocElement(inputDocument);
@@ -63,7 +57,6 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
 
         context.SetTrackedProperties(BuildTrackedProperties(idocElement, requestedHandlingUnitId, queryMode));
         context.AddTrace("Received SAP ZSALDI input", data: new Dictionary<string, string> { ["rootElement"] = inputDocument.Root?.Name.LocalName ?? "(unknown)", ["queryMode"] = queryMode, ["handlingUnitId"] = requestedHandlingUnitId ?? string.Empty });
-
         context.AddTrace("Fetching handling units from Movu outbound API via APIM", data: new Dictionary<string, string> { ["queryMode"] = queryMode });
 
         var queryResponse = string.IsNullOrWhiteSpace(requestedHandlingUnitId)
@@ -71,17 +64,15 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
             : await _apiClient.GetHandlingUnitByIdAsync(requestedHandlingUnitId!, cancellationToken);
 
         context.AddTrace("Received handling units from Movu outbound API", data: new Dictionary<string, string> { ["statusCode"] = ((int)queryResponse.StatusCode).ToString(), ["queryMode"] = queryMode, ["responseLength"] = queryResponse.ResponseBody?.Length.ToString(CultureInfo.InvariantCulture) ?? "0" });
-
         context.AddTrace("Mapping Movu handling units to SAP ZSALDI XML");
+
         var records = ParseHandlingUnitRecords(queryResponse.ResponseBody ?? string.Empty);
         var xmlDocument = BuildZsaldiXml(records, executedAtUtc);
         var serializedXml = xmlDocument.ToString(SaveOptions.DisableFormatting);
 
         context.AddTrace("Mapped Movu handling units to SAP ZSALDI XML", data: new Dictionary<string, string> { ["recordCount"] = records.Count.ToString() });
         if (records.Count == 0)
-        {
             context.AddTrace("No handling units were returned by Movu for ZSALDI flow execution.", level: "Warning", data: new Dictionary<string, string> { ["queryMode"] = queryMode, ["handlingUnitId"] = requestedHandlingUnitId ?? string.Empty });
-        }
 
         var sourceFileName = ResolveSourceFileName(context);
         var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(
@@ -113,25 +104,13 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
             BasicType = BasicType,
             RecordCount = records.Count,
             IdocXml = serializedXml,
-            Content = new ClaimCheckContent(
-                claimCheckFullFilePath,
-                claimCheckReference.FileName!,
-                ResolveBusinessFlow()),
+            Content = new ClaimCheckContent(claimCheckFullFilePath, claimCheckReference.FileName!, ResolveBusinessFlow()),
             ExecutedAtUtc = executedAtUtc,
-            SBProps = new ServiceBusProperties(
-                Domain: "SAP",
-                Action: "Send",
-                Service: "IDocAsync",
-                Version: "1.0",
-                TopicName: BuildIntegrationTopicName(),
-                MessageType: MessageType)
+            SBProps = new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: MessageType)
         };
     }
 
-    private static IReadOnlyDictionary<string, string> BuildTrackedProperties(
-        XElement? idocElement,
-        string? handlingUnitId,
-        string queryMode)
+    private static IReadOnlyDictionary<string, string> BuildTrackedProperties(XElement? idocElement, string? handlingUnitId, string queryMode)
     {
         var controlRecord = idocElement?.Element("EDI_DC40") ?? idocElement?.Descendants("EDI_DC40").FirstOrDefault();
         var messageType = Normalize(controlRecord?.Element("MESTYP")?.Value) ?? MessageType;
@@ -164,9 +143,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
             .FirstOrDefault(value => value is not null);
 
         if (!string.IsNullOrWhiteSpace(segmentValue))
-        {
             return segmentValue;
-        }
 
         return inputDocument
             .Descendants("EXIDV")
@@ -177,45 +154,30 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     private static List<HandlingUnitRecord> ParseHandlingUnitRecords(string responseBody)
     {
         if (string.IsNullOrWhiteSpace(responseBody))
-        {
             return [];
-        }
 
         using var document = JsonDocument.Parse(responseBody);
         var root = document.RootElement;
         var entries = EnumerateHandlingUnitEntries(root).ToList();
-
         var records = new List<HandlingUnitRecord>();
+
         foreach (var entry in entries)
         {
             if (entry.ValueKind != JsonValueKind.Object)
-            {
                 continue;
-            }
 
             var id = GetString(entry, "id");
             if (string.IsNullOrWhiteSpace(id))
-            {
                 continue;
-            }
 
-            var storageProfile = entry.TryGetProperty("storageProfile", out var storageProfileElement)
-                && storageProfileElement.ValueKind == JsonValueKind.Object
+            var storageProfile = entry.TryGetProperty("storageProfile", out var storageProfileElement) && storageProfileElement.ValueKind == JsonValueKind.Object
                 ? storageProfileElement
                 : default;
 
-            var stockId = storageProfile.ValueKind == JsonValueKind.Object
-                ? GetString(storageProfile, "stockId")
-                : null;
-            var quality = storageProfile.ValueKind == JsonValueKind.Object
-                ? NormalizeQuality(GetString(storageProfile, "quality"))
-                : null;
-            var quantity = storageProfile.ValueKind == JsonValueKind.Object
-                ? GetDecimal(storageProfile, "quantity")
-                : null;
-            var bestBefore = storageProfile.ValueKind == JsonValueKind.Object
-                ? ParseBestBefore(GetString(storageProfile, "bestBefore"))
-                : null;
+            var stockId = storageProfile.ValueKind == JsonValueKind.Object ? GetString(storageProfile, "stockId") : null;
+            var quality = storageProfile.ValueKind == JsonValueKind.Object ? NormalizeQuality(GetString(storageProfile, "quality")) : null;
+            var quantity = storageProfile.ValueKind == JsonValueKind.Object ? GetDecimal(storageProfile, "quantity") : null;
+            var bestBefore = storageProfile.ValueKind == JsonValueKind.Object ? ParseBestBefore(GetString(storageProfile, "bestBefore")) : null;
 
             records.Add(new HandlingUnitRecord(id.Trim(), stockId, quality, quantity, bestBefore));
         }
@@ -227,89 +189,57 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     {
         if (root.ValueKind == JsonValueKind.Array)
         {
-            foreach (var entry in root.EnumerateArray())
-            {
-                yield return entry;
-            }
-
+            foreach (var entry in root.EnumerateArray()) yield return entry;
             yield break;
         }
 
         if (root.ValueKind != JsonValueKind.Object)
-        {
             yield break;
-        }
 
         if (root.TryGetProperty("handlingUnitSummary", out var summary))
         {
-            foreach (var entry in EnumerateHandlingUnitEntries(summary))
-            {
-                yield return entry;
-            }
-
+            foreach (var entry in EnumerateHandlingUnitEntries(summary)) yield return entry;
             yield break;
         }
 
         if (root.TryGetProperty("items", out var items))
         {
-            foreach (var entry in EnumerateHandlingUnitEntries(items))
-            {
-                yield return entry;
-            }
-
+            foreach (var entry in EnumerateHandlingUnitEntries(items)) yield return entry;
             yield break;
         }
 
         if (root.TryGetProperty("handlingUnits", out var handlingUnits))
         {
-            foreach (var entry in EnumerateHandlingUnitEntries(handlingUnits))
-            {
-                yield return entry;
-            }
-
+            foreach (var entry in EnumerateHandlingUnitEntries(handlingUnits)) yield return entry;
             yield break;
         }
 
         if (root.TryGetProperty("data", out var data))
         {
-            foreach (var entry in EnumerateHandlingUnitEntries(data))
-            {
-                yield return entry;
-            }
-
+            foreach (var entry in EnumerateHandlingUnitEntries(data)) yield return entry;
             yield break;
         }
 
         if (root.TryGetProperty("id", out _))
-        {
             yield return root;
-        }
     }
 
     private static XDocument BuildZsaldiXml(IReadOnlyCollection<HandlingUnitRecord> records, DateTimeOffset generatedAtUtc)
     {
-        return new XDocument(
-            new XElement(
-                "ZSALDI",
-                records.Select(record => BuildZsaldiSegment(record, generatedAtUtc))));
+        return new XDocument(new XElement("ZSALDI", records.Select(record => BuildZsaldiSegment(record, generatedAtUtc))));
     }
 
     private static XElement BuildZsaldiSegment(HandlingUnitRecord record, DateTimeOffset generatedAtUtc)
     {
         var (matnr, altme, charg) = ParseStockId(record.StockId);
-        var quantityText = record.Quantity.HasValue
-            ? record.Quantity.Value.ToString(CultureInfo.InvariantCulture)
-            : string.Empty;
+        var quantityText = record.Quantity.HasValue ? record.Quantity.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
         var quality = NormalizeQuality(record.Quality);
         var clabs = quality == "A" ? quantityText : string.Empty;
         var cinsm = quality == "Q" ? quantityText : string.Empty;
         var speme = quality == "S" ? quantityText : string.Empty;
-        var bestBefore = record.BestBefore.HasValue
-            ? record.BestBefore.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture)
-            : string.Empty;
+        var bestBefore = record.BestBefore.HasValue ? record.BestBefore.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) : string.Empty;
 
-        return new XElement(
-            "ZZSALDI01",
+        return new XElement("ZZSALDI01",
             new XElement("WERKS", string.Empty),
             new XElement("LGORT", string.Empty),
             new XElement("MATNR", PadLeftMaterialNumber(matnr)),
@@ -328,39 +258,23 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     private static (string Matnr, string Altme, string Charg) ParseStockId(string? stockId)
     {
         if (string.IsNullOrWhiteSpace(stockId))
-        {
             return (string.Empty, string.Empty, string.Empty);
-        }
 
         var parts = stockId.Split('-', StringSplitOptions.TrimEntries);
-        if (parts.Length == 1)
-        {
-            return (parts[0], string.Empty, string.Empty);
-        }
+        if (parts.Length == 1) return (parts[0], string.Empty, string.Empty);
+        if (parts.Length == 2) return (parts[0], parts[1], string.Empty);
 
-        if (parts.Length == 2)
-        {
-            return (parts[0], parts[1], string.Empty);
-        }
-
-        return (
-            parts[0],
-            parts[1],
-            string.Join('-', parts.Skip(2)));
+        return (parts[0], parts[1], string.Join('-', parts.Skip(2)));
     }
 
     private static string PadLeftMaterialNumber(string value)
     {
         if (string.IsNullOrWhiteSpace(value))
-        {
             return string.Empty;
-        }
 
         var trimmed = value.Trim();
         if (trimmed.Length >= 18)
-        {
             return trimmed;
-        }
 
         return trimmed.PadLeft(18, '0');
     }
@@ -368,9 +282,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     private static DateTimeOffset? ParseBestBefore(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
-        {
             return null;
-        }
 
         return DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed)
             ? parsed.ToUniversalTime()
@@ -380,20 +292,13 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     private static decimal? GetDecimal(JsonElement element, string propertyName)
     {
         if (!element.TryGetProperty(propertyName, out var property))
-        {
             return null;
-        }
 
         if (property.ValueKind == JsonValueKind.Number && property.TryGetDecimal(out var number))
-        {
             return number;
-        }
 
-        if (property.ValueKind == JsonValueKind.String &&
-            decimal.TryParse(property.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed))
-        {
+        if (property.ValueKind == JsonValueKind.String && decimal.TryParse(property.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed))
             return parsed;
-        }
 
         return null;
     }
@@ -401,9 +306,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     private static string? GetString(JsonElement element, string propertyName)
     {
         if (!element.TryGetProperty(propertyName, out var property))
-        {
             return null;
-        }
 
         return property.ValueKind switch
         {
@@ -418,9 +321,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     private static string NormalizeQuality(string? quality)
     {
         if (string.IsNullOrWhiteSpace(quality))
-        {
             return string.Empty;
-        }
 
         return quality.Trim().ToUpperInvariant() switch
         {
@@ -435,9 +336,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     {
         var environment = _configuration["environment"]?.Trim();
         if (string.IsNullOrWhiteSpace(environment))
-        {
             throw new InvalidOperationException("environment configuration is missing.");
-        }
 
         return $"{IntegrationTopicPrefix}{environment}01";
     }
@@ -445,12 +344,8 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     private string ResolveSourceFileName(FlowExecutionContext context)
     {
         foreach (var key in new[] { SourceFileNameMetadataKey, "originalFileName", "fileName" })
-        {
             if (context.Metadata.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value))
-            {
                 return value.Trim();
-            }
-        }
 
         return "mapped.xml";
     }
@@ -459,9 +354,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     {
         var businessFlow = _configuration["businessFlow"]?.Trim();
         if (!string.IsNullOrWhiteSpace(businessFlow))
-        {
             return businessFlow;
-        }
 
         return DefaultBusinessFlow;
     }
@@ -470,14 +363,10 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     {
         var root = inputDocument.Root;
         if (root is null)
-        {
             return null;
-        }
 
         if (root.Name.LocalName == "IDOC")
-        {
             return root;
-        }
 
         return root.Element("IDOC") ?? root;
     }
@@ -485,24 +374,12 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     private static string EnsureLeadingSlash(string? fullFilePath)
     {
         if (string.IsNullOrWhiteSpace(fullFilePath))
-        {
             return "/";
-        }
 
-        return fullFilePath.StartsWith('/')
-            ? fullFilePath
-            : $"/{fullFilePath}";
+        return fullFilePath.StartsWith('/') ? fullFilePath : $"/{fullFilePath}";
     }
 
-    private static string? Normalize(string? value)
-    {
-        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
-    }
+    private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    private sealed record HandlingUnitRecord(
-        string Id,
-        string? StockId,
-        string? Quality,
-        decimal? Quantity,
-        DateTimeOffset? BestBefore);
+    private sealed record HandlingUnitRecord(string Id, string? StockId, string? Quality, decimal? Quantity, DateTimeOffset? BestBefore);
 }
