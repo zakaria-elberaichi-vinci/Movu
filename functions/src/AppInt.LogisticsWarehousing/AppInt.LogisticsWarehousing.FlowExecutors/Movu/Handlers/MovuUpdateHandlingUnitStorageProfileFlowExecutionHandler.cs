@@ -1,6 +1,4 @@
 using System.Globalization;
-using System.Text.Json;
-using System.Text.Json.Serialization;
 using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.Resources.Abstractions;
@@ -17,13 +15,6 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler
     : FlowInputHandlerBase<XDocument, MovuUpdateHandlingUnitStorageProfileFlowResult>
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,
-        WriteIndented = true
-    };
-
     private readonly IMovuOutboundApiClient _apiClient;
     private readonly ILogger<MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler> _logger;
 
@@ -62,13 +53,13 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler
             context.AddTrace("No eligible WMMBXY segments found for handling unit storage profile updates.", level: "Warning");
         }
 
-        var requestPayload = JsonSerializer.Serialize(updates, JsonOptions);
+        var requestPayload = MovuJsonSerializer.Serialize(updates);
         context.AddTrace("Serialized Movu handling unit storage profile updates to JSON", data: new Dictionary<string, string> { ["jsonLength"] = requestPayload.Length.ToString(CultureInfo.InvariantCulture) });
         var responses = new List<HandlingUnitStorageProfilePatchResponse>();
 
         foreach (var update in updates)
         {
-            var patchBody = JsonSerializer.Serialize(update.StorageProfile, JsonOptions);
+            var patchBody = MovuJsonSerializer.Serialize(update.StorageProfile);
             context.AddTrace("Sending handling unit storage profile patch to Movu outbound API via APIM", data: new Dictionary<string, string> { ["handlingUnitId"] = update.HandlingUnitId });
 
             MovuApiResponse patchResponse;
@@ -100,7 +91,7 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler
             Success: true,
             UpdatedHandlingUnitCount: updates.Count,
             RequestPayload: requestPayload,
-            ResponsePayload: JsonSerializer.Serialize(responses, JsonOptions),
+            ResponsePayload: MovuJsonSerializer.Serialize(responses),
             ExecutedAtUtc: requestedAt);
     }
 
