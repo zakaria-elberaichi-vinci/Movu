@@ -175,10 +175,18 @@ public sealed class JsonWebhookNotificationToWmTocoMappingHandler : MappingHandl
                 return false;
             }
 
+            var outboundTransferOrderNumber = NormalizeOutboundTransferOrderNumber(transferOrderNumber);
+            if (string.IsNullOrWhiteSpace(outboundTransferOrderNumber))
+            {
+                context.AddWarning(
+                    $"Skipped outbound webhook notification '{notificationType}' because payload.id did not contain a valid transfer order number.");
+                return false;
+            }
+
             segments.Add(
                 CreateDefinitionSegment(
                     OutboundHuSegment,
-                    CreateTypesElement("TANUM", transferOrderNumber),
+                    CreateTypesElement("TANUM", outboundTransferOrderNumber),
                     CreateTypesElement("TAPOS", TransferOrderItem),
                     CreateTypesElement("VONHU", handlingUnitId),
                     CreateTypesElement("NACHU", handlingUnitId),
@@ -188,7 +196,7 @@ public sealed class JsonWebhookNotificationToWmTocoMappingHandler : MappingHandl
                 CreateDefinitionSegment(
                     OutboundHeaderSegment,
                     CreateTypesElement("LGNUM", WarehouseNumber),
-                    CreateTypesElement("TANUM", transferOrderNumber),
+                    CreateTypesElement("TANUM", outboundTransferOrderNumber),
                     CreateDefinitionSegment(
                         OutboundItemSegment,
                         CreateTypesElement("TAPOS", TransferOrderItem),
@@ -268,5 +276,19 @@ public sealed class JsonWebhookNotificationToWmTocoMappingHandler : MappingHandl
         }
 
         return DateTimeOffset.UtcNow;
+    }
+
+    private static string NormalizeOutboundTransferOrderNumber(string transferOrderNumber)
+    {
+        var trimmed = transferOrderNumber.Trim();
+        if (!trimmed.StartsWith("TO", StringComparison.OrdinalIgnoreCase))
+        {
+            return trimmed;
+        }
+
+        var normalized = trimmed[2..].TrimStart('-', '_', '/', ' ');
+        return string.IsNullOrWhiteSpace(normalized)
+            ? trimmed
+            : normalized;
     }
 }

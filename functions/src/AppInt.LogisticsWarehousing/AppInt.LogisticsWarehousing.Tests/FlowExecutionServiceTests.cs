@@ -21,6 +21,7 @@ namespace AppInt.LogisticsWarehousing.Tests;
 public sealed class FlowExecutionServiceTests
 {
     private const string MovuOrdersBaseUrl = "https://test-movu-apim.azure-api.net/movu-outbound/api/v3/orders";
+    private const string MovuHandlingUnitsBaseUrl = "https://test-movu-apim.azure-api.net/movu-outbound/api/v3/handlingunits";
     private const string ClaimCheckStorageAccountName = "staappintegrationdev01";
     private const string ClaimCheckContainerName = "movu-flow";
     private const string IncomingWebhookContainerName = "incoming-webhooks";
@@ -348,6 +349,60 @@ public sealed class FlowExecutionServiceTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_Should_Remove_To_Prefix_From_Tanum_For_Outbound_Wmtoco()
+    {
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        const string sourceFileName = "movu-wmtoco-orderline-processed-to-prefix-input.json";
+        const string payload = """
+            {
+              "notificationsType": "OrderLineProcessed",
+              "notificationsId": "notif-out-001",
+              "timeStamp": "2026-03-31T11:00:00Z",
+              "contextType": "TransferOrder",
+              "payload": {
+                "id": "TO-4500098765",
+                "order": "O-1234",
+                "terminalId": "TERM-02",
+                "gateId": "GATE-03",
+                "handlingUnitId": "HU-20002"
+              }
+            }
+            """;
+        blobStorageGateway.SeedText(
+            ClaimCheckStorageAccountName,
+            IncomingWebhookContainerName,
+            IncomingWebhookFolderPath,
+            sourceFileName,
+            payload);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = ClaimCheckStorageAccountName,
+                    container = IncomingWebhookContainerName,
+                    folderPath = IncomingWebhookFolderPath,
+                    fileName = sourceFileName
+                }),
+                Metadata = new Dictionary<string, string>
+                {
+                    ["sourceFileName"] = sourceFileName
+                }
+            },
+            new RequestExecutionMetadata("corr-movu-wmtoco-to-prefix", "trace-movu-wmtoco-to-prefix"),
+            CancellationToken.None);
+
+        var result = outcome.Result.Should().BeOfType<MovuWmtocoToSapWmtocoFlowResult>().Subject;
+        result.IdocXml.Should().Contain("<TANUM>4500098765</TANUM>");
+        result.IdocXml.Should().NotContain("<TANUM>TO-4500098765</TANUM>");
+    }
+
+    [Fact]
     public async Task ExecuteAsync_Should_Patch_When_Movu_Order_Already_Exists()
     {
         var idocXml = BuildMovuIdocWithQuantity("100");
@@ -654,6 +709,135 @@ public sealed class FlowExecutionServiceTests
         response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041616");
         response.TrackedProperties.Should().ContainKey("orderId").WhoseValue.Should().Be("I-TO-0002242283");
         response.TrackedProperties.Should().ContainKey("orderLineId").WhoseValue.Should().Be("TO-4500098765");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Update_Movu_HandlingUnit_StorageProfile_For_Wmmbxy()
+    {
+        var idocXml = BuildMovuWmmbxyIdoc(
+            docNum: "0000000224041617",
+            includeMissingHandlingUnitSegment: true);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "wmmbxy-idoc.xml", idocXml);
+
+        var requests = new List<(string Method, string Url, string? Body, string? SubscriptionKey)>();
+        var httpClientFactory = new StubHttpClientFactory(
+            new[]
+            {
+                CreateResponse(HttpStatusCode.OK, @"{""updated"":true}", "OK"),
+                CreateResponse(HttpStatusCode.OK, @"{""updated"":true}", "OK"),
+                CreateResponse(HttpStatusCode.OK, @"{""updated"":true}", "OK")
+            },
+            onRequest: (request, body) =>
+            {
+                requests.Add((
+                    request.Method.Method,
+                    request.RequestUri?.ToString() ?? string.Empty,
+                    body,
+                    request.Headers.TryGetValues("Ocp-Apim-Subscription-Key", out var values) ? values.SingleOrDefault() : null));
+            });
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "wmmbxy-idoc.xml"
+                })
+            },
+            new RequestExecutionMetadata("corr-movu-wmmbxy", "trace-movu-wmmbxy"),
+            CancellationToken.None);
+
+        var result = outcome.Result.Should().BeOfType<MovuUpdateHandlingUnitStorageProfileFlowResult>().Subject;
+        result.Success.Should().BeTrue();
+        result.UpdatedHandlingUnitCount.Should().Be(3);
+
+        requests.Select(r => r.Method).Should().Equal("PATCH", "PATCH", "PATCH");
+        requests.Select(r => r.Url).Should().Equal(
+            $"{MovuHandlingUnitsBaseUrl}/HU-20001/storageprofile",
+            $"{MovuHandlingUnitsBaseUrl}/HU-20002/storageprofile",
+            $"{MovuHandlingUnitsBaseUrl}/HU-20003/storageprofile");
+        requests.Should().OnlyContain(r => r.SubscriptionKey == "test-subscription-key");
+
+        using var firstPayload = JsonDocument.Parse(requests[0].Body!);
+        firstPayload.RootElement.GetProperty("quality").GetString().Should().Be("A");
+        firstPayload.RootElement.GetProperty("bestBefore").GetString().Should().Be("2026-05-01T00:00:00Z");
+
+        using var secondPayload = JsonDocument.Parse(requests[1].Body!);
+        secondPayload.RootElement.GetProperty("quality").GetString().Should().Be("Q");
+        secondPayload.RootElement.TryGetProperty("bestBefore", out _).Should().BeFalse();
+
+        using var thirdPayload = JsonDocument.Parse(requests[2].Body!);
+        thirdPayload.RootElement.GetProperty("quality").GetString().Should().Be("S");
+
+        outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
+            "Received SAP IDOC input",
+            "Mapping SAP WMMBXY IDOC to Movu handling unit storage profile updates",
+            "Mapped SAP WMMBXY IDOC to Movu handling unit storage profile updates");
+        outcome.Traces.Should().Contain(trace => trace.Level == "Warning" && trace.Message.Contains("Skipped WMMBXY segment"));
+
+        outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041617");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMMBXY");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("WMMBXY01");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("bemovu1120");
+    }
+
+    [Fact]
+    public async Task FlowResponseFactory_Should_Include_TrackedProperties_On_Wmmbxy_Update_Failure()
+    {
+        var idocXml = BuildMovuWmmbxyIdoc(
+            docNum: "0000000224041618",
+            includeMissingHandlingUnitSegment: false);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "wmmbxy-idoc-fail.xml", idocXml);
+
+        var httpClientFactory = new StubHttpClientFactory(
+            CreateResponse(HttpStatusCode.InternalServerError, @"{""error"":""storage_profile_failed""}", "Internal Server Error"));
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var metadata = new RequestExecutionMetadata("corr-movu-wmmbxy-fail", "trace-movu-wmmbxy-fail");
+
+        var action = async () => await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "wmmbxy-idoc-fail.xml"
+                })
+            },
+            metadata,
+            CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<FlowExecutionException>();
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateError(
+            exception.Which,
+            metadata,
+            includeExceptionDetails: false);
+
+        response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041618");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMMBXY");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("WMMBXY01");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("bemovu1120");
     }
 
     [Fact]
@@ -1063,6 +1247,58 @@ public sealed class FlowExecutionServiceTests
     </E1LTCAH>
   </IDOC>
 </ZWMCATO_EWMS>";
+
+    private static string BuildMovuWmmbxyIdoc(string docNum, bool includeMissingHandlingUnitSegment) =>
+        $@"<?xml version=""1.0"" encoding=""UTF-8""?>
+<ZWMMBXY01_EWMS>
+  <IDOC>
+    <EDI_DC40>
+      <DOCNUM>{docNum}</DOCNUM>
+      <IDOCTYP>WMMBXY01</IDOCTYP>
+      <MESTYP>WMMBXY</MESTYP>
+      <RCVPOR>AZ_VARIOUS</RCVPOR>
+      <RCVPRN>BEMOVU1120</RCVPRN>
+    </EDI_DC40>
+    <E1MBXYI>
+      <SHKZG>H</SHKZG>
+      <INSMK>A</INSMK>
+      <VFDAT>20260430</VFDAT>
+      <Z1MBXYI>
+        <EXIDV>HU-IGNORE</EXIDV>
+      </Z1MBXYI>
+    </E1MBXYI>
+    <E1MBXYI>
+      <SHKZG>S</SHKZG>
+      <INSMK></INSMK>
+      <VFDAT>20260501</VFDAT>
+      <Z1MBXYI>
+        <EXIDV>HU-20001</EXIDV>
+      </Z1MBXYI>
+    </E1MBXYI>
+    <E1MBXYI>
+      <SHKZG>S</SHKZG>
+      <INSMK>X</INSMK>
+      <VFDAT>00000000</VFDAT>
+      <Z1MBXYI>
+        <EXIDV>HU-20002</EXIDV>
+      </Z1MBXYI>
+    </E1MBXYI>
+    <E1MBXYI>
+      <SHKZG>S</SHKZG>
+      <INSMK>S</INSMK>
+      <VFDAT>20261301</VFDAT>
+      <Z1MBXYI>
+        <EXIDV>HU-20003</EXIDV>
+      </Z1MBXYI>
+    </E1MBXYI>
+    {(includeMissingHandlingUnitSegment ? @"
+    <E1MBXYI>
+      <SHKZG>S</SHKZG>
+      <INSMK>X</INSMK>
+      <VFDAT>20260615</VFDAT>
+    </E1MBXYI>" : string.Empty)}
+  </IDOC>
+</ZWMMBXY01_EWMS>";
 
     private static string BuildMovuIdocWithControlRecord(string docNum, string betyp, string lznum) =>
         $@"<?xml version=""1.0"" encoding=""UTF-8""?>

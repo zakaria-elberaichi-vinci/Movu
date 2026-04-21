@@ -54,3 +54,12 @@ module cancelOrderLine 'operations/cancel-order-line.bicep' = {
     operationId: 'CancelOrderLine'
   }
 }
+
+module patchHandlingUnitStorageProfile 'operations/patch-handling-unit-storage-profile.bicep' = {
+  name: take('${deployment().name}_${toLower(apiName)}_patchhandlingunitstorageprofile', 64)
+  params: {
+    apiName: apiName
+    apimServiceName: apimServiceName
+    operationId: 'PatchHandlingUnitStorageProfile'
+  }
+}

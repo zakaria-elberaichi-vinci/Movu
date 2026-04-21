@@ -20,6 +20,13 @@ public sealed record MovuCancelOrderLineFlowResult(
     string? ResponsePayload,
     DateTimeOffset ExecutedAtUtc);
 
+public sealed record MovuUpdateHandlingUnitStorageProfileFlowResult(
+    bool Success,
+    int UpdatedHandlingUnitCount,
+    string RequestPayload,
+    string? ResponsePayload,
+    DateTimeOffset ExecutedAtUtc);
+
 // Movu Order Models (matching XSLT output structure)
 public sealed class MovuOrder
 {

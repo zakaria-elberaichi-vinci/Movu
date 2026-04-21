@@ -187,6 +187,44 @@
           }
         }
       }
+    },
+    "/api/v3/handlingunits/{handlingUnitId}/storageprofile": {
+      "patch": {
+        "tags": ["HandlingUnits"],
+        "summary": "Patch handling unit storage profile",
+        "operationId": "PatchHandlingUnitStorageProfile",
+        "parameters": [
+          {
+            "name": "handlingUnitId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          },
+          "400": {
+            "description": "Bad Request"
+          },
+          "404": {
+            "description": "Not Found"
+          }
+        }
+      }
     }
   }
 }
