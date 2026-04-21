@@ -17,14 +17,14 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
 {
     private const string SourceRootElementName = "ZWMCATO_EWMS";
 
-    private readonly IMovuOutboundOrderCancellationService _movuOutboundOrderCancellationService;
+    private readonly IMovuOutboundApiClient _apiClient;
     private readonly ILogger<MovuCancelOrderLineFlowExecutionHandler> _logger;
 
     public MovuCancelOrderLineFlowExecutionHandler(
-        IMovuOutboundOrderCancellationService movuOutboundOrderCancellationService,
+        IMovuOutboundApiClient apiClient,
         ILogger<MovuCancelOrderLineFlowExecutionHandler> logger)
     {
-        _movuOutboundOrderCancellationService = movuOutboundOrderCancellationService;
+        _apiClient = apiClient;
         _logger = logger;
     }
 
@@ -49,11 +49,11 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
         var requestPayload = SerializeToXml(idoc);
         TraceSerialization(context, cancellationRequest, requestPayload);
 
-        MovuOutboundOrderCancellationResponse cancellationResponse;
+        MovuApiResponse cancellationResponse;
         try
         {
             TraceCancellationRequestSent(context);
-            cancellationResponse = await _movuOutboundOrderCancellationService.CancelOrderLineAsync(cancellationRequest.OrderId, cancellationRequest.OrderLineId, cancellationToken);
+            cancellationResponse = await _apiClient.CancelOrderLineAsync(cancellationRequest.OrderId, cancellationRequest.OrderLineId, cancellationToken);
         }
         catch (HttpRequestException exception)
         {
@@ -150,7 +150,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
         context.AddTrace("Movu cancellation API call failed", level: "Error", data: new Dictionary<string, string> { ["orderId"] = request.OrderId, ["orderLineId"] = request.OrderLineId, ["error"] = exception.Message });
     }
 
-    private void TraceCancellationSuccess(FlowExecutionContext context, CancellationRequest request, MovuOutboundOrderCancellationResponse cancellationResponse)
+    private void TraceCancellationSuccess(FlowExecutionContext context, CancellationRequest request, MovuApiResponse cancellationResponse)
     {
         context.AddTrace("Movu cancellation API call successful", data: new Dictionary<string, string> { ["statusCode"] = ((int)cancellationResponse.StatusCode).ToString() });
         _logger.LogInformation("Movu cancellation API call succeeded for order {OrderId}, orderLine {OrderLineId} with status {StatusCode}", request.OrderId, request.OrderLineId, (int)cancellationResponse.StatusCode);

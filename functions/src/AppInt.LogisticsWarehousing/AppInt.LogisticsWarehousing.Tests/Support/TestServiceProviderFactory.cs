@@ -33,10 +33,7 @@ internal static class TestServiceProviderFactory
 
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Debug));
         services.AddSingleton<IConfiguration>(configuration);
-        services.AddSingleton<IMovuOutboundOrderUpsertService, MovuOutboundOrderUpsertService>();
-        services.AddSingleton<IMovuOutboundOrderCancellationService, MovuOutboundOrderCancellationService>();
-        services.AddSingleton<IMovuOutboundHandlingUnitStorageProfileService, MovuOutboundHandlingUnitStorageProfileService>();
-        services.AddSingleton<IMovuOutboundHandlingUnitsQueryService, MovuOutboundHandlingUnitsQueryService>();
+        services.AddSingleton<IMovuOutboundApiClient, MovuOutboundApiClient>();
         services.AddGenericMapperPlatform(configuration);
         services.AddFlowExecutionHandlers(typeof(MovuIdOrderLinesFlowExecutionHandler).Assembly);
 

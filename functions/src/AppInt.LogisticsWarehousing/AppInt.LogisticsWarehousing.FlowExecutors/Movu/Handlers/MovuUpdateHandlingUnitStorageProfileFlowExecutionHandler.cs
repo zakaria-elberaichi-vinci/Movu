@@ -24,14 +24,14 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler
         WriteIndented = true
     };
 
-    private readonly IMovuOutboundHandlingUnitStorageProfileService _handlingUnitStorageProfileService;
+    private readonly IMovuOutboundApiClient _apiClient;
     private readonly ILogger<MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler> _logger;
 
     public MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
-        IMovuOutboundHandlingUnitStorageProfileService handlingUnitStorageProfileService,
+        IMovuOutboundApiClient apiClient,
         ILogger<MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler> logger)
     {
-        _handlingUnitStorageProfileService = handlingUnitStorageProfileService;
+        _apiClient = apiClient;
         _logger = logger;
     }
 
@@ -71,10 +71,10 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler
             var patchBody = JsonSerializer.Serialize(update.StorageProfile, JsonOptions);
             context.AddTrace("Sending handling unit storage profile patch to Movu outbound API via APIM", data: new Dictionary<string, string> { ["handlingUnitId"] = update.HandlingUnitId });
 
-            MovuOutboundHandlingUnitStorageProfileResponse patchResponse;
+            MovuApiResponse patchResponse;
             try
             {
-                patchResponse = await _handlingUnitStorageProfileService.PatchStorageProfileAsync(
+                patchResponse = await _apiClient.PatchHandlingUnitStorageProfileAsync(
                     update.HandlingUnitId,
                     patchBody,
                     cancellationToken);

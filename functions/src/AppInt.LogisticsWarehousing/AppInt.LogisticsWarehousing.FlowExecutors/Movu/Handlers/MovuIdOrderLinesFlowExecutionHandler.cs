@@ -22,14 +22,14 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
     public override string DisplayName => "Map SAP IDOC to Movu Order";
     public override string Version => "1.0.0";
 
-    private readonly IMovuOutboundOrderUpsertService _movuOutboundOrderUpsertService;
+    private readonly IMovuOutboundApiClient _apiClient;
     private readonly ILogger<MovuIdOrderLinesFlowExecutionHandler> _logger;
 
     public MovuIdOrderLinesFlowExecutionHandler(
-        IMovuOutboundOrderUpsertService movuOutboundOrderUpsertService,
+        IMovuOutboundApiClient apiClient,
         ILogger<MovuIdOrderLinesFlowExecutionHandler> logger)
     {
-        _movuOutboundOrderUpsertService = movuOutboundOrderUpsertService;
+        _apiClient = apiClient;
         _logger = logger;
     }
 
@@ -63,11 +63,11 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
 
         // 4. Send to Movu outbound API via APIM
         context.AddTrace("Sending request to Movu outbound API via APIM");
-        MovuOutboundOrderUpsertResponse upsertResponse;
+        MovuApiResponse upsertResponse;
         try
         {
-            upsertResponse = await _movuOutboundOrderUpsertService.UpsertOrderAsync(
-                movuOrder.Id,
+            upsertResponse = await _apiClient.UpsertOrderAsync(
+                movuOrder.Id!,
                 requestBody,
                 cancellationToken);
         }
@@ -78,8 +78,8 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
             throw;
         }
 
-        _logger.LogInformation("Movu API call successful with action {UpsertAction}: {StatusCode}", upsertResponse.UpsertAction, upsertResponse.StatusCode);
-        context.AddTrace("Movu API call successful", data: new Dictionary<string, string> { ["statusCode"] = ((int)upsertResponse.StatusCode).ToString(), ["upsertAction"] = upsertResponse.UpsertAction });
+        _logger.LogInformation("Movu API call successful with action {UpsertAction}: {StatusCode}", upsertResponse.Action, upsertResponse.StatusCode);
+        context.AddTrace("Movu API call successful", data: new Dictionary<string, string> { ["statusCode"] = ((int)upsertResponse.StatusCode).ToString(), ["upsertAction"] = upsertResponse.Action ?? string.Empty });
 
         // 5. Return result
         return new MovuIdOrderLinesFlowResult(

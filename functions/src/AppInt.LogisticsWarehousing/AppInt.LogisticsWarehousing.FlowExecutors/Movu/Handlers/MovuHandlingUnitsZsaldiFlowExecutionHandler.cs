@@ -30,18 +30,18 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
 
     private readonly IConfiguration _configuration;
     private readonly IBlobStorageGateway _blobStorageGateway;
-    private readonly IMovuOutboundHandlingUnitsQueryService _queryService;
+    private readonly IMovuOutboundApiClient _apiClient;
     private readonly MapperStorageOptions _storageOptions;
 
     public MovuHandlingUnitsZsaldiFlowExecutionHandler(
         IConfiguration configuration,
         IBlobStorageGateway blobStorageGateway,
-        IMovuOutboundHandlingUnitsQueryService queryService,
+        IMovuOutboundApiClient apiClient,
         IOptions<MapperStorageOptions> storageOptions)
     {
         _configuration = configuration;
         _blobStorageGateway = blobStorageGateway;
-        _queryService = queryService;
+        _apiClient = apiClient;
         _storageOptions = storageOptions.Value;
     }
 
@@ -67,8 +67,8 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
         context.AddTrace("Fetching handling units from Movu outbound API via APIM", data: new Dictionary<string, string> { ["queryMode"] = queryMode });
 
         var queryResponse = string.IsNullOrWhiteSpace(requestedHandlingUnitId)
-            ? await _queryService.GetHandlingUnitsAsync(cancellationToken)
-            : await _queryService.GetHandlingUnitByIdAsync(requestedHandlingUnitId!, cancellationToken);
+            ? await _apiClient.GetHandlingUnitsAsync(cancellationToken)
+            : await _apiClient.GetHandlingUnitByIdAsync(requestedHandlingUnitId!, cancellationToken);
 
         context.AddTrace("Received handling units from Movu outbound API", data: new Dictionary<string, string> { ["statusCode"] = ((int)queryResponse.StatusCode).ToString(), ["queryMode"] = queryMode, ["responseLength"] = queryResponse.ResponseBody?.Length.ToString(CultureInfo.InvariantCulture) ?? "0" });
 
