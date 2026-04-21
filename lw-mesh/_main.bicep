@@ -74,16 +74,16 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     legacyKeyVaultName: catalog.outputs.keyVault.legacy.name
     location: location
     logicAppNameSuffix: logicAppResources.nameSuffix
-    movuEngineInboundSubscriptionName: logicAppResources.serviceBus.routes.movuInbound.subscriptionName
-    movuEngineOutboundSubscriptionName: logicAppResources.serviceBus.routes.movuOutbound.subscriptionName
-    orchestratorSubscriptionName: logicAppResources.serviceBus.orchestrator.subscriptionName
+    movuEngineInboundSubscriptionName: serviceBusMesh.outputs.movuEngineInboundSubscriptionName
+    movuEngineOutboundSubscriptionName: serviceBusMesh.outputs.movuEngineOutboundSubscriptionName
+    orchestratorSubscriptionName: serviceBusMesh.outputs.orchestratorSubscriptionName
     orchestratorTopicName: orchestratorTopicName
     flowExecuteFunctionAppName: functionAppName
     flowExecuteFunctionResourceGroupName: functionAppResourceGroupName
     flowExecuteFunctionRoute: 'flows/execute'
     resourceInfix: catalog.outputs.infra.naming.infix
-    sapEngineInboundSubscriptionName: logicAppResources.serviceBus.routes.sapInbound.subscriptionName
-    sapEngineOutboundSubscriptionName: logicAppResources.serviceBus.routes.sapOutbound.subscriptionName
+    sapEngineInboundSubscriptionName: serviceBusMesh.outputs.sapEngineInboundSubscriptionName
+    sapEngineOutboundSubscriptionName: serviceBusMesh.outputs.sapEngineOutboundSubscriptionName
     storageAccountName: storageAccount.outputs.name
     uamiResourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
     userAssignedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
@@ -124,19 +124,12 @@ module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
   name: '${deployment().name}_sbmesh'
   params: {
     engineTopicName: engineTopicName
-    movuEngineInboundSubscriptionName: logicAppResources.serviceBus.routes.movuInbound.subscriptionName
-    movuEngineOutboundSubscriptionName: logicAppResources.serviceBus.routes.movuOutbound.subscriptionName
     orchestratorSubscriptionName: logicAppResources.serviceBus.orchestrator.subscriptionName
     orchestratorTopicName: orchestratorTopicName
-    sapEngineInboundSubscriptionName: logicAppResources.serviceBus.routes.sapInbound.subscriptionName
-    sapEngineOutboundSubscriptionName: logicAppResources.serviceBus.routes.sapOutbound.subscriptionName
     sapForwardTopicName: logicAppResources.serviceBus.sapForwardTopicName
     serviceBusNamespaceName: catalog.outputs.serviceBus.name
     serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
   }
-  dependsOn: [
-    logicApp
-  ]
 }
 
 output logicAppName string = logicApp.outputs.logicAppName

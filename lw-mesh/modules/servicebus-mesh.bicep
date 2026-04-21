@@ -16,18 +16,6 @@ param orchestratorSubscriptionName string
 @description('Name of the mesh engine topic')
 param engineTopicName string
 
-@description('Name of the Movu outbound subscription')
-param movuEngineOutboundSubscriptionName string
-
-@description('Name of the Movu inbound subscription')
-param movuEngineInboundSubscriptionName string
-
-@description('Name of the SAP inbound subscription')
-param sapEngineInboundSubscriptionName string
-
-@description('Name of the SAP outbound subscription')
-param sapEngineOutboundSubscriptionName string
-
 var serviceBusSettings = {
   information: {
     name: serviceBusNamespaceName
@@ -149,7 +137,7 @@ module movuEngineOutboundSubscription '../../_modules/subscriptions-existing-top
     ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: engineTopicName
-      subscriptionName: movuEngineOutboundSubscriptionName
+      subscriptionName: serviceBusRoutes.movuOutbound.subscriptionName
       subscriptionforwardTo: ''
       rules: [
         {
@@ -180,7 +168,7 @@ module movuEngineInboundSubscription '../../_modules/subscriptions-existing-topi
     ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: engineTopicName
-      subscriptionName: movuEngineInboundSubscriptionName
+      subscriptionName: serviceBusRoutes.movuInbound.subscriptionName
       subscriptionforwardTo: ''
       rules: [
         {
@@ -199,7 +187,7 @@ module sapEngineInboundSubscription '../../_modules/subscriptions-existing-topic
     ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: engineTopicName
-      subscriptionName: sapEngineInboundSubscriptionName
+      subscriptionName: serviceBusRoutes.sapInbound.subscriptionName
       subscriptionforwardTo: ''
       rules: [
         {
@@ -218,7 +206,7 @@ module sapEngineOutboundSubscription '../../_modules/subscriptions-existing-topi
     ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: engineTopicName
-      subscriptionName: sapEngineOutboundSubscriptionName
+      subscriptionName: serviceBusRoutes.sapOutbound.subscriptionName
       subscriptionforwardTo: ''
       rules: [
         {
@@ -229,3 +217,9 @@ module sapEngineOutboundSubscription '../../_modules/subscriptions-existing-topi
     }
   }
 }
+
+output sapEngineInboundSubscriptionName string = sapEngineInboundSubscription.outputs.subscriptionName
+output sapEngineOutboundSubscriptionName string = sapEngineOutboundSubscription.outputs.subscriptionName
+output movuEngineInboundSubscriptionName string = movuEngineInboundSubscription.outputs.subscriptionName
+output movuEngineOutboundSubscriptionName string = movuEngineOutboundSubscription.outputs.subscriptionName
+output orchestratorSubscriptionName string = orchestratorSubscription.outputs.subscriptionName

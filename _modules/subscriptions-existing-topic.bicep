@@ -37,3 +37,5 @@ resource subscription_rule 'Microsoft.ServiceBus/namespaces/topics/subscriptions
     }
   }
 ]
+
+output subscriptionName string = subscription_create.name
