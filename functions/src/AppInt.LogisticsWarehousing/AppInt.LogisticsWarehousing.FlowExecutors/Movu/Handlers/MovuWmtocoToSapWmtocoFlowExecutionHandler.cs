@@ -1,4 +1,5 @@
 using System.Xml.Linq;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.Resources.Abstractions;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Interfaces;
@@ -12,29 +13,22 @@ using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 
-public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler : FlowInputHandlerBase<WebhookNotificationEnvelope, MovuWmtocoToSapWmtocoFlowResult>
+public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
+    IConfiguration configuration,
+    IBlobStorageGateway blobStorageGateway,
+    IOptions<MapperStorageOptions> storageOptions)
+    : FlowInputHandlerBase<WebhookNotificationEnvelope, MovuWmtocoToSapWmtocoFlowResult>
 {
     private const string InboundStorageUnitSegment = "E2LTCOX002", OutboundHuSegment = "E2LCOHU000", OutboundHeaderSegment = "E2LTCOH003", OutboundItemSegment = "E2LTCOI004";
     private const string WarehouseNumber = "112", TransferOrderItem = "0001", YesFlag = "X", RejectDestinationBin = "MOVUREJECT", PendingCorrelation = "PENDING_CORRELATION";
     private const string SenderPartnerType = "LS", SenderPartnerName = "BEMOVU1120", MessageType = "WMTOCO", BasicType = "WMTCID03";
-    private const string IntegrationTopicPrefix = "sbst-pubsub-app-integration-", ClaimCheckContainerName = "movu-flow", ClaimCheckFolderPathPattern = "{utcNow:yyyyMMdd}";
-    private const string ClaimCheckFileNamePattern = "{guid:N}_{sourceFileNameWithoutExtension}", ClaimCheckFileExtension = ".xml", SourceFileNameMetadataKey = "sourceFileName";
 
     private static readonly XNamespace SendNamespace = "http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send";
     private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750";
     private static readonly XNamespace CommonNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/";
     private static readonly HashSet<string> SupportedNotificationTypes = new(StringComparer.OrdinalIgnoreCase) { "OrderLineFinished", "OrderLineProcessed", "OrderLineRejected" };
 
-    private readonly IConfiguration _configuration;
-    private readonly IBlobStorageGateway _blobStorageGateway;
-    private readonly MapperStorageOptions _storageOptions;
-
-    public MovuWmtocoToSapWmtocoFlowExecutionHandler(IConfiguration configuration, IBlobStorageGateway blobStorageGateway, IOptions<MapperStorageOptions> storageOptions)
-    {
-        _configuration = configuration;
-        _blobStorageGateway = blobStorageGateway;
-        _storageOptions = storageOptions.Value;
-    }
+    private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
 
     public override string FlowKey => FlowExecutionKeys.MovuWmtocoToSapWmtoco;
     public override string DisplayName => "Map Movu webhook notifications to SAP WMTOCO confirmation IDOC";
@@ -44,37 +38,84 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler : FlowInputHandler
     {
         var executedAtUtc = DateTimeOffset.UtcNow;
         var notificationTypes = GetNotificationTypes(input);
+
         context.SetTrackedProperties(BuildTrackedProperties(notificationTypes));
-        context.AddTrace("Received Movu webhook notification input", data: new Dictionary<string, string> { ["notificationType"] = notificationTypes });
+        TraceInputReceived(context, notificationTypes);
+
         context.AddTrace("Transforming Movu webhook notifications to SAP WMTOCO confirmation IDOC");
+        var idocDocuments = TransformNotifications(input, context);
+        TraceTransformComplete(context, idocDocuments.Count);
 
+        var (serializedIdocXml, claimCheckReference, claimCheckFullFilePath) = await UploadIdocAsync(idocDocuments, executedAtUtc, context, cancellationToken);
+
+        return BuildResult(idocDocuments.Count, notificationTypes, serializedIdocXml, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
+    }
+
+    private List<XElement> TransformNotifications(WebhookNotificationEnvelope input, FlowExecutionContext context)
+    {
         var idocDocuments = new List<XElement>();
-        foreach (var notification in EnumerateNotifications(input)) { if (TryMapNotification(notification, context, out var idocData)) idocDocuments.Add(idocData); }
+        foreach (var notification in EnumerateNotifications(input))
+        {
+            if (TryMapNotification(notification, context, out var idocData))
+                idocDocuments.Add(idocData);
+        }
+        return idocDocuments;
+    }
 
-        if (idocDocuments.Count == 0) context.AddTrace("The webhook payload did not contain any supported notifications to transform into WMTOCO.", level: "Warning");
-        context.AddTrace("Transformed Movu webhook notifications into SAP WMTOCO confirmation IDOC", data: new Dictionary<string, string> { ["confirmationCount"] = idocDocuments.Count.ToString() });
-
+    private async Task<(string SerializedXml, BlobStorageReference Reference, string FullFilePath)> UploadIdocAsync(List<XElement> idocDocuments, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
+    {
         var idocDocument = new XDocument(new XElement(SendNamespace + "Send", idocDocuments));
         var serializedIdocXml = idocDocument.ToString(SaveOptions.DisableFormatting);
-        var sourceFileName = ResolveSourceFileName(context);
+
+        var sourceFileName = MovuFlowHelper.ResolveSourceFileName(context);
         var storageAccount = _storageOptions.DefaultAccountName ?? throw new InvalidOperationException("Claim check storage account must be configured.");
-        var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(storageAccount, ClaimCheckContainerName, FlowKey, executedAtUtc, sourceFileName, ClaimCheckFolderPathPattern, ClaimCheckFileNamePattern, ClaimCheckFileExtension);
+        var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(storageAccount, MovuFlowHelper.ClaimCheckContainerName, FlowKey, executedAtUtc, sourceFileName, MovuFlowHelper.ClaimCheckFolderPathPattern, MovuFlowHelper.ClaimCheckFileNamePattern, MovuFlowHelper.ClaimCheckFileExtension);
 
-        context.AddTrace("Sending transformed WMTOCO IDOC to blob storage", data: new Dictionary<string, string> { ["accountName"] = claimCheckTarget.AccountName ?? string.Empty, ["container"] = claimCheckTarget.Container ?? string.Empty, ["folderPath"] = claimCheckTarget.FolderPath ?? string.Empty, ["fileName"] = claimCheckTarget.FileName ?? string.Empty });
-        var claimCheckReference = await _blobStorageGateway.WriteTextAsync(claimCheckTarget, ClaimCheckFileExtension, serializedIdocXml, "application/xml", cancellationToken);
-        var claimCheckFullFilePath = EnsureLeadingSlash(claimCheckReference.FullFilePath);
+        TraceUploadStarted(context, claimCheckTarget);
+        var claimCheckReference = await blobStorageGateway.WriteTextAsync(claimCheckTarget, MovuFlowHelper.ClaimCheckFileExtension, serializedIdocXml, "application/xml", cancellationToken);
+        var claimCheckFullFilePath = MovuFlowHelper.EnsureLeadingSlash(claimCheckReference.FullFilePath);
 
-        context.AddTrace("Transformed WMTOCO IDOC written to blob storage", data: new Dictionary<string, string> { ["blobFilePath"] = claimCheckFullFilePath, ["blobFileName"] = claimCheckReference.FileName ?? string.Empty });
+        TraceUploadCompleted(context, claimCheckFullFilePath, claimCheckReference.FileName);
+        return (serializedIdocXml, claimCheckReference, claimCheckFullFilePath);
+    }
 
+    private MovuWmtocoToSapWmtocoFlowResult BuildResult(int confirmationCount, string notificationTypes, string serializedIdocXml, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
+    {
         return new MovuWmtocoToSapWmtocoFlowResult
         {
-            Success = true, MessageType = MessageType, BasicType = BasicType, ConfirmationCount = idocDocuments.Count, NotificationType = notificationTypes, IdocXml = serializedIdocXml,
-            Content = new ClaimCheckContent(claimCheckFullFilePath, claimCheckReference.FileName!, ResolveBusinessFlow()), ExecutedAtUtc = executedAtUtc,
+            Success = true,
+            MessageType = MessageType,
+            BasicType = BasicType,
+            ConfirmationCount = confirmationCount,
+            NotificationType = notificationTypes,
+            IdocXml = serializedIdocXml,
+            Content = new ClaimCheckContent(claimCheckFullFilePath, claimCheck.FileName!, ResolveBusinessFlow()),
+            ExecutedAtUtc = executedAtUtc,
             SBProps = new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: BasicType)
         };
     }
 
-    private static string EnsureLeadingSlash(string? fullFilePath) => string.IsNullOrWhiteSpace(fullFilePath) ? "/" : fullFilePath.StartsWith('/') ? fullFilePath : $"/{fullFilePath}";
+    private static void TraceInputReceived(FlowExecutionContext context, string notificationTypes) =>
+        context.AddTrace("Received Movu webhook notification input", data: new Dictionary<string, string> { ["notificationType"] = notificationTypes });
+
+    private static void TraceTransformComplete(FlowExecutionContext context, int count)
+    {
+        if (count == 0)
+            context.AddTrace("The webhook payload did not contain any supported notifications to transform into WMTOCO.", level: "Warning");
+        context.AddTrace("Transformed Movu webhook notifications into SAP WMTOCO confirmation IDOC", data: new Dictionary<string, string> { ["confirmationCount"] = count.ToString() });
+    }
+
+    private static void TraceUploadStarted(FlowExecutionContext context, BlobStorageReference target) =>
+        context.AddTrace("Sending transformed WMTOCO IDOC to blob storage", data: new Dictionary<string, string>
+        {
+            ["accountName"] = target.AccountName ?? string.Empty,
+            ["container"] = target.Container ?? string.Empty,
+            ["folderPath"] = target.FolderPath ?? string.Empty,
+            ["fileName"] = target.FileName ?? string.Empty
+        });
+
+    private static void TraceUploadCompleted(FlowExecutionContext context, string filePath, string? fileName) =>
+        context.AddTrace("Transformed WMTOCO IDOC written to blob storage", data: new Dictionary<string, string> { ["blobFilePath"] = filePath, ["blobFileName"] = fileName ?? string.Empty });
 
     private static IEnumerable<WebhookNotification> EnumerateNotifications(WebhookNotificationEnvelope input)
     {
@@ -106,33 +147,57 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler : FlowInputHandler
         var transferOrderNumber = notification.Payload.Id.NormalizeWhitespace();
         var order = notification.Payload.Order.NormalizeWhitespace();
         var handlingUnitId = notification.Payload.HandlingUnitId.NormalizeWhitespace();
-        var referenceMessage = FirstNonEmpty((notification.NotificationsId ?? notification.NotificationId).NormalizeWhitespace(), transferOrderNumber, handlingUnitId);
+        var referenceMessage = MovuFlowHelper.FirstNonEmpty((notification.NotificationsId ?? notification.NotificationId).NormalizeWhitespace(), transferOrderNumber, handlingUnitId) ?? string.Empty;
         var messageTimestamp = ParseTimestampOrUtcNow(notification.TimeStamp.NormalizeWhitespace());
         var segments = new List<object> { CreateControlRecord(messageTimestamp, referenceMessage) };
 
         if (order.StartsWith("I-", StringComparison.OrdinalIgnoreCase))
-        {
-            if (string.IsNullOrWhiteSpace(handlingUnitId)) { context.AddTrace($"Skipped inbound webhook notification '{notificationType}' because payload.handlingUnitId was missing.", level: "Warning"); return false; }
-            segments.Add(CreateDefinitionSegment(InboundStorageUnitSegment, CreateTypesElement("LGNUM", WarehouseNumber), CreateTypesElement("LENUM", handlingUnitId), CreateTypesElement("SQUIT", YesFlag), CreateOptionalTypesElement("NLPLA", string.Equals(notificationType, "OrderLineRejected", StringComparison.OrdinalIgnoreCase) ? RejectDestinationBin : null)));
-            idocData = new XElement(SendNamespace + "idocData", segments);
-            return true;
-        }
+            return TryMapInboundNotification(notificationType, handlingUnitId, segments, context, out idocData);
 
         if (order.StartsWith("O-", StringComparison.OrdinalIgnoreCase))
-        {
-            if (string.IsNullOrWhiteSpace(transferOrderNumber)) { context.AddTrace($"Skipped outbound webhook notification '{notificationType}' because payload.id was missing.", level: "Warning"); return false; }
-            if (string.IsNullOrWhiteSpace(handlingUnitId)) { context.AddTrace($"Skipped outbound webhook notification '{notificationType}' because payload.handlingUnitId was missing.", level: "Warning"); return false; }
-            var outboundTransferOrderNumber = NormalizeOutboundTransferOrderNumber(transferOrderNumber);
-            if (string.IsNullOrWhiteSpace(outboundTransferOrderNumber)) { context.AddTrace($"Skipped outbound webhook notification '{notificationType}' because payload.id did not contain a valid transfer order number.", level: "Warning"); return false; }
-
-            segments.Add(CreateDefinitionSegment(OutboundHuSegment, CreateTypesElement("TANUM", outboundTransferOrderNumber), CreateTypesElement("TAPOS", TransferOrderItem), CreateTypesElement("VONHU", handlingUnitId), CreateTypesElement("NACHU", handlingUnitId), CreateTypesElement("HUENT", YesFlag)));
-            segments.Add(CreateDefinitionSegment(OutboundHeaderSegment, CreateTypesElement("LGNUM", WarehouseNumber), CreateTypesElement("TANUM", outboundTransferOrderNumber), CreateDefinitionSegment(OutboundItemSegment, CreateTypesElement("TAPOS", TransferOrderItem), CreateTypesElement("LENUM", handlingUnitId), CreateTypesElement("VQUIT", YesFlag))));
-            idocData = new XElement(SendNamespace + "idocData", segments);
-            return true;
-        }
+            return TryMapOutboundNotification(notificationType, transferOrderNumber, handlingUnitId, segments, context, out idocData);
 
         context.AddTrace($"Skipped webhook notification '{notificationType}' because payload.order '{order}' did not start with 'I-' or 'O-'.", level: "Warning");
         return false;
+    }
+
+    private static bool TryMapInboundNotification(string notificationType, string? handlingUnitId, List<object> segments, FlowExecutionContext context, out XElement idocData)
+    {
+        idocData = default!;
+        if (string.IsNullOrWhiteSpace(handlingUnitId)) { context.AddTrace($"Skipped inbound webhook notification '{notificationType}' because payload.handlingUnitId was missing.", level: "Warning"); return false; }
+        segments.Add(CreateDefinitionSegment(InboundStorageUnitSegment,
+            CreateTypesElement("LGNUM", WarehouseNumber),
+            CreateTypesElement("LENUM", handlingUnitId),
+            CreateTypesElement("SQUIT", YesFlag),
+            CreateOptionalTypesElement("NLPLA", string.Equals(notificationType, "OrderLineRejected", StringComparison.OrdinalIgnoreCase) ? RejectDestinationBin : null)));
+        idocData = new XElement(SendNamespace + "idocData", segments);
+        return true;
+    }
+
+    private static bool TryMapOutboundNotification(string notificationType, string? transferOrderNumber, string? handlingUnitId, List<object> segments, FlowExecutionContext context, out XElement idocData)
+    {
+        idocData = default!;
+        if (string.IsNullOrWhiteSpace(transferOrderNumber)) { context.AddTrace($"Skipped outbound webhook notification '{notificationType}' because payload.id was missing.", level: "Warning"); return false; }
+        if (string.IsNullOrWhiteSpace(handlingUnitId)) { context.AddTrace($"Skipped outbound webhook notification '{notificationType}' because payload.handlingUnitId was missing.", level: "Warning"); return false; }
+
+        var outboundTransferOrderNumber = NormalizeOutboundTransferOrderNumber(transferOrderNumber);
+        if (string.IsNullOrWhiteSpace(outboundTransferOrderNumber)) { context.AddTrace($"Skipped outbound webhook notification '{notificationType}' because payload.id did not contain a valid transfer order number.", level: "Warning"); return false; }
+
+        segments.Add(CreateDefinitionSegment(OutboundHuSegment,
+            CreateTypesElement("TANUM", outboundTransferOrderNumber),
+            CreateTypesElement("TAPOS", TransferOrderItem),
+            CreateTypesElement("VONHU", handlingUnitId),
+            CreateTypesElement("NACHU", handlingUnitId),
+            CreateTypesElement("HUENT", YesFlag)));
+        segments.Add(CreateDefinitionSegment(OutboundHeaderSegment,
+            CreateTypesElement("LGNUM", WarehouseNumber),
+            CreateTypesElement("TANUM", outboundTransferOrderNumber),
+            CreateDefinitionSegment(OutboundItemSegment,
+                CreateTypesElement("TAPOS", TransferOrderItem),
+                CreateTypesElement("LENUM", handlingUnitId),
+                CreateTypesElement("VQUIT", YesFlag))));
+        idocData = new XElement(SendNamespace + "idocData", segments);
+        return true;
     }
 
     private static string FormatNotificationType(string? notificationType) => string.IsNullOrWhiteSpace(notificationType) ? "<empty>" : notificationType;
@@ -153,32 +218,8 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler : FlowInputHandler
     private static XElement? CreateOptionalTypesElement(string name, string? value) => string.IsNullOrWhiteSpace(value) ? null : CreateTypesElement(name, value);
     private static XElement CreateCommonElement(string name, string value) => new(CommonNamespace + name, value);
 
-    private string BuildIntegrationTopicName()
-    {
-        var environment = _configuration["environment"]?.Trim();
-        if (string.IsNullOrWhiteSpace(environment)) throw new InvalidOperationException("environment configuration is missing.");
-        return $"{IntegrationTopicPrefix}{environment}01";
-    }
-
-    private string ResolveSourceFileName(FlowExecutionContext context)
-    {
-        foreach (var key in new[] { SourceFileNameMetadataKey, "originalFileName", "fileName" })
-            if (context.Metadata.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value)) return value.Trim();
-        return "mapped.xml";
-    }
-
-    private string ResolveBusinessFlow()
-    {
-        var businessFlow = _configuration["businessFlow"]?.Trim();
-        if (!string.IsNullOrWhiteSpace(businessFlow)) return businessFlow;
-        return SenderPartnerName.ToLowerInvariant();
-    }
-
-    private static string FirstNonEmpty(params string?[] values)
-    {
-        foreach (var value in values) if (!string.IsNullOrWhiteSpace(value)) return value.Trim();
-        return string.Empty;
-    }
+    private string BuildIntegrationTopicName() => MovuFlowHelper.BuildIntegrationTopicName(configuration);
+    private string ResolveBusinessFlow() => MovuFlowHelper.ResolveBusinessFlow(configuration, SenderPartnerName.ToLowerInvariant());
 
     private static DateTimeOffset ParseTimestampOrUtcNow(string? value) => DateTimeOffset.TryParse(value, out var parsed) ? parsed : DateTimeOffset.UtcNow;
 

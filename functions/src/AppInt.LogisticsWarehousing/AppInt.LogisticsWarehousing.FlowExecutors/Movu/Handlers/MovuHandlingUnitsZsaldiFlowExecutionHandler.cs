@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Xml.Linq;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.Resources.Abstractions;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
@@ -15,22 +16,16 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 
-public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler : FlowInputHandlerBase<XDocument, MovuHandlingUnitsZsaldiFlowResult>
+public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
+    IConfiguration configuration,
+    IBlobStorageGateway blobStorageGateway,
+    IMovuOutboundApiClient apiClient,
+    IOptions<MapperStorageOptions> storageOptions)
+    : FlowInputHandlerBase<XDocument, MovuHandlingUnitsZsaldiFlowResult>
 {
-    private const string MessageType = "ZSALDI", BasicType = "ZSALDI", IntegrationTopicPrefix = "sbst-pubsub-app-integration-", ClaimCheckContainerName = "movu-flow", ClaimCheckFolderPathPattern = "{utcNow:yyyyMMdd}", ClaimCheckFileNamePattern = "{guid:N}_{sourceFileNameWithoutExtension}", ClaimCheckFileExtension = ".xml", SourceFileNameMetadataKey = "sourceFileName", DefaultBusinessFlow = "bemovu1120";
+    private const string MessageType = "ZSALDI", BasicType = "ZSALDI", DefaultBusinessFlow = "bemovu1120";
 
-    private readonly IConfiguration _configuration;
-    private readonly IBlobStorageGateway _blobStorageGateway;
-    private readonly IMovuOutboundApiClient _apiClient;
-    private readonly MapperStorageOptions _storageOptions;
-
-    public MovuHandlingUnitsZsaldiFlowExecutionHandler(IConfiguration configuration, IBlobStorageGateway blobStorageGateway, IMovuOutboundApiClient apiClient, IOptions<MapperStorageOptions> storageOptions)
-    {
-        _configuration = configuration;
-        _blobStorageGateway = blobStorageGateway;
-        _apiClient = apiClient;
-        _storageOptions = storageOptions.Value;
-    }
+    private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
 
     public override string FlowKey => FlowExecutionKeys.MovuHandlingUnitsZsaldi;
     public override string DisplayName => "Map Movu handling units to SAP ZSALDI inventory record";
@@ -39,70 +34,143 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler : FlowInputHandl
     public override async Task<MovuHandlingUnitsZsaldiFlowResult> HandleAsync(XDocument inputDocument, FlowExecutionContext context, CancellationToken cancellationToken)
     {
         var executedAtUtc = DateTimeOffset.UtcNow;
-        var idocElement = GetIdocElement(inputDocument);
-        var requestedHandlingUnitId = ExtractRequestedHandlingUnitId(inputDocument);
-        var queryMode = string.IsNullOrWhiteSpace(requestedHandlingUnitId) ? "full" : "single";
+        var queryMode = DetermineQueryMode(inputDocument, out var requestedHandlingUnitId);
 
-        context.SetTrackedProperties(BuildTrackedProperties(idocElement, requestedHandlingUnitId, queryMode));
-        context.AddTrace("Received SAP ZSALDI input", data: new Dictionary<string, string> { ["rootElement"] = inputDocument.Root?.Name.LocalName ?? "(unknown)", ["queryMode"] = queryMode, ["handlingUnitId"] = requestedHandlingUnitId ?? string.Empty });
-        context.AddTrace("Fetching handling units from Movu outbound API via APIM", data: new Dictionary<string, string> { ["queryMode"] = queryMode });
+        context.SetTrackedProperties(BuildTrackedProperties(inputDocument, requestedHandlingUnitId, queryMode));
+        TraceInputReceived(context, inputDocument, requestedHandlingUnitId, queryMode);
 
-        var queryResponse = string.IsNullOrWhiteSpace(requestedHandlingUnitId)
-            ? await _apiClient.GetHandlingUnitsAsync(cancellationToken)
-            : await _apiClient.GetHandlingUnitByIdAsync(requestedHandlingUnitId!, cancellationToken);
-
-        context.AddTrace("Received handling units from Movu outbound API", data: new Dictionary<string, string> { ["statusCode"] = ((int)queryResponse.StatusCode).ToString(), ["queryMode"] = queryMode, ["responseLength"] = queryResponse.ResponseBody?.Length.ToString(CultureInfo.InvariantCulture) ?? "0" });
+        var records = await FetchAndMapHandlingUnitsAsync(requestedHandlingUnitId, queryMode, context, cancellationToken);
         context.AddTrace("Mapping Movu handling units to SAP ZSALDI XML");
+        TraceMappingComplete(context, records, queryMode, requestedHandlingUnitId);
 
-        var records = ParseHandlingUnitRecords(queryResponse.ResponseBody ?? string.Empty);
+        var (claimCheckReference, claimCheckFullFilePath) = await UploadResultAsync(inputDocument, records, executedAtUtc, context, cancellationToken);
+
+        return BuildResult(records, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
+    }
+
+    private static string DetermineQueryMode(XDocument inputDocument, out string? requestedHandlingUnitId)
+    {
+        requestedHandlingUnitId = ExtractRequestedHandlingUnitId(inputDocument);
+        return string.IsNullOrWhiteSpace(requestedHandlingUnitId) ? "full" : "single";
+    }
+
+    private async Task<List<HandlingUnitRecord>> FetchAndMapHandlingUnitsAsync(string? handlingUnitId, string queryMode, FlowExecutionContext context, CancellationToken cancellationToken)
+    {
+        TraceFetchStarted(context, queryMode);
+        var queryResponse = string.IsNullOrWhiteSpace(handlingUnitId)
+            ? await apiClient.GetHandlingUnitsAsync(cancellationToken)
+            : await apiClient.GetHandlingUnitByIdAsync(handlingUnitId!, cancellationToken);
+
+        TraceFetchCompleted(context, queryResponse, queryMode);
+        return ParseHandlingUnitRecords(queryResponse.ResponseBody ?? string.Empty);
+    }
+
+    private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadResultAsync(XDocument inputDocument, List<HandlingUnitRecord> records, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
+    {
         var xmlDocument = BuildZsaldiXml(records, executedAtUtc);
         var serializedXml = xmlDocument.ToString(SaveOptions.DisableFormatting);
 
-        context.AddTrace("Mapped Movu handling units to SAP ZSALDI XML", data: new Dictionary<string, string> { ["recordCount"] = records.Count.ToString() });
-        if (records.Count == 0) context.AddTrace("No handling units were returned by Movu for ZSALDI flow execution.", level: "Warning", data: new Dictionary<string, string> { ["queryMode"] = queryMode, ["handlingUnitId"] = requestedHandlingUnitId ?? string.Empty });
-
-        var sourceFileName = ResolveSourceFileName(context);
+        var sourceFileName = MovuFlowHelper.ResolveSourceFileName(context);
         var storageAccount = _storageOptions.DefaultAccountName ?? throw new InvalidOperationException("Claim check storage account must be configured.");
-        var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(storageAccount, ClaimCheckContainerName, FlowKey, executedAtUtc, sourceFileName, ClaimCheckFolderPathPattern, ClaimCheckFileNamePattern, ClaimCheckFileExtension);
+        var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(storageAccount, MovuFlowHelper.ClaimCheckContainerName, FlowKey, executedAtUtc, sourceFileName, MovuFlowHelper.ClaimCheckFolderPathPattern, MovuFlowHelper.ClaimCheckFileNamePattern, MovuFlowHelper.ClaimCheckFileExtension);
 
-        context.AddTrace("Sending mapped ZSALDI XML to blob storage", data: new Dictionary<string, string> { ["accountName"] = claimCheckTarget.AccountName ?? string.Empty, ["container"] = claimCheckTarget.Container ?? string.Empty, ["folderPath"] = claimCheckTarget.FolderPath ?? string.Empty, ["fileName"] = claimCheckTarget.FileName ?? string.Empty });
+        TraceUploadStarted(context, claimCheckTarget);
+        var claimCheckReference = await blobStorageGateway.WriteTextAsync(claimCheckTarget, MovuFlowHelper.ClaimCheckFileExtension, serializedXml, "application/xml", cancellationToken);
+        var claimCheckFullFilePath = MovuFlowHelper.EnsureLeadingSlash(claimCheckReference.FullFilePath);
 
-        var claimCheckReference = await _blobStorageGateway.WriteTextAsync(claimCheckTarget, ClaimCheckFileExtension, serializedXml, "application/xml", cancellationToken);
-        var claimCheckFullFilePath = EnsureLeadingSlash(claimCheckReference.FullFilePath);
+        TraceUploadCompleted(context, claimCheckFullFilePath, claimCheckReference.FileName);
+        return (claimCheckReference, claimCheckFullFilePath);
+    }
 
-        context.AddTrace("Mapped ZSALDI XML written to blob storage", data: new Dictionary<string, string> { ["blobFilePath"] = claimCheckFullFilePath, ["blobFileName"] = claimCheckReference.FileName ?? string.Empty });
+    private MovuHandlingUnitsZsaldiFlowResult BuildResult(List<HandlingUnitRecord> records, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
+    {
+        var xmlDocument = BuildZsaldiXml(records, executedAtUtc);
+        var serializedXml = xmlDocument.ToString(SaveOptions.DisableFormatting);
 
         return new MovuHandlingUnitsZsaldiFlowResult
         {
-            Success = true, MessageType = MessageType, BasicType = BasicType, RecordCount = records.Count, IdocXml = serializedXml,
-            Content = new ClaimCheckContent(claimCheckFullFilePath, claimCheckReference.FileName!, ResolveBusinessFlow()), ExecutedAtUtc = executedAtUtc,
+            Success = true,
+            MessageType = MessageType,
+            BasicType = BasicType,
+            RecordCount = records.Count,
+            IdocXml = serializedXml,
+            Content = new ClaimCheckContent(claimCheckFullFilePath, claimCheck.FileName!, ResolveBusinessFlow()),
+            ExecutedAtUtc = executedAtUtc,
             SBProps = new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: MessageType)
         };
     }
 
-    private static IReadOnlyDictionary<string, string> BuildTrackedProperties(XElement? idocElement, string? handlingUnitId, string queryMode)
+    private static void TraceInputReceived(FlowExecutionContext context, XDocument inputDocument, string? handlingUnitId, string queryMode)
     {
+        context.AddTrace("Received SAP ZSALDI input", data: new Dictionary<string, string>
+        {
+            ["rootElement"] = inputDocument.Root?.Name.LocalName ?? "(unknown)",
+            ["queryMode"] = queryMode,
+            ["handlingUnitId"] = handlingUnitId ?? string.Empty
+        });
+    }
+
+    private static void TraceFetchStarted(FlowExecutionContext context, string queryMode) =>
+        context.AddTrace("Fetching handling units from Movu outbound API via APIM", data: new Dictionary<string, string> { ["queryMode"] = queryMode });
+
+    private static void TraceFetchCompleted(FlowExecutionContext context, MovuApiResponse response, string queryMode) =>
+        context.AddTrace("Received handling units from Movu outbound API", data: new Dictionary<string, string>
+        {
+            ["statusCode"] = ((int)response.StatusCode).ToString(),
+            ["queryMode"] = queryMode,
+            ["responseLength"] = response.ResponseBody?.Length.ToString(CultureInfo.InvariantCulture) ?? "0"
+        });
+
+    private static void TraceMappingComplete(FlowExecutionContext context, List<HandlingUnitRecord> records, string queryMode, string? handlingUnitId)
+    {
+        context.AddTrace("Mapped Movu handling units to SAP ZSALDI XML", data: new Dictionary<string, string> { ["recordCount"] = records.Count.ToString() });
+        if (records.Count == 0)
+            context.AddTrace("No handling units were returned by Movu for ZSALDI flow execution.", level: "Warning", data: new Dictionary<string, string> { ["queryMode"] = queryMode, ["handlingUnitId"] = handlingUnitId ?? string.Empty });
+    }
+
+    private static void TraceUploadStarted(FlowExecutionContext context, BlobStorageReference target) =>
+        context.AddTrace("Sending mapped ZSALDI XML to blob storage", data: new Dictionary<string, string>
+        {
+            ["accountName"] = target.AccountName ?? string.Empty,
+            ["container"] = target.Container ?? string.Empty,
+            ["folderPath"] = target.FolderPath ?? string.Empty,
+            ["fileName"] = target.FileName ?? string.Empty
+        });
+
+    private static void TraceUploadCompleted(FlowExecutionContext context, string filePath, string? fileName) =>
+        context.AddTrace("Mapped ZSALDI XML written to blob storage", data: new Dictionary<string, string> { ["blobFilePath"] = filePath, ["blobFileName"] = fileName ?? string.Empty });
+
+    private static IReadOnlyDictionary<string, string> BuildTrackedProperties(XDocument inputDocument, string? handlingUnitId, string queryMode)
+    {
+        var idocElement = MovuFlowHelper.GetIdocElement(inputDocument);
         var controlRecord = idocElement?.Element("EDI_DC40") ?? idocElement?.Descendants("EDI_DC40").FirstOrDefault();
-        var messageType = Normalize(controlRecord?.Element("MESTYP")?.Value) ?? MessageType;
-        var idocType = Normalize(controlRecord?.Element("IDOCTYP")?.Value) ?? string.Empty;
-        var receiverPartner = Normalize(controlRecord?.Element("RCVPRN")?.Value) ?? string.Empty;
-        var idocNumber = Normalize(controlRecord?.Element("DOCNUM")?.Value) ?? string.Empty;
+        var messageType = MovuFlowHelper.Normalize(controlRecord?.Element("MESTYP")?.Value) ?? MessageType;
+        var idocType = MovuFlowHelper.Normalize(controlRecord?.Element("IDOCTYP")?.Value) ?? string.Empty;
+        var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.Element("RCVPRN")?.Value) ?? string.Empty;
+        var idocNumber = MovuFlowHelper.Normalize(controlRecord?.Element("DOCNUM")?.Value) ?? string.Empty;
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["idocNumber"] = idocNumber, ["BusinessProcessIdType1"] = "messageType", ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessIdType2"] = "idocType", ["BusinessProcessId2"] = idocType, ["BusinessProcessIdType3"] = "RCVPRN",
-            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(), ["BusinessProcessIdType4"] = "flowKey",
-            ["BusinessProcessId4"] = FlowExecutionKeys.MovuHandlingUnitsZsaldi, ["flowKey"] = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
-            ["queryMode"] = queryMode, ["handlingUnitId"] = handlingUnitId ?? string.Empty
+            ["idocNumber"] = idocNumber,
+            ["BusinessProcessIdType1"] = "messageType",
+            ["BusinessProcessId1"] = messageType,
+            ["BusinessProcessIdType2"] = "idocType",
+            ["BusinessProcessId2"] = idocType,
+            ["BusinessProcessIdType3"] = "RCVPRN",
+            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
+            ["BusinessProcessIdType4"] = "flowKey",
+            ["BusinessProcessId4"] = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
+            ["flowKey"] = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
+            ["queryMode"] = queryMode,
+            ["handlingUnitId"] = handlingUnitId ?? string.Empty
         };
     }
 
     private static string? ExtractRequestedHandlingUnitId(XDocument inputDocument)
     {
-        var segmentValue = inputDocument.Descendants("ZZSALDI01").Select(segment => Normalize(segment.Element("EXIDV")?.Value)).FirstOrDefault(value => value is not null);
+        var segmentValue = inputDocument.Descendants("ZZSALDI01").Select(segment => MovuFlowHelper.Normalize(segment.Element("EXIDV")?.Value)).FirstOrDefault(value => value is not null);
         if (!string.IsNullOrWhiteSpace(segmentValue)) return segmentValue;
-        return inputDocument.Descendants("EXIDV").Select(element => Normalize(element.Value)).FirstOrDefault(value => value is not null);
+        return inputDocument.Descendants("EXIDV").Select(element => MovuFlowHelper.Normalize(element.Value)).FirstOrDefault(value => value is not null);
     }
 
     private static List<HandlingUnitRecord> ParseHandlingUnitRecords(string responseBody)
@@ -189,7 +257,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler : FlowInputHandl
     private static string? GetString(JsonElement element, string propertyName)
     {
         if (!element.TryGetProperty(propertyName, out var property)) return null;
-        return property.ValueKind switch { JsonValueKind.String => Normalize(property.GetString()), JsonValueKind.Number => Normalize(property.GetRawText()), JsonValueKind.True => "true", JsonValueKind.False => "false", _ => null };
+        return property.ValueKind switch { JsonValueKind.String => MovuFlowHelper.Normalize(property.GetString()), JsonValueKind.Number => MovuFlowHelper.Normalize(property.GetRawText()), JsonValueKind.True => "true", JsonValueKind.False => "false", _ => null };
     }
 
     private static string NormalizeQuality(string? quality)
@@ -198,39 +266,8 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler : FlowInputHandl
         return quality.Trim().ToUpperInvariant() switch { "A" => "A", "Q" => "Q", "S" => "S", var value => value };
     }
 
-    private string BuildIntegrationTopicName()
-    {
-        var environment = _configuration["environment"]?.Trim();
-        if (string.IsNullOrWhiteSpace(environment)) throw new InvalidOperationException("environment configuration is missing.");
-        return $"{IntegrationTopicPrefix}{environment}01";
-    }
-
-    private string ResolveSourceFileName(FlowExecutionContext context)
-    {
-        foreach (var key in new[] { SourceFileNameMetadataKey, "originalFileName", "fileName" })
-            if (context.Metadata.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value)) return value.Trim();
-        return "mapped.xml";
-    }
-
-    private string ResolveBusinessFlow()
-    {
-        var businessFlow = _configuration["businessFlow"]?.Trim();
-        if (!string.IsNullOrWhiteSpace(businessFlow)) return businessFlow;
-        return DefaultBusinessFlow;
-    }
-
-    private static XElement? GetIdocElement(XDocument inputDocument)
-    {
-        var root = inputDocument.Root;
-        if (root is null) return null;
-        if (root.Name.LocalName == "IDOC") return root;
-        return root.Element("IDOC") ?? root;
-    }
-
-    private static string EnsureLeadingSlash(string? fullFilePath) =>
-        string.IsNullOrWhiteSpace(fullFilePath) ? "/" : fullFilePath.StartsWith('/') ? fullFilePath : $"/{fullFilePath}";
-
-    private static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    private string BuildIntegrationTopicName() => MovuFlowHelper.BuildIntegrationTopicName(configuration);
+    private string ResolveBusinessFlow() => MovuFlowHelper.ResolveBusinessFlow(configuration, DefaultBusinessFlow);
 
     private sealed record HandlingUnitRecord(string Id, string? StockId, string? Quality, decimal? Quantity, DateTimeOffset? BestBefore);
 }

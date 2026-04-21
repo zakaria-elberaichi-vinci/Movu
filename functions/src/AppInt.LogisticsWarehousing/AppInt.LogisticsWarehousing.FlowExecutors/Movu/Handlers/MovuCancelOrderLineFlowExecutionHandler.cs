@@ -1,5 +1,6 @@
 using System.Text;
 using System.Xml.Serialization;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.Resources.Abstractions;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
@@ -13,20 +14,12 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 /// <summary>
 /// Flow execution handler that maps SAP WMCAID01 IDOC to a Movu order line cancellation call.
 /// </summary>
-public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBase<WmcaId01Idoc, MovuCancelOrderLineFlowResult>
+public sealed class MovuCancelOrderLineFlowExecutionHandler(
+    IMovuOutboundApiClient apiClient,
+    ILogger<MovuCancelOrderLineFlowExecutionHandler> logger)
+    : FlowInputHandlerBase<WmcaId01Idoc, MovuCancelOrderLineFlowResult>
 {
     private const string SourceRootElementName = "ZWMCATO_EWMS";
-
-    private readonly IMovuOutboundApiClient _apiClient;
-    private readonly ILogger<MovuCancelOrderLineFlowExecutionHandler> _logger;
-
-    public MovuCancelOrderLineFlowExecutionHandler(
-        IMovuOutboundApiClient apiClient,
-        ILogger<MovuCancelOrderLineFlowExecutionHandler> logger)
-    {
-        _apiClient = apiClient;
-        _logger = logger;
-    }
 
     public override string FlowKey => FlowExecutionKeys.MovuCancelOrderLine;
     public override string DisplayName => "Cancel Movu Order Line";
@@ -43,24 +36,12 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
 
         var cancellationRequest = BuildCancellationRequest(idoc);
         context.SetTrackedProperties(BuildTrackedProperties(idoc, cancellationRequest.OrderId, cancellationRequest.OrderLineId));
-
         TraceCancellationRequestMapped(context, cancellationRequest);
 
         var requestPayload = SerializeToXml(idoc);
         TraceSerialization(context, cancellationRequest, requestPayload);
 
-        MovuApiResponse cancellationResponse;
-        try
-        {
-            TraceCancellationRequestSent(context);
-            cancellationResponse = await _apiClient.CancelOrderLineAsync(cancellationRequest.OrderId, cancellationRequest.OrderLineId, cancellationToken);
-        }
-        catch (HttpRequestException exception)
-        {
-            TraceCancellationFailure(context, cancellationRequest, exception);
-            throw;
-        }
-
+        var cancellationResponse = await SendCancellationAsync(cancellationRequest, context, cancellationToken);
         TraceCancellationSuccess(context, cancellationRequest, cancellationResponse);
 
         return new MovuCancelOrderLineFlowResult(
@@ -72,19 +53,33 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
             ExecutedAtUtc: requestedAt);
     }
 
+    private async Task<MovuApiResponse> SendCancellationAsync(CancellationRequest request, FlowExecutionContext context, CancellationToken cancellationToken)
+    {
+        TraceCancellationRequestSent(context);
+        try
+        {
+            return await apiClient.CancelOrderLineAsync(request.OrderId, request.OrderLineId, cancellationToken);
+        }
+        catch (HttpRequestException exception)
+        {
+            TraceCancellationFailure(context, request, exception);
+            throw;
+        }
+    }
+
     private static IReadOnlyDictionary<string, string> BuildTrackedProperties(
         WmcaId01Idoc idoc,
         string? orderId = null,
         string? orderLineId = null)
     {
         var controlRecord = idoc.ControlRecord;
-        var messageType = Normalize(controlRecord?.MessageType) ?? string.Empty;
-        var idocType = Normalize(controlRecord?.IdocType) ?? string.Empty;
-        var receiverPartner = Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
+        var messageType = MovuFlowHelper.Normalize(controlRecord?.MessageType) ?? string.Empty;
+        var idocType = MovuFlowHelper.Normalize(controlRecord?.IdocType) ?? string.Empty;
+        var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["idocNumber"] = Normalize(controlRecord?.DocNum) ?? string.Empty,
+            ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
             ["BusinessProcessIdType1"] = "messageType",
             ["BusinessProcessId1"] = messageType,
             ["BusinessProcessIdType2"] = "idocType",
@@ -123,7 +118,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
     private void TraceCancellationRequestMapped(FlowExecutionContext context, CancellationRequest request)
     {
         context.AddTrace("Mapped SAP cancellation IDOC to Movu cancel request", data: new Dictionary<string, string> { ["orderId"] = request.OrderId, ["orderLineId"] = request.OrderLineId });
-        _logger.LogInformation(
+        logger.LogInformation(
             "Mapped SAP cancellation IDOC to Movu cancel request for order {OrderId}, orderLine {OrderLineId}",
             request.OrderId,
             request.OrderLineId);
@@ -132,7 +127,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
     private void TraceSerialization(FlowExecutionContext context, CancellationRequest request, string requestPayload)
     {
         context.AddTrace("Serialized SAP cancellation IDOC to XML", data: new Dictionary<string, string> { ["xmlLength"] = requestPayload.Length.ToString() });
-        _logger.LogInformation(
+        logger.LogInformation(
             "Serialized SAP cancellation IDOC to XML for order {OrderId}, orderLine {OrderLineId} with length {Length}",
             request.OrderId,
             request.OrderLineId,
@@ -146,19 +141,19 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
 
     private void TraceCancellationFailure(FlowExecutionContext context, CancellationRequest request, HttpRequestException exception)
     {
-        _logger.LogError(exception, "Movu cancellation API call failed for order {OrderId}, orderLine {OrderLineId}", request.OrderId, request.OrderLineId);
+        logger.LogError(exception, "Movu cancellation API call failed for order {OrderId}, orderLine {OrderLineId}", request.OrderId, request.OrderLineId);
         context.AddTrace("Movu cancellation API call failed", level: "Error", data: new Dictionary<string, string> { ["orderId"] = request.OrderId, ["orderLineId"] = request.OrderLineId, ["error"] = exception.Message });
     }
 
     private void TraceCancellationSuccess(FlowExecutionContext context, CancellationRequest request, MovuApiResponse cancellationResponse)
     {
         context.AddTrace("Movu cancellation API call successful", data: new Dictionary<string, string> { ["statusCode"] = ((int)cancellationResponse.StatusCode).ToString() });
-        _logger.LogInformation("Movu cancellation API call succeeded for order {OrderId}, orderLine {OrderLineId} with status {StatusCode}", request.OrderId, request.OrderLineId, (int)cancellationResponse.StatusCode);
+        logger.LogInformation("Movu cancellation API call succeeded for order {OrderId}, orderLine {OrderLineId} with status {StatusCode}", request.OrderId, request.OrderLineId, (int)cancellationResponse.StatusCode);
     }
 
     private static string RequireNormalized(string? value, string errorMessage)
     {
-        return Normalize(value) ?? throw new InvalidOperationException(errorMessage);
+        return MovuFlowHelper.Normalize(value) ?? throw new InvalidOperationException(errorMessage);
     }
 
     private sealed record CancellationRequest(string OrderId, string OrderLineId);
@@ -173,10 +168,5 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
         var serializer = new XmlSerializer(typeof(WmcaId01Idoc));
         serializer.Serialize(xmlWriter, idoc);
         return stringWriter.ToString();
-    }
-
-    private static string? Normalize(string? value)
-    {
-        return string.IsNullOrWhiteSpace(value) ? null : value.Trim();
     }
 }
