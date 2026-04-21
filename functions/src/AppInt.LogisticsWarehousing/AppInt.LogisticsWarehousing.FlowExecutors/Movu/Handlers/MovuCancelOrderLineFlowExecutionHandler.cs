@@ -1,16 +1,19 @@
-using System.Xml.Linq;
+using System.Text;
+using System.Xml.Serialization;
 using AppInt.LogisticsWarehousing.Resources.Abstractions;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
+using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using AppInt.LogisticsWarehousing.Resources.Models.Movu.Outbound;
 using Microsoft.Extensions.Logging;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 
 /// <summary>
 /// Flow execution handler that maps SAP WMCAID01 IDOC to a Movu order line cancellation call.
 /// </summary>
-public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBase<XDocument, MovuCancelOrderLineFlowResult>
+public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBase<WmcaId01Idoc, MovuCancelOrderLineFlowResult>
 {
     private readonly IMovuOutboundOrderCancellationService _movuOutboundOrderCancellationService;
     private readonly ILogger<MovuCancelOrderLineFlowExecutionHandler> _logger;
@@ -30,36 +33,34 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
     public override string Version => "1.0.0";
 
     public override async Task<MovuCancelOrderLineFlowResult> HandleAsync(
-        XDocument idocDocument,
+        WmcaId01Idoc idoc,
         FlowExecutionContext context,
         CancellationToken cancellationToken)
     {
         var requestedAt = DateTimeOffset.UtcNow;
-        var idocElement = GetIdocElement(idocDocument)
-            ?? throw new InvalidOperationException("Could not find IDOC element in XML");
-        context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idocElement));
+        context.SetTrackedProperties(ExtractTrackedProperties(idoc));
         context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string>
         {
-            ["rootElement"] = idocDocument.Root?.Name.LocalName ?? "(unknown)"
+            ["rootElement"] = "ZWMCATO_EWMS"
         });
 
-        var header = idocElement.Element("E1LTCAH")
+        var header = idoc.Header
             ?? throw new InvalidOperationException("Could not find E1LTCAH element in IDOC");
 
-        var orderId = Normalize(header.Element("CNAME")?.Value);
+        var orderId = Normalize(header.CName);
         if (string.IsNullOrWhiteSpace(orderId))
         {
             throw new InvalidOperationException("Could not map cancellation order id from E1LTCAH/CNAME.");
         }
 
-        var transferOrderNumber = Normalize(header.Element("TANUM")?.Value);
+        var transferOrderNumber = Normalize(header.TaNum);
         if (string.IsNullOrWhiteSpace(transferOrderNumber))
         {
             throw new InvalidOperationException("Could not map cancellation order line id from E1LTCAH/TANUM.");
         }
 
         var orderLineId = $"TO-{transferOrderNumber}";
-        context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idocElement, orderId, orderLineId));
+        context.SetTrackedProperties(ExtractTrackedProperties(idoc, orderId, orderLineId));
 
         context.AddTrace("Mapped SAP cancellation IDOC to Movu cancel request", data: new Dictionary<string, string>
         {
@@ -72,7 +73,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
             orderId,
             orderLineId);
 
-        var requestPayload = idocDocument.ToString(SaveOptions.DisableFormatting);
+        var requestPayload = SerializeToXml(idoc);
         context.AddTrace(
             "Serialized SAP cancellation IDOC to XML",
             data: new Dictionary<string, string>
@@ -137,20 +138,20 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
             ExecutedAtUtc: requestedAt);
     }
 
-    private static IReadOnlyDictionary<string, string> ExtractTrackedPropertiesFromIdoc(
-        XElement idocElement,
+    private static IReadOnlyDictionary<string, string> ExtractTrackedProperties(
+        WmcaId01Idoc idoc,
         string? orderId = null,
         string? orderLineId = null)
     {
-        var controlRecord = idocElement.Element("EDI_DC40");
-        var messageType = Normalize(controlRecord?.Element("MESTYP")?.Value) ?? string.Empty;
-        var receiverPort = Normalize(controlRecord?.Element("RCVPOR")?.Value) ?? string.Empty;
-        var idocType = Normalize(controlRecord?.Element("IDOCTYP")?.Value) ?? string.Empty;
-        var receiverPartner = Normalize(controlRecord?.Element("RCVPRN")?.Value) ?? string.Empty;
+        var controlRecord = idoc.ControlRecord;
+        var messageType = Normalize(controlRecord?.MessageType) ?? string.Empty;
+        var receiverPort = Normalize(controlRecord?.ReceiverPort) ?? string.Empty;
+        var idocType = Normalize(controlRecord?.IdocType) ?? string.Empty;
+        var receiverPartner = Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["idocNumber"] = Normalize(controlRecord?.Element("DOCNUM")?.Value) ?? string.Empty,
+            ["idocNumber"] = Normalize(controlRecord?.DocNum) ?? string.Empty,
             ["BusinessProcessIdType1"] = "messageType",
             ["BusinessProcessId1"] = messageType,
             ["BusinessProcessIdType2"] = "receiverPort",
@@ -164,20 +165,16 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
         };
     }
 
-    private static XElement? GetIdocElement(XDocument idocDocument)
+    private static string SerializeToXml(WmcaId01Idoc idoc)
     {
-        var root = idocDocument.Root;
-        if (root is null)
+        using var stringWriter = new StringWriter();
+        using var xmlWriter = new System.Xml.XmlTextWriter(stringWriter)
         {
-            return null;
-        }
-
-        if (root.Name.LocalName == "IDOC")
-        {
-            return root;
-        }
-
-        return root.Element("IDOC");
+            Formatting = System.Xml.Formatting.Indented
+        };
+        var serializer = new XmlSerializer(typeof(WmcaId01Idoc));
+        serializer.Serialize(xmlWriter, idoc);
+        return stringWriter.ToString();
     }
 
     private static string? Normalize(string? value)

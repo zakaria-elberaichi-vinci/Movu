@@ -11,7 +11,9 @@ using AppInt.LogisticsWarehousing.Resources.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
+
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 
 public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
     : FlowInputHandlerBase<XDocument, MovuHandlingUnitsZsaldiFlowResult>

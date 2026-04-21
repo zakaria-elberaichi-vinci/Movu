@@ -1,7 +1,8 @@
 using AppInt.LogisticsWarehousing.Resources.DependencyInjection;
 using AppInt.LogisticsWarehousing.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.Resources.Mappings.Incoming.Movu;
-using AppInt.LogisticsWarehousing.FlowExecutors.Movu;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;

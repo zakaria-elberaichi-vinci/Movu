@@ -3,7 +3,7 @@ using System.Text;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 
 public interface IMovuOutboundOrderUpsertService
 {

@@ -4,7 +4,7 @@ using System.Text.Json;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
 using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
-using AppInt.LogisticsWarehousing.FlowExecutors.Movu;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Services;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Models;

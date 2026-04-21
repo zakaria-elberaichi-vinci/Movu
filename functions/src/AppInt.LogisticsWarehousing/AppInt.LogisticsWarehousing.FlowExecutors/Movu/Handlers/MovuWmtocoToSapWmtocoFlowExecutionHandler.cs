@@ -10,7 +10,7 @@ using AppInt.LogisticsWarehousing.Resources.Transformations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 
 public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
     : FlowInputHandlerBase<WebhookNotificationEnvelope, MovuWmtocoToSapWmtocoFlowResult>

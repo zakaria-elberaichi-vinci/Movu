@@ -1,5 +1,7 @@
+using System.Reflection;
 using System.Text.Json;
 using System.Xml.Linq;
+using System.Xml.Serialization;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
 using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
@@ -143,8 +145,45 @@ public abstract class FlowInputHandlerBase<TInput> : IFlowExecutionHandler<TInpu
             return (TInput)(object)XDocument.Parse(xmlString);
         }
 
+        // Special handling for types with XML serialization attributes
+        if (HasXmlAttributes(typeof(TInput)))
+        {
+            string? xmlString = null;
+
+            if (input.ValueKind == JsonValueKind.String)
+            {
+                xmlString = input.GetString();
+            }
+            else if (input.ValueKind == JsonValueKind.Object)
+            {
+                if (input.TryGetProperty("idocXml", out var idocXmlElement))
+                {
+                    xmlString = idocXmlElement.GetString();
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(xmlString))
+            {
+                using var reader = new StringReader(xmlString);
+                var serializer = new XmlSerializer(typeof(TInput));
+                var result = serializer.Deserialize(reader);
+                if (result is not null)
+                {
+                    return (TInput)result;
+                }
+            }
+
+            return default!;
+        }
+
         // Default JSON deserialization for other types
         return input.Deserialize<TInput>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+    }
+
+    private static bool HasXmlAttributes(Type type)
+    {
+        return type.GetCustomAttributes(typeof(XmlRootAttribute), inherit: false).Length > 0
+            || type.GetCustomAttributes(typeof(XmlTypeAttribute), inherit: false).Length > 0;
     }
 }
 
@@ -237,7 +276,44 @@ public abstract class FlowInputHandlerBase<TInput, TOutput> : IFlowExecutionHand
             return (TInput)(object)XDocument.Parse(xmlString);
         }
 
+        // Special handling for types with XML serialization attributes
+        if (HasXmlAttributes(typeof(TInput)))
+        {
+            string? xmlString = null;
+
+            if (input.ValueKind == JsonValueKind.String)
+            {
+                xmlString = input.GetString();
+            }
+            else if (input.ValueKind == JsonValueKind.Object)
+            {
+                if (input.TryGetProperty("idocXml", out var idocXmlElement))
+                {
+                    xmlString = idocXmlElement.GetString();
+                }
+            }
+
+            if (!string.IsNullOrWhiteSpace(xmlString))
+            {
+                using var reader = new StringReader(xmlString);
+                var serializer = new XmlSerializer(typeof(TInput));
+                var result = serializer.Deserialize(reader);
+                if (result is not null)
+                {
+                    return (TInput)result;
+                }
+            }
+
+            return default!;
+        }
+
         // Default JSON deserialization for other types
         return input.Deserialize<TInput>(new JsonSerializerOptions { PropertyNameCaseInsensitive = true })!;
+    }
+
+    private static bool HasXmlAttributes(Type type)
+    {
+        return type.GetCustomAttributes(typeof(XmlRootAttribute), inherit: false).Length > 0
+            || type.GetCustomAttributes(typeof(XmlTypeAttribute), inherit: false).Length > 0;
     }
 }

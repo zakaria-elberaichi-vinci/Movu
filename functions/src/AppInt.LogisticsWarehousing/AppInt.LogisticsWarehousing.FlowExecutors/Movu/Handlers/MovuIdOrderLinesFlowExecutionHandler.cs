@@ -5,10 +5,11 @@ using AppInt.LogisticsWarehousing.Resources.Abstractions;
 using AppInt.LogisticsWarehousing.Resources.Helpers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
 using AppInt.LogisticsWarehousing.Resources.Models.Movu.Outbound;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 
 /// <summary>
 /// Flow execution handler that maps SAP ZWMTOID01_EWMS IDOC to Movu order format

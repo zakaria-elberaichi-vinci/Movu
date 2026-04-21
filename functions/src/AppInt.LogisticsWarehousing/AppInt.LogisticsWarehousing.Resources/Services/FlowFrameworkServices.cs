@@ -1,6 +1,8 @@
 using System.Diagnostics;
+using System.Reflection;
 using System.Text.Json;
 using System.Xml.Linq;
+using System.Xml.Serialization;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
 using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
@@ -221,7 +223,7 @@ public sealed class FlowExecutionService : IFlowExecutionService
             }
         }
 
-        if (GetHandlerInputType(handler) == typeof(XDocument))
+        if (IsXmlInputType(GetHandlerInputType(handler)))
         {
             throw new FlowRequestValidationException(
                 "The flow request is invalid.",
@@ -237,7 +239,7 @@ public sealed class FlowExecutionService : IFlowExecutionService
 
     private static JsonElement ConvertBlobPayloadToFlowInput(string payload, IFlowExecutionHandler handler)
     {
-        if (GetHandlerInputType(handler) == typeof(XDocument))
+        if (IsXmlInputType(GetHandlerInputType(handler)))
         {
             return JsonSerializer.SerializeToElement(payload, MapperJsonSerializer.Options);
         }
@@ -384,6 +386,22 @@ public sealed class FlowExecutionService : IFlowExecutionService
             .GetInterfaces()
             .FirstOrDefault(i => i.IsGenericType && i.GetGenericTypeDefinition() == typeof(IFlowExecutionHandler<,>))
             ?.GetGenericArguments()[0];
+    }
+
+    private static bool IsXmlInputType(Type? type)
+    {
+        if (type is null)
+        {
+            return false;
+        }
+
+        if (type == typeof(XDocument))
+        {
+            return true;
+        }
+
+        return type.GetCustomAttributes(typeof(XmlRootAttribute), inherit: false).Length > 0
+            || type.GetCustomAttributes(typeof(XmlTypeAttribute), inherit: false).Length > 0;
     }
 
     private static bool TryGetBlobStorageReference(JsonElement input, out BlobStorageReference reference)

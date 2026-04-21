@@ -1,23 +1,23 @@
 using System.Net;
-using System.Text;
 using Microsoft.Extensions.Configuration;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 
-public interface IMovuOutboundHandlingUnitStorageProfileService
+public interface IMovuOutboundHandlingUnitsQueryService
 {
-    Task<MovuOutboundHandlingUnitStorageProfileResponse> PatchStorageProfileAsync(
+    Task<MovuOutboundHandlingUnitsQueryResponse> GetHandlingUnitsAsync(CancellationToken cancellationToken);
+
+    Task<MovuOutboundHandlingUnitsQueryResponse> GetHandlingUnitByIdAsync(
         string handlingUnitId,
-        string requestBody,
         CancellationToken cancellationToken);
 }
 
-public sealed record MovuOutboundHandlingUnitStorageProfileResponse(
+public sealed record MovuOutboundHandlingUnitsQueryResponse(
     HttpStatusCode StatusCode,
     string? ReasonPhrase,
     string ResponseBody);
 
-public sealed class MovuOutboundHandlingUnitStorageProfileService : IMovuOutboundHandlingUnitStorageProfileService
+public sealed class MovuOutboundHandlingUnitsQueryService : IMovuOutboundHandlingUnitsQueryService
 {
     private const string ApimSubscriptionHeaderName = "Ocp-Apim-Subscription-Key";
     private const string ApiName = "movu-outbound";
@@ -26,7 +26,7 @@ public sealed class MovuOutboundHandlingUnitStorageProfileService : IMovuOutboun
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IConfiguration _configuration;
 
-    public MovuOutboundHandlingUnitStorageProfileService(
+    public MovuOutboundHandlingUnitsQueryService(
         IHttpClientFactory httpClientFactory,
         IConfiguration configuration)
     {
@@ -34,9 +34,13 @@ public sealed class MovuOutboundHandlingUnitStorageProfileService : IMovuOutboun
         _configuration = configuration;
     }
 
-    public async Task<MovuOutboundHandlingUnitStorageProfileResponse> PatchStorageProfileAsync(
+    public Task<MovuOutboundHandlingUnitsQueryResponse> GetHandlingUnitsAsync(CancellationToken cancellationToken)
+    {
+        return SendGetAsync(BuildHandlingUnitsUrl(), cancellationToken);
+    }
+
+    public Task<MovuOutboundHandlingUnitsQueryResponse> GetHandlingUnitByIdAsync(
         string handlingUnitId,
-        string requestBody,
         CancellationToken cancellationToken)
     {
         if (string.IsNullOrWhiteSpace(handlingUnitId))
@@ -44,19 +48,17 @@ public sealed class MovuOutboundHandlingUnitStorageProfileService : IMovuOutboun
             throw new InvalidOperationException("Movu handling unit id is required.");
         }
 
-        if (string.IsNullOrWhiteSpace(requestBody))
-        {
-            throw new InvalidOperationException("Movu storage profile payload is required.");
-        }
+        return SendGetAsync(
+            $"{BuildHandlingUnitsUrl()}/{Uri.EscapeDataString(handlingUnitId.Trim())}",
+            cancellationToken);
+    }
 
-        var patchUrl = BuildPatchUrl(handlingUnitId);
-        var httpClient = _httpClientFactory.CreateClient(nameof(MovuOutboundHandlingUnitStorageProfileService));
+    private async Task<MovuOutboundHandlingUnitsQueryResponse> SendGetAsync(string url, CancellationToken cancellationToken)
+    {
+        var httpClient = _httpClientFactory.CreateClient(nameof(MovuOutboundHandlingUnitsQueryService));
         EnsureSubscriptionHeader(httpClient);
 
-        using var request = new HttpRequestMessage(HttpMethod.Patch, patchUrl)
-        {
-            Content = new StringContent(requestBody, Encoding.UTF8, "application/json")
-        };
+        using var request = new HttpRequestMessage(HttpMethod.Get, url);
         request.Headers.Accept.ParseAdd("application/json");
 
         using var response = await httpClient.SendAsync(
@@ -67,19 +69,19 @@ public sealed class MovuOutboundHandlingUnitStorageProfileService : IMovuOutboun
         var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
         if (response.StatusCode is >= HttpStatusCode.OK and < HttpStatusCode.MultipleChoices)
         {
-            return new MovuOutboundHandlingUnitStorageProfileResponse(response.StatusCode, response.ReasonPhrase, responseBody);
+            return new MovuOutboundHandlingUnitsQueryResponse(response.StatusCode, response.ReasonPhrase, responseBody);
         }
 
         throw new HttpRequestException(
-            $"Movu outbound PATCH {patchUrl} failed with status {(int)response.StatusCode} ({response.ReasonPhrase ?? "n/a"}). Response: {responseBody}");
+            $"Movu outbound GET {url} failed with status {(int)response.StatusCode} ({response.ReasonPhrase ?? "n/a"}). Response: {responseBody}");
     }
 
-    private string BuildPatchUrl(string handlingUnitId)
+    private string BuildHandlingUnitsUrl()
     {
         var gatewayUrl = _configuration["MovuApimGatewayUrl"]
             ?? throw new InvalidOperationException("MovuApimGatewayUrl configuration is missing");
 
-        return $"{gatewayUrl.TrimEnd('/')}/{ApiName}{HandlingUnitsPath}/{Uri.EscapeDataString(handlingUnitId)}/storageprofile";
+        return $"{gatewayUrl.TrimEnd('/')}/{ApiName}{HandlingUnitsPath}";
     }
 
     private void EnsureSubscriptionHeader(HttpClient httpClient)
