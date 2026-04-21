@@ -25,8 +25,8 @@ public static class BlobStorageReferenceParser
             return false;
         }
 
-        var normalizedPath = fullFilePath.Trim().Replace('\\', '/');
-        if (normalizedPath.StartsWith('/') || normalizedPath.EndsWith('/'))
+        var normalizedPath = fullFilePath.Trim().Replace('\\', '/').TrimStart('/');
+        if (string.IsNullOrWhiteSpace(normalizedPath) || normalizedPath.EndsWith('/'))
         {
             return false;
         }

@@ -247,7 +247,7 @@ public sealed class FlowExecutionServiceTests
         result.NotificationType.Should().Contain("OrderLineRejected");
         result.IdocXml.Should().Contain("<E2LTCOX002");
         result.IdocXml.Should().Contain("<NLPLA>MOVUREJECT</NLPLA>");
-        result.Content.BlobFilePath.Should().StartWith($"{ClaimCheckContainerName}/{FlowExecutionKeys.MovuWmtocoToSapWmtoco}/{result.ExecutedAtUtc:yyyyMMdd}/");
+        result.Content.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{FlowExecutionKeys.MovuWmtocoToSapWmtoco}/{result.ExecutedAtUtc:yyyyMMdd}/");
         result.Content.BlobFileName.Should().EndWith(".xml");
         result.Content.BusinessFlow.Should().Be("bemovu1120");
         result.SBProps.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0", "sbst-pubsub-app-integration-dev01", "WMTCID03"));
@@ -328,7 +328,7 @@ public sealed class FlowExecutionServiceTests
         result.IdocXml.Should().Contain("<E2LTCOH003");
         result.IdocXml.Should().Contain("<E2LTCOI004");
         result.IdocXml.Should().Contain("<ARCKEY xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/\">PENDING_CORRELATION</ARCKEY>");
-        result.Content.BlobFilePath.Should().StartWith($"{ClaimCheckContainerName}/{FlowExecutionKeys.MovuWmtocoToSapWmtoco}/{result.ExecutedAtUtc:yyyyMMdd}/");
+        result.Content.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{FlowExecutionKeys.MovuWmtocoToSapWmtoco}/{result.ExecutedAtUtc:yyyyMMdd}/");
         result.Content.BlobFileName.Should().EndWith(".xml");
         result.Content.BusinessFlow.Should().Be("bemovu1120");
         outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(

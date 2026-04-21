@@ -130,10 +130,11 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
             serializedIdocXml,
             "application/xml",
             cancellationToken);
+        var claimCheckFullFilePath = EnsureLeadingSlash(claimCheckReference.FullFilePath);
 
         context.AddTrace("Mapped WMTOCO IDOC written to blob storage", data: new Dictionary<string, string>
         {
-            ["blobFilePath"] = claimCheckReference.FullFilePath ?? string.Empty,
+            ["blobFilePath"] = claimCheckFullFilePath,
             ["blobFileName"] = claimCheckReference.FileName ?? string.Empty
         });
 
@@ -146,7 +147,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
             NotificationType = notificationTypes,
             IdocXml = serializedIdocXml,
             Content = new ClaimCheckContent(
-                claimCheckReference.FullFilePath!,
+                claimCheckFullFilePath,
                 claimCheckReference.FileName!,
                 ResolveBusinessFlow()),
             ExecutedAtUtc = executedAtUtc,
@@ -158,6 +159,18 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
                 TopicName: BuildIntegrationTopicName(),
                 MessageType: BasicType)
         };
+    }
+
+    private static string EnsureLeadingSlash(string? fullFilePath)
+    {
+        if (string.IsNullOrWhiteSpace(fullFilePath))
+        {
+            return "/";
+        }
+
+        return fullFilePath.StartsWith('/')
+            ? fullFilePath
+            : $"/{fullFilePath}";
     }
 
     private static IEnumerable<WebhookNotification> EnumerateNotifications(WebhookNotificationEnvelope input)

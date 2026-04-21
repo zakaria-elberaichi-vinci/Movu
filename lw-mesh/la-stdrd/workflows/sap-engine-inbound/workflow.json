@@ -118,6 +118,7 @@
                           "action": { "type": "string" },
                           "service": { "type": "string" },
                           "version": { "type": "string" },
+                          "messageType": { "type": "string" },
                           "topicName": { "type": "string" }
                         },
                         "required": [

@@ -160,7 +160,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                 }
               }
             }
-            ComposeIngressContext: {
+            ComposeHttpContext: {
               type: 'Compose'
               runAfter: {
                 ParseRequest: [
@@ -187,13 +187,13 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
             ValidateWebhookRoute: {
               type: 'If'
               runAfter: {
-                ComposeIngressContext: [
+                ComposeHttpContext: [
                   'Succeeded'
                 ]
               }
               expression: {
                 equals: [
-                  '@empty(outputs(\'ComposeIngressContext\')?[\'webhookRoutes\']?[outputs(\'ComposeIngressContext\')?[\'routeKey\']])'
+                  '@empty(outputs(\'ComposeHttpContext\')?[\'webhookRoutes\']?[outputs(\'ComposeHttpContext\')?[\'routeKey\']])'
                   true
                 ]
               }
@@ -211,14 +211,14 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                       {
                         data: {
                           businessFlow: businessFlow
-                          correlationId: '@{outputs(\'ComposeIngressContext\')?[\'correlationId\']}'
+                          correlationId: '@{outputs(\'ComposeHttpContext\')?[\'correlationId\']}'
                           logicAppName: logicAppName
-                          partnerKey: '@{outputs(\'ComposeIngressContext\')?[\'partnerKey\']}'
+                          partnerKey: '@{outputs(\'ComposeHttpContext\')?[\'partnerKey\']}'
                           resourceGroup: resourceGroup().name
-                          routeKey: '@{outputs(\'ComposeIngressContext\')?[\'routeKey\']}'
+                          routeKey: '@{outputs(\'ComposeHttpContext\')?[\'routeKey\']}'
                           runid: '@{workflow()[\'run\'][\'name\']}'
                           subscriptionId: subscription().subscriptionId
-                          webhookType: '@{outputs(\'ComposeIngressContext\')?[\'webhookType\']}'
+                          webhookType: '@{outputs(\'ComposeHttpContext\')?[\'webhookType\']}'
                           workflow: '@{workflow()[\'name\']}'
                         }
                         dataVersion: '1'
@@ -245,9 +245,9 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                     statusCode: 400
                     body: {
                       status: 'Rejected'
-                      correlationId: '@outputs(\'ComposeIngressContext\')?[\'correlationId\']'
+                      correlationId: '@outputs(\'ComposeHttpContext\')?[\'correlationId\']'
                       receiver: receiverSubject
-                      routeKey: '@outputs(\'ComposeIngressContext\')?[\'routeKey\']'
+                      routeKey: '@outputs(\'ComposeHttpContext\')?[\'routeKey\']'
                     }
                   }
                 }
@@ -274,14 +274,14 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                   UploadPayloadToBlob: {
                     type: 'Http'
                     inputs: {
-                      uri: '@concat(\'https://${blobStorageAccountName}.blob.core.windows.net/\', outputs(\'ComposeIngressContext\')?[\'blobContainerName\'], \'/\', outputs(\'ComposeIngressContext\')?[\'blobName\'])'
+                      uri: '@concat(\'https://${blobStorageAccountName}.blob.core.windows.net/\', outputs(\'ComposeHttpContext\')?[\'blobContainerName\'], \'/\', outputs(\'ComposeHttpContext\')?[\'blobName\'])'
                       method: 'PUT'
                       headers: {
                         'Content-Type': 'application/json'
                         'x-ms-blob-type': 'BlockBlob'
                         'x-ms-version': '2023-11-03'
                       }
-                      body: '@string(outputs(\'ComposeIngressContext\')?[\'blobContent\'])'
+                      body: '@string(outputs(\'ComposeHttpContext\')?[\'blobContent\'])'
                       authentication: {
                         type: 'ManagedServiceIdentity'
                         audience: 'https://storage.azure.com/'
@@ -304,16 +304,16 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                       }
                       method: 'post'
                       body: {
-                        ContentData: '@base64(string(outputs(\'ComposeIngressContext\')?[\'serviceBusContentData\']))'
+                        ContentData: '@base64(string(outputs(\'ComposeHttpContext\')?[\'serviceBusContentData\']))'
                         ContentType: 'application/json'
-                        CorrelationId: '@outputs(\'ComposeIngressContext\')?[\'correlationId\']'
-                        Label: '@concat(\'${receiverSubject}\', \'.\', outputs(\'ComposeIngressContext\')?[\'webhookRoutes\']?[outputs(\'ComposeIngressContext\')?[\'routeKey\']]?.service, \'.\', outputs(\'ComposeIngressContext\')?[\'correlationId\'])'
+                        CorrelationId: '@outputs(\'ComposeHttpContext\')?[\'correlationId\']'
+                        Label: '@concat(\'${receiverSubject}\', \'.\', outputs(\'ComposeHttpContext\')?[\'webhookRoutes\']?[outputs(\'ComposeHttpContext\')?[\'routeKey\']]?.service, \'.\', outputs(\'ComposeHttpContext\')?[\'correlationId\'])'
                         Properties: {
-                          Domain: '@outputs(\'ComposeIngressContext\')?[\'webhookRoutes\']?[outputs(\'ComposeIngressContext\')?[\'routeKey\']]?.domain'
-                          Action: '@outputs(\'ComposeIngressContext\')?[\'webhookRoutes\']?[outputs(\'ComposeIngressContext\')?[\'routeKey\']]?.action'
-                          Service: '@outputs(\'ComposeIngressContext\')?[\'webhookRoutes\']?[outputs(\'ComposeIngressContext\')?[\'routeKey\']]?.service'
-                          Version: '@outputs(\'ComposeIngressContext\')?[\'webhookRoutes\']?[outputs(\'ComposeIngressContext\')?[\'routeKey\']]?.version'
-                          correlationId: '@outputs(\'ComposeIngressContext\')?[\'correlationId\']'
+                          Domain: '@outputs(\'ComposeHttpContext\')?[\'webhookRoutes\']?[outputs(\'ComposeHttpContext\')?[\'routeKey\']]?.domain'
+                          Action: '@outputs(\'ComposeHttpContext\')?[\'webhookRoutes\']?[outputs(\'ComposeHttpContext\')?[\'routeKey\']]?.action'
+                          Service: '@outputs(\'ComposeHttpContext\')?[\'webhookRoutes\']?[outputs(\'ComposeHttpContext\')?[\'routeKey\']]?.service'
+                          Version: '@outputs(\'ComposeHttpContext\')?[\'webhookRoutes\']?[outputs(\'ComposeHttpContext\')?[\'routeKey\']]?.version'
+                          correlationId: '@outputs(\'ComposeHttpContext\')?[\'correlationId\']'
                         }
                       }
                       path: '/@{encodeURIComponent(\'${orchestratorTopicName}\')}/messages'
@@ -336,20 +336,20 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                         }
                       }
                       method: 'post'
-                    body: [
-                      {
-                        data: {
-                          businessFlow: businessFlow
-                          correlationId: '@{outputs(\'ComposeIngressContext\')?[\'correlationId\']}'
-                          logicAppName: logicAppName
-                          partnerKey: '@{outputs(\'ComposeIngressContext\')?[\'partnerKey\']}'
-                          resourceGroup: resourceGroup().name
-                          routeKey: '@{outputs(\'ComposeIngressContext\')?[\'routeKey\']}'
-                          runid: '@{workflow()[\'run\'][\'name\']}'
-                          subscriptionId: subscription().subscriptionId
-                          webhookType: '@{outputs(\'ComposeIngressContext\')?[\'webhookType\']}'
-                          workflow: '@{workflow()[\'name\']}'
-                        }
+                      body: [
+                        {
+                          data: {
+                            businessFlow: businessFlow
+                            correlationId: '@{outputs(\'ComposeHttpContext\')?[\'correlationId\']}'
+                            logicAppName: logicAppName
+                            partnerKey: '@{outputs(\'ComposeHttpContext\')?[\'partnerKey\']}'
+                            resourceGroup: resourceGroup().name
+                            routeKey: '@{outputs(\'ComposeHttpContext\')?[\'routeKey\']}'
+                            runid: '@{workflow()[\'run\'][\'name\']}'
+                            subscriptionId: subscription().subscriptionId
+                            webhookType: '@{outputs(\'ComposeHttpContext\')?[\'webhookType\']}'
+                            workflow: '@{workflow()[\'name\']}'
+                          }
                           dataVersion: '1'
                           eventType: 'Trigger Successful'
                           id: '@{guid()}'
@@ -368,16 +368,16 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                         'Succeeded'
                       ]
                     }
-                  inputs: {
-                    statusCode: 202
-                    body: {
-                      status: 'Accepted'
-                      correlationId: '@outputs(\'ComposeIngressContext\')?[\'correlationId\']'
-                      receiver: receiverSubject
-                      routeKey: '@outputs(\'ComposeIngressContext\')?[\'routeKey\']'
+                    inputs: {
+                      statusCode: 202
+                      body: {
+                        status: 'Accepted'
+                        correlationId: '@outputs(\'ComposeHttpContext\')?[\'correlationId\']'
+                        receiver: receiverSubject
+                        routeKey: '@outputs(\'ComposeHttpContext\')?[\'routeKey\']'
+                      }
                     }
                   }
-                }
                 }
               }
             }

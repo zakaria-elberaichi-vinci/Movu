@@ -31,7 +31,8 @@
       "action": "Send",
       "service": "IDocAsync",
       "version": "1.0",
-      "topicName": "sbst-pubsub-app-integration-dev01"
+      "topicName": "sbst-pubsub-app-integration-dev01",
+      "messageType": "WMTCID03"
     }
   }
 }
