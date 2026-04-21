@@ -8,7 +8,6 @@ param logicAppResources = {
   resourceGroup: 'rg-appint-dev-we-lw'
   serviceBus: {
     messageVersion: '1.0'
-    sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-dev01'
     orchestrator: {
       subscriptionName: 'orchestrator-servicebus'
     }

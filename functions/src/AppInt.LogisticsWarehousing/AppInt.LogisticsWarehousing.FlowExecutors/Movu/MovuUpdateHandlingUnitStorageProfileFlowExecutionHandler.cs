@@ -212,7 +212,6 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler
     {
         var controlRecord = idocElement.Element("EDI_DC40") ?? idocElement.Descendants("EDI_DC40").FirstOrDefault();
         var messageType = Normalize(controlRecord?.Element("MESTYP")?.Value) ?? string.Empty;
-        var receiverPort = Normalize(controlRecord?.Element("RCVPOR")?.Value) ?? string.Empty;
         var idocType = Normalize(controlRecord?.Element("IDOCTYP")?.Value) ?? string.Empty;
         var receiverPartner = Normalize(controlRecord?.Element("RCVPRN")?.Value) ?? string.Empty;
 
@@ -221,12 +220,13 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler
             ["idocNumber"] = Normalize(controlRecord?.Element("DOCNUM")?.Value) ?? string.Empty,
             ["BusinessProcessIdType1"] = "messageType",
             ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessIdType2"] = "receiverPort",
-            ["BusinessProcessId2"] = receiverPort,
-            ["BusinessProcessIdType3"] = "idocType",
-            ["BusinessProcessId3"] = idocType,
-            ["BusinessProcessIdType4"] = "RCVPRN",
-            ["BusinessProcessId4"] = receiverPartner.ToLowerInvariant()
+            ["BusinessProcessIdType2"] = "idocType",
+            ["BusinessProcessId2"] = idocType,
+            ["BusinessProcessIdType3"] = "RCVPRN",
+            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
+            ["BusinessProcessIdType4"] = "flowKey",
+            ["BusinessProcessId4"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile,
+            ["flowKey"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile
         };
     }
 

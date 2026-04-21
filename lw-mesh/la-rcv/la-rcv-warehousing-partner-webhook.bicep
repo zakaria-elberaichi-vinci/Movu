@@ -162,6 +162,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
             }
             ComposeHttpContext: {
               type: 'Compose'
+              description: 'Normaliseert de inkomende webhook naar een vaste context (routeKey, blob-pad en service bus content). De routeKey bepaalt in ValidateWebhookRoute welke domain/action/service/version doorgestuurd wordt; de orchestrator gebruikt die velden nadien om de juiste flowKey uit Cosmos te selecteren.'
               runAfter: {
                 ParseRequest: [
                   'Succeeded'

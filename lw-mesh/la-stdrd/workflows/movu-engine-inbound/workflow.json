@@ -92,11 +92,19 @@
                 "type": "object",
                 "properties": {
                   "status": { "type": "string" },
-                  "message": { "type": "string" },
+                  "executedAtUtc": { "type": "string" },
+                  "error": { "type": "object" },
+                  "correlationId": { "type": "string" },
+                  "traceId": { "type": "string" },
+                  "timestampUtc": { "type": "string" },
+                  "traces": { "type": "array" },
+                  "trackedProperties": { "type": "object" },
                   "result": {
                     "type": "object",
                     "properties": {
                       "success": { "type": "boolean" },
+                      "errorCode": { "type": "string" },
+                      "errorMessage": { "type": "string" },
                       "messageType": { "type": "string" },
                       "basicType": { "type": "string" },
                       "confirmationCount": { "type": "integer" },
@@ -123,11 +131,10 @@
                         },
                         "required": ["domain", "action", "service", "version", "topicName"]
                       }
-                    },
-                    "required": ["messageType", "content", "sBProps"]
+                    }
                   }
                 },
-                "required": ["status", "result"]
+                "required": ["status"]
               }
             },
             "runAfter": {
@@ -151,7 +158,7 @@
                   "runStatus": "Failed",
                   "runError": {
                     "code": "FLOW_EXECUTION_FAILED",
-                    "message": "@body('ParseFlowResponse')?['message']"
+                    "message": "@{if(empty(body('ParseFlowResponse')?['result']?['errorMessage']), if(empty(body('ParseFlowResponse')?['error']?['message']), 'Flow execution failed.', string(body('ParseFlowResponse')?['error']?['message'])), string(body('ParseFlowResponse')?['result']?['errorMessage']))}"
                   }
                 }
               }
@@ -161,25 +168,41 @@
               "ParseFlowResponse": ["SUCCEEDED"]
             }
           },
-          "SendServiceBusMessage": {
-            "type": "ServiceProvider",
-            "inputs": {
-              "parameters": {
-                "entityName": "@body('ParseFlowResponse')['result']['sBProps']['topicName']",
-                "message": {
-                  "contentData": "@body('ParseFlowResponse')['result']['content']",
-                  "contentType": "application/json",
-                  "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
-                  "messageId": "@guid()",
-                  "label": "@body('ParseFlowResponse')['result']['messageType']",
-                  "userProperties": "@body('ParseFlowResponse')['result']['sBProps']"
-                }
-              },
-              "serviceProviderConfiguration": {
-                "connectionName": "serviceBus",
-                "operationId": "sendMessage",
-                "serviceProviderId": "/serviceProviders/serviceBus"
+          "CheckServiceBusMessage": {
+            "type": "If",
+            "expression": {
+              "not": {
+                "equals": [
+                  "@empty(body('ParseFlowResponse')?['result']?['sBProps'])",
+                  true
+                ]
               }
+            },
+            "actions": {
+              "SendServiceBusMessage": {
+                "type": "ServiceProvider",
+                "inputs": {
+                  "parameters": {
+                    "entityName": "@body('ParseFlowResponse')?['result']?['sBProps']?['topicName']",
+                    "message": {
+                      "contentData": "@body('ParseFlowResponse')?['result']?['content']",
+                      "contentType": "application/json",
+                      "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
+                      "messageId": "@guid()",
+                      "label": "@body('ParseFlowResponse')?['result']?['messageType']",
+                      "userProperties": "@body('ParseFlowResponse')?['result']?['sBProps']"
+                    }
+                  },
+                  "serviceProviderConfiguration": {
+                    "connectionName": "serviceBus",
+                    "operationId": "sendMessage",
+                    "serviceProviderId": "/serviceProviders/serviceBus"
+                  }
+                }
+              }
+            },
+            "else": {
+              "actions": {}
             },
             "runAfter": {
               "ValidateFlowStatus": ["SUCCEEDED"]
@@ -215,7 +238,7 @@
               }
             },
             "runAfter": {
-              "SendServiceBusMessage": ["SUCCEEDED"]
+              "CheckServiceBusMessage": ["SUCCEEDED"]
             }
           }
         },
@@ -262,7 +285,7 @@
               "runStatus": "Failed",
               "runError": {
                 "code": "ENGINE_FAILED",
-                "message": "LW mesh inbound engine failed."
+                "message": "@{if(empty(actions('CallFlowFunction')?['outputs']?['body']?['result']?['errorMessage']), if(empty(actions('CallFlowFunction')?['outputs']?['body']?['error']?['message']), 'LW mesh inbound engine failed.', string(actions('CallFlowFunction')?['outputs']?['body']?['error']?['message'])), string(actions('CallFlowFunction')?['outputs']?['body']?['result']?['errorMessage']))}"
               }
             },
             "runAfter": {
