@@ -55,7 +55,7 @@ public sealed class ExecuteFlowFunction
         contentType: "application/json",
         bodyType: typeof(FlowExecutionRequest),
         Required = true,
-        Description = "Flow request contract containing flowKey, optional input payload, and optional options and metadata dictionaries. For XML-based flows such as MovuIdOrderLines, input must be supplied as a blob reference using accountName/fullFilePath/container/folderPath/fileName, matching the flow contract.")]
+        Description = "Flow request contract containing flowKey, optional input payload, and optional options and metadata dictionaries. When input is provided as a blob reference (accountName/fullFilePath/container/folderPath/fileName), the blob payload is fetched before execution. Existing XML-based flows require a blob reference input.")]
     [OpenApiResponseWithBody(
         statusCode: HttpStatusCode.OK,
         contentType: "application/json",

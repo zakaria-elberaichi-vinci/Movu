@@ -201,12 +201,27 @@ public sealed class FlowExecutionService : IFlowExecutionService
         IFlowExecutionHandler handler,
         CancellationToken cancellationToken)
     {
-        if (input is null || GetHandlerInputType(handler) != typeof(XDocument))
+        if (input is null)
         {
             return input;
         }
 
-        if (!TryGetBlobStorageReference(input.Value, out var reference))
+        if (TryGetBlobStorageReference(input.Value, out var reference))
+        {
+            var normalizedReference = NormalizeReference(reference, "input");
+
+            try
+            {
+                var payload = await _blobStorageGateway.ReadTextAsync(normalizedReference, cancellationToken);
+                return ConvertBlobPayloadToFlowInput(payload, handler);
+            }
+            catch (MappingPlatformException exception)
+            {
+                throw TranslateMappingException(exception);
+            }
+        }
+
+        if (GetHandlerInputType(handler) == typeof(XDocument))
         {
             throw new FlowRequestValidationException(
                 "The flow request is invalid.",
@@ -217,16 +232,29 @@ public sealed class FlowExecutionService : IFlowExecutionService
                 ]);
         }
 
-        var normalizedReference = NormalizeReference(reference, "input");
+        return input;
+    }
+
+    private static JsonElement ConvertBlobPayloadToFlowInput(string payload, IFlowExecutionHandler handler)
+    {
+        if (GetHandlerInputType(handler) == typeof(XDocument))
+        {
+            return JsonSerializer.SerializeToElement(payload, MapperJsonSerializer.Options);
+        }
 
         try
         {
-            var payload = await _blobStorageGateway.ReadTextAsync(normalizedReference, cancellationToken);
-            return JsonSerializer.SerializeToElement(payload, MapperJsonSerializer.Options);
+            return JsonSerializer.Deserialize<JsonElement>(payload, MapperJsonSerializer.Options);
         }
-        catch (MappingPlatformException exception)
+        catch (JsonException)
         {
-            throw TranslateMappingException(exception);
+            throw new FlowRequestValidationException(
+                "The flow request is invalid.",
+                [
+                    new ErrorDetail(
+                        "input",
+                        $"The blob content for flow '{handler.FlowKey}' must contain valid JSON.")
+                ]);
         }
     }
 

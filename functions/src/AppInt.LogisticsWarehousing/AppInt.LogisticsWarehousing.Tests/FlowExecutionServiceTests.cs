@@ -23,6 +23,8 @@ public sealed class FlowExecutionServiceTests
     private const string MovuOrdersBaseUrl = "https://test-movu-apim.azure-api.net/movu-outbound/api/v3/orders";
     private const string ClaimCheckStorageAccountName = "staappintegrationdev01";
     private const string ClaimCheckContainerName = "movu-flow";
+    private const string IncomingWebhookContainerName = "incoming-webhooks";
+    private const string IncomingWebhookFolderPath = "movu/wmtoco/20260421";
 
     [Fact]
     public async Task ExecuteAsync_Should_Reject_Raw_XDocument_Input()
@@ -206,20 +208,32 @@ public sealed class FlowExecutionServiceTests
     public async Task ExecuteAsync_Should_Map_Movu_Wmtoco_Notifications_And_Return_TrackedProperties_And_SbProps()
     {
         var blobStorageGateway = new InMemoryBlobStorageGateway();
+        const string sourceFileName = "movu-wmtoco-orderline-rejected-input.json";
+        blobStorageGateway.SeedText(
+            ClaimCheckStorageAccountName,
+            IncomingWebhookContainerName,
+            IncomingWebhookFolderPath,
+            sourceFileName,
+            FixtureResourceLoader.LoadText($"Fixtures/Inputs/movu_wmtoco/{sourceFileName}"));
+
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
         var metadata = new RequestExecutionMetadata("corr-movu-wmtoco", "trace-movu-wmtoco");
-        var input = JsonSerializer.Deserialize<JsonElement>(
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/movu_wmtoco/movu-wmtoco-orderline-rejected-input.json"));
 
         var outcome = await executionService.ExecuteAsync(
             new FlowExecutionRequest
             {
                 FlowKey = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
-                Input = input,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = ClaimCheckStorageAccountName,
+                    container = IncomingWebhookContainerName,
+                    folderPath = IncomingWebhookFolderPath,
+                    fileName = sourceFileName
+                }),
                 Metadata = new Dictionary<string, string>
                 {
-                    ["sourceFileName"] = "movu-wmtoco-orderline-rejected-input.json"
+                    ["sourceFileName"] = sourceFileName
                 }
             },
             metadata,
@@ -273,20 +287,32 @@ public sealed class FlowExecutionServiceTests
     public async Task ExecuteAsync_Should_Map_Movu_Wmtoco_Processed_Notification_Successfully()
     {
         var blobStorageGateway = new InMemoryBlobStorageGateway();
+        const string sourceFileName = "movu-wmtoco-orderline-processed-input.json";
+        blobStorageGateway.SeedText(
+            ClaimCheckStorageAccountName,
+            IncomingWebhookContainerName,
+            IncomingWebhookFolderPath,
+            sourceFileName,
+            FixtureResourceLoader.LoadText($"Fixtures/Inputs/movu_wmtoco/{sourceFileName}"));
+
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
         var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
         var metadata = new RequestExecutionMetadata("corr-movu-wmtoco-processed", "trace-movu-wmtoco-processed");
-        var input = JsonSerializer.Deserialize<JsonElement>(
-            FixtureResourceLoader.LoadText("Fixtures/Inputs/movu_wmtoco/movu-wmtoco-orderline-processed-input.json"));
 
         var outcome = await executionService.ExecuteAsync(
             new FlowExecutionRequest
             {
                 FlowKey = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
-                Input = input,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = ClaimCheckStorageAccountName,
+                    container = IncomingWebhookContainerName,
+                    folderPath = IncomingWebhookFolderPath,
+                    fileName = sourceFileName
+                }),
                 Metadata = new Dictionary<string, string>
                 {
-                    ["sourceFileName"] = "movu-wmtoco-orderline-processed-input.json"
+                    ["sourceFileName"] = sourceFileName
                 }
             },
             metadata,
