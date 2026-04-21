@@ -82,8 +82,6 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     flowExecuteFunctionResourceGroupName: functionAppResourceGroupName
     flowExecuteFunctionRoute: 'flows/execute'
     resourceInfix: catalog.outputs.infra.naming.infix
-    sapEngineInboundSubscriptionName: serviceBusMesh.outputs.sapEngineInboundSubscriptionName
-    sapEngineOutboundSubscriptionName: serviceBusMesh.outputs.sapEngineOutboundSubscriptionName
     storageAccountName: storageAccount.outputs.name
     uamiResourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
     userAssignedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
@@ -126,7 +124,6 @@ module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
     engineTopicName: engineTopicName
     orchestratorSubscriptionName: logicAppResources.serviceBus.orchestrator.subscriptionName
     orchestratorTopicName: orchestratorTopicName
-    sapForwardTopicName: logicAppResources.serviceBus.sapForwardTopicName
     serviceBusNamespaceName: catalog.outputs.serviceBus.name
     serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
   }

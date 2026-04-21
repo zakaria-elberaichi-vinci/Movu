@@ -145,7 +145,6 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
     {
         var controlRecord = idoc.ControlRecord;
         var messageType = Normalize(controlRecord?.MessageType) ?? string.Empty;
-        var receiverPort = Normalize(controlRecord?.ReceiverPort) ?? string.Empty;
         var idocType = Normalize(controlRecord?.IdocType) ?? string.Empty;
         var receiverPartner = Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
 
@@ -154,12 +153,17 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
             ["idocNumber"] = Normalize(controlRecord?.DocNum) ?? string.Empty,
             ["BusinessProcessIdType1"] = "messageType",
             ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessIdType2"] = "receiverPort",
-            ["BusinessProcessId2"] = receiverPort,
-            ["BusinessProcessIdType3"] = "idocType",
-            ["BusinessProcessId3"] = idocType,
-            ["BusinessProcessIdType4"] = "RCVPRN",
-            ["BusinessProcessId4"] = receiverPartner.ToLowerInvariant(),
+            ["BusinessProcessIdType2"] = "idocType",
+            ["BusinessProcessId2"] = idocType,
+            ["BusinessProcessIdType3"] = "RCVPRN",
+            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
+            ["BusinessProcessIdType4"] = "flowKey",
+            ["BusinessProcessId4"] = FlowExecutionKeys.MovuCancelOrderLine,
+            ["BusinessProcessIdType5"] = "orderId",
+            ["BusinessProcessId5"] = orderId ?? string.Empty,
+            ["BusinessProcessIdType6"] = "orderLineId",
+            ["BusinessProcessId6"] = orderLineId ?? string.Empty,
+            ["flowKey"] = FlowExecutionKeys.MovuCancelOrderLine,
             ["orderId"] = orderId ?? string.Empty,
             ["orderLineId"] = orderLineId ?? string.Empty
         };

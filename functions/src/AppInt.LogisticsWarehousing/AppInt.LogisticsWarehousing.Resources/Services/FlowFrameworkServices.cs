@@ -177,7 +177,9 @@ public sealed class FlowExecutionService : IFlowExecutionService
 
             throw new FlowExecutionException(
                 registration.Definition.FlowKey,
-                $"The flow '{registration.Definition.FlowKey}' failed unexpectedly.",
+                string.IsNullOrWhiteSpace(exception.Message)
+                    ? $"The flow '{registration.Definition.FlowKey}' failed unexpectedly."
+                    : exception.Message,
                 context.Traces,
                 context.TrackedProperties,
                 exception);
@@ -499,6 +501,23 @@ public sealed class FlowResponseFactory : IFlowResponseFactory
             }
         }
 
+        object? result = null;
+        var flowKey = details.FirstOrDefault(detail =>
+            string.Equals(detail.Target, "flowKey", StringComparison.OrdinalIgnoreCase))?.Value;
+        var shouldIncludeResult = !string.Equals(
+            flowKey,
+            FlowExecutionKeys.MovuIdOrderLines,
+            StringComparison.OrdinalIgnoreCase);
+
+        if (shouldIncludeResult)
+        {
+            result = new FlowErrorResult(
+                Success: false,
+                ErrorCode: code,
+                ErrorMessage: message,
+                Details: details);
+        }
+
         return new FlowErrorResponse
         {
             Error = new ErrorDescriptor(code, message, details),
@@ -506,7 +525,8 @@ public sealed class FlowResponseFactory : IFlowResponseFactory
             TraceId = executionMetadata.TraceId,
             TimestampUtc = DateTimeOffset.UtcNow,
             Traces = traces,
-            TrackedProperties = trackedProperties
+            TrackedProperties = trackedProperties,
+            Result = result
         };
     }
 }
