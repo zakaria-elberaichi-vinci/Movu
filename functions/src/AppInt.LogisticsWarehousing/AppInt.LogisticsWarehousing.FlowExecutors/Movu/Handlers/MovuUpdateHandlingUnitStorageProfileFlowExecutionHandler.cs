@@ -38,8 +38,7 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler : F
 
         var updates = MapSegmentsToUpdates(idocElement, context);
         context.AddTrace("Mapped SAP WMMBXY IDOC to Movu handling unit storage profile updates", data: new Dictionary<string, string> { ["updateCount"] = updates.Count.ToString() });
-        if (updates.Count == 0)
-            context.AddTrace("No eligible WMMBXY segments found for handling unit storage profile updates.", level: "Warning");
+        if (updates.Count == 0) context.AddTrace("No eligible WMMBXY segments found for handling unit storage profile updates.", level: "Warning");
 
         var requestPayload = MovuJsonSerializer.Serialize(updates);
         context.AddTrace("Serialized Movu handling unit storage profile updates to JSON", data: new Dictionary<string, string> { ["jsonLength"] = requestPayload.Length.ToString(CultureInfo.InvariantCulture) });
@@ -51,10 +50,7 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler : F
             context.AddTrace("Sending handling unit storage profile patch to Movu outbound API via APIM", data: new Dictionary<string, string> { ["handlingUnitId"] = update.HandlingUnitId });
 
             MovuApiResponse patchResponse;
-            try
-            {
-                patchResponse = await _apiClient.PatchHandlingUnitStorageProfileAsync(update.HandlingUnitId, patchBody, cancellationToken);
-            }
+            try { patchResponse = await _apiClient.PatchHandlingUnitStorageProfileAsync(update.HandlingUnitId, patchBody, cancellationToken); }
             catch (HttpRequestException exception)
             {
                 _logger.LogError(exception, "Movu handling unit storage profile patch failed for handlingUnitId {HandlingUnitId}", update.HandlingUnitId);
@@ -67,22 +63,17 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler : F
         }
 
         return new MovuUpdateHandlingUnitStorageProfileFlowResult(
-            Success: true,
-            UpdatedHandlingUnitCount: updates.Count,
-            RequestPayload: requestPayload,
-            ResponsePayload: MovuJsonSerializer.Serialize(responses),
-            ExecutedAtUtc: requestedAt);
+            Success: true, UpdatedHandlingUnitCount: updates.Count, RequestPayload: requestPayload,
+            ResponsePayload: MovuJsonSerializer.Serialize(responses), ExecutedAtUtc: requestedAt);
     }
 
     private static List<HandlingUnitStorageProfilePatchRequest> MapSegmentsToUpdates(XElement idocElement, FlowExecutionContext context)
     {
         var updates = new List<HandlingUnitStorageProfilePatchRequest>();
-
         foreach (var segment in idocElement.Descendants("E1MBXYI"))
         {
             var postingIndicator = Normalize(segment.Element("SHKZG")?.Value);
-            if (!string.Equals(postingIndicator, "S", StringComparison.OrdinalIgnoreCase))
-                continue;
+            if (!string.Equals(postingIndicator, "S", StringComparison.OrdinalIgnoreCase)) continue;
 
             var handlingUnitId = FirstNonEmpty(
                 Normalize(segment.Element("Z1MBXYI")?.Element("EXIDV")?.Value),
@@ -95,12 +86,9 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler : F
 
             var storageProfile = new Dictionary<string, object> { ["quality"] = MapQuality(Normalize(segment.Element("INSMK")?.Value)) };
             var bestBefore = ParseBestBeforeUtc(Normalize(segment.Element("VFDAT")?.Value));
-            if (!string.IsNullOrWhiteSpace(bestBefore))
-                storageProfile["bestBefore"] = bestBefore;
-
+            if (!string.IsNullOrWhiteSpace(bestBefore)) storageProfile["bestBefore"] = bestBefore;
             updates.Add(new HandlingUnitStorageProfilePatchRequest(handlingUnitId, storageProfile));
         }
-
         return updates;
     }
 
@@ -109,12 +97,8 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler : F
 
     private static string? ParseBestBeforeUtc(string? sapDate)
     {
-        if (string.IsNullOrWhiteSpace(sapDate) || sapDate == "00000000")
-            return null;
-
-        if (!DateTime.TryParseExact(sapDate, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate))
-            return null;
-
+        if (string.IsNullOrWhiteSpace(sapDate) || sapDate == "00000000") return null;
+        if (!DateTime.TryParseExact(sapDate, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsedDate)) return null;
         var utcDate = new DateTimeOffset(parsedDate.Year, parsedDate.Month, parsedDate.Day, 0, 0, 0, TimeSpan.Zero);
         return utcDate.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
     }
@@ -125,31 +109,19 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler : F
         var messageType = Normalize(controlRecord?.Element("MESTYP")?.Value) ?? string.Empty;
         var idocType = Normalize(controlRecord?.Element("IDOCTYP")?.Value) ?? string.Empty;
         var receiverPartner = Normalize(controlRecord?.Element("RCVPRN")?.Value) ?? string.Empty;
-
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["idocNumber"] = Normalize(controlRecord?.Element("DOCNUM")?.Value) ?? string.Empty,
-            ["BusinessProcessIdType1"] = "messageType",
-            ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessIdType2"] = "idocType",
-            ["BusinessProcessId2"] = idocType,
-            ["BusinessProcessIdType3"] = "RCVPRN",
-            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
-            ["BusinessProcessIdType4"] = "flowKey",
-            ["BusinessProcessId4"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile,
-            ["flowKey"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile
+            ["idocNumber"] = Normalize(controlRecord?.Element("DOCNUM")?.Value) ?? string.Empty, ["BusinessProcessIdType1"] = "messageType", ["BusinessProcessId1"] = messageType,
+            ["BusinessProcessIdType2"] = "idocType", ["BusinessProcessId2"] = idocType, ["BusinessProcessIdType3"] = "RCVPRN", ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
+            ["BusinessProcessIdType4"] = "flowKey", ["BusinessProcessId4"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile, ["flowKey"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile
         };
     }
 
     private static XElement? GetIdocElement(XDocument idocDocument)
     {
         var root = idocDocument.Root;
-        if (root is null)
-            return null;
-
-        if (root.Name.LocalName == "IDOC")
-            return root;
-
+        if (root is null) return null;
+        if (root.Name.LocalName == "IDOC") return root;
         return root.Element("IDOC") ?? root;
     }
 
@@ -157,10 +129,7 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler : F
 
     private static string? FirstNonEmpty(params string?[] values)
     {
-        foreach (var value in values)
-            if (!string.IsNullOrWhiteSpace(value))
-                return value.Trim();
-
+        foreach (var value in values) if (!string.IsNullOrWhiteSpace(value)) return value.Trim();
         return null;
     }
 
