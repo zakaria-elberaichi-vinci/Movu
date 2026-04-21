@@ -120,7 +120,13 @@
                           "version": { "type": "string" },
                           "topicName": { "type": "string" }
                         },
-                        "required": ["domain", "action", "service", "version", "topicName"]
+                        "required": [
+                          "domain",
+                          "action",
+                          "service",
+                          "version",
+                          "topicName"
+                        ]
                       }
                     },
                     "required": ["messageType", "content", "sBProps"]
@@ -137,10 +143,7 @@
             "type": "If",
             "expression": {
               "not": {
-                "equals": [
-                  "@body('ParseFlowResponse')?['status']",
-                  "Succeeded"
-                ]
+                "equals": ["@body('ParseFlowResponse')?['status']", "Succeeded"]
               }
             },
             "actions": {
