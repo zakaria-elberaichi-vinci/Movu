@@ -249,7 +249,8 @@ public sealed class FlowExecutionServiceTests
         result.IdocXml.Should().Contain("<NLPLA>MOVUREJECT</NLPLA>");
         result.Content.BlobFilePath.Should().StartWith($"{ClaimCheckContainerName}/{FlowExecutionKeys.MovuWmtocoToSapWmtoco}/{result.ExecutedAtUtc:yyyyMMdd}/");
         result.Content.BlobFileName.Should().EndWith(".xml");
-        result.SBProps.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0", "sbst-pubsub-app-integration-dev01"));
+        result.Content.BusinessFlow.Should().Be("bemovu1120");
+        result.SBProps.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0", "sbst-pubsub-app-integration-dev01", "WMTCID03"));
 
         var writtenBlob = blobStorageGateway.GetText(new BlobStorageReference
         {
@@ -281,6 +282,7 @@ public sealed class FlowExecutionServiceTests
         var sbProps = jsonDocument.RootElement.GetProperty("result").GetProperty("sBProps");
         sbProps.GetProperty("domain").GetString().Should().Be("SAP");
         sbProps.GetProperty("topicName").GetString().Should().Be("sbst-pubsub-app-integration-dev01");
+        sbProps.GetProperty("messageType").GetString().Should().Be("WMTCID03");
     }
 
     [Fact]
@@ -328,6 +330,7 @@ public sealed class FlowExecutionServiceTests
         result.IdocXml.Should().Contain("<ARCKEY xmlns=\"http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/\">PENDING_CORRELATION</ARCKEY>");
         result.Content.BlobFilePath.Should().StartWith($"{ClaimCheckContainerName}/{FlowExecutionKeys.MovuWmtocoToSapWmtoco}/{result.ExecutedAtUtc:yyyyMMdd}/");
         result.Content.BlobFileName.Should().EndWith(".xml");
+        result.Content.BusinessFlow.Should().Be("bemovu1120");
         outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
             "Received Movu webhook notification input",
             "Mapping Movu webhook notifications to SAP WMTOCO confirmation IDOC",

@@ -122,6 +122,7 @@ module functionApp 'br/public:avm/res/web/site:0.15.1' = {
       MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityDetails.outputs.clientId
       MapperPlatform__ContractVersion: logisticsWarehousingSettings.contractVersion
       environment: environment
+      businessFlow: 'bemovu1120'
       MovuApimGatewayUrl: movuApimGatewayUrl
       MovuApimSubscriptionKey: movuApimSubscriptionKey
     }, logisticsWarehousingSettings.functionAppEnvVar)

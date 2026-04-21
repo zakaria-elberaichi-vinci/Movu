@@ -21,7 +21,8 @@ internal static class TestServiceProviderFactory
         {
             ["MovuApimGatewayUrl"] = "https://test-movu-apim.azure-api.net",
             ["MovuApimSubscriptionKey"] = "test-subscription-key",
-            ["environment"] = "dev"
+            ["environment"] = "dev",
+            ["businessFlow"] = "bemovu1120"
         };
 
         configValues["MapperPlatform:Storage:DefaultAccountName"] = defaultAccountName ?? "staappintegrationdev01";

@@ -147,14 +147,16 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
             IdocXml = serializedIdocXml,
             Content = new ClaimCheckContent(
                 claimCheckReference.FullFilePath!,
-                claimCheckReference.FileName!),
+                claimCheckReference.FileName!,
+                ResolveBusinessFlow()),
             ExecutedAtUtc = executedAtUtc,
             SBProps = new ServiceBusProperties(
                 Domain: "SAP",
                 Action: "Send",
                 Service: "IDocAsync",
                 Version: "1.0",
-                TopicName: BuildIntegrationTopicName())
+                TopicName: BuildIntegrationTopicName(),
+                MessageType: BasicType)
         };
     }
 
@@ -389,6 +391,17 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
         }
 
         return "mapped.xml";
+    }
+
+    private string ResolveBusinessFlow()
+    {
+        var businessFlow = _configuration["businessFlow"]?.Trim();
+        if (!string.IsNullOrWhiteSpace(businessFlow))
+        {
+            return businessFlow;
+        }
+
+        return SenderPartnerName.ToLowerInvariant();
     }
 
     private static string FirstNonEmpty(params string?[] values)

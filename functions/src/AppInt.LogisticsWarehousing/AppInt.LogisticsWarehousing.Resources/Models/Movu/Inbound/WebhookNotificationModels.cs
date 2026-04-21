@@ -75,11 +75,13 @@ public sealed class MovuWmtocoToSapWmtocoFlowResult
 
 public sealed record ClaimCheckContent(
     [property: JsonPropertyName("blob-filePath")] string BlobFilePath,
-    [property: JsonPropertyName("blob-fileName")] string BlobFileName);
+    [property: JsonPropertyName("blob-fileName")] string BlobFileName,
+    [property: JsonPropertyName("businessFlow")] string BusinessFlow);
 
 public sealed record ServiceBusProperties(
     string Domain,
     string Action,
     string Service,
     string Version,
-    string TopicName);
+    string TopicName,
+    string MessageType);
