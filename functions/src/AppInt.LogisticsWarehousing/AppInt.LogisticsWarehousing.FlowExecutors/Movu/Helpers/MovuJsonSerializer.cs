@@ -1,7 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 
 public static class MovuJsonSerializer
 {
