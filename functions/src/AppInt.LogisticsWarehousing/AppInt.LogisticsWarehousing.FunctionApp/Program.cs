@@ -26,6 +26,7 @@ var host = new HostBuilder()
             .AddSingleton<IMovuOutboundOrderUpsertService, MovuOutboundOrderUpsertService>()
             .AddSingleton<IMovuOutboundOrderCancellationService, MovuOutboundOrderCancellationService>()
             .AddSingleton<IMovuOutboundHandlingUnitStorageProfileService, MovuOutboundHandlingUnitStorageProfileService>()
+            .AddSingleton<IMovuOutboundHandlingUnitsQueryService, MovuOutboundHandlingUnitsQueryService>()
             .AddGenericMapperPlatform(context.Configuration)
             .AddFlowExecutionHandlers(typeof(MovuIdOrderLinesFlowExecutionHandler).Assembly)
             .AddMappingExecutionHandlers(typeof(JsonWebhookNotificationToWmTocoMappingHandler).Assembly);

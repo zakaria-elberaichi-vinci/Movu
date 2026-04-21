@@ -841,6 +841,213 @@ public sealed class FlowExecutionServiceTests
     }
 
     [Fact]
+    public async Task ExecuteAsync_Should_Map_Full_HandlingUnits_Zsaldi_When_Exidv_Is_Empty()
+    {
+        var requestXml = BuildZsaldiRequestIdoc(
+            docNum: "0000000224041619",
+            exidv: string.Empty);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "zsaldi-full.xml", requestXml);
+
+        var requests = new List<(string Method, string Url, string? SubscriptionKey)>();
+        var responseBody = """
+            [
+              {
+                "id": "HU-20001",
+                "storageProfile": {
+                  "stockId": "12345-EA-BATCH01",
+                  "quality": "A",
+                  "quantity": 10,
+                  "bestBefore": "2026-06-01T00:00:00Z"
+                }
+              },
+              {
+                "id": "HU-20002",
+                "storageProfile": {
+                  "stockId": "77-KG-BATCH02",
+                  "quality": "Q",
+                  "quantity": 5
+                }
+              },
+              {
+                "id": "HU-20003",
+                "storageProfile": {
+                  "stockId": "88-PL-BATCH03",
+                  "quality": "S",
+                  "quantity": "2"
+                }
+              }
+            ]
+            """;
+
+        var httpClientFactory = new StubHttpClientFactory(
+            CreateResponse(HttpStatusCode.OK, responseBody, "OK"),
+            onRequest: (request, _) =>
+            {
+                requests.Add((
+                    request.Method.Method,
+                    request.RequestUri?.ToString() ?? string.Empty,
+                    request.Headers.TryGetValues("Ocp-Apim-Subscription-Key", out var values) ? values.SingleOrDefault() : null));
+            });
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "zsaldi-full.xml"
+                }),
+                Metadata = new Dictionary<string, string>
+                {
+                    ["sourceFileName"] = "zsaldi-full.xml"
+                }
+            },
+            new RequestExecutionMetadata("corr-zsaldi-full", "trace-zsaldi-full"),
+            CancellationToken.None);
+
+        var result = outcome.Result.Should().BeOfType<MovuHandlingUnitsZsaldiFlowResult>().Subject;
+        result.Success.Should().BeTrue();
+        result.MessageType.Should().Be("ZSALDI");
+        result.RecordCount.Should().Be(3);
+        result.Content.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{result.ExecutedAtUtc:yyyyMMdd}/");
+        result.Content.BlobFileName.Should().EndWith(".xml");
+        result.SBProps.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0", "sbst-pubsub-app-integration-dev01", "ZSALDI"));
+
+        requests.Select(r => r.Method).Should().Equal("GET");
+        requests.Select(r => r.Url).Should().Equal($"{MovuHandlingUnitsBaseUrl}");
+        requests.Should().OnlyContain(r => r.SubscriptionKey == "test-subscription-key");
+
+        var writtenBlob = blobStorageGateway.GetText(new BlobStorageReference
+        {
+            AccountName = ClaimCheckStorageAccountName,
+            FullFilePath = result.Content.BlobFilePath
+        });
+
+        writtenBlob.Should().Contain("<ZSALDI>");
+        writtenBlob.Should().Contain("<ZZSALDI01>");
+        writtenBlob.Should().Contain("<EXIDV>HU-20001</EXIDV>");
+        writtenBlob.Should().Contain("<MATNR>000000000000012345</MATNR>");
+        writtenBlob.Should().Contain("<ALTME>EA</ALTME>");
+        writtenBlob.Should().Contain("<CHARG>BATCH01</CHARG>");
+        writtenBlob.Should().Contain("<CLABS>10</CLABS>");
+        writtenBlob.Should().Contain("<CINSM>5</CINSM>");
+        writtenBlob.Should().Contain("<SPEME>2</SPEME>");
+
+        outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041619");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("messageType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("ZSALDI");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("receiverPort");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("AZ_VARIOUS");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("idocType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("ZZSALDI01");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("RCVPRN");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("bemovu1120");
+        outcome.TrackedProperties.Should().ContainKey("queryMode").WhoseValue.Should().Be("full");
+        outcome.TrackedProperties.Should().ContainKey("handlingUnitId").WhoseValue.Should().Be(string.Empty);
+        outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
+            "Received SAP ZSALDI input",
+            "Fetching handling units from Movu outbound API via APIM",
+            "Received handling units from Movu outbound API",
+            "Mapping Movu handling units to SAP ZSALDI XML",
+            "Mapped Movu handling units to SAP ZSALDI XML",
+            "Sending mapped ZSALDI XML to blob storage",
+            "Mapped ZSALDI XML written to blob storage");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Map_Single_HandlingUnit_Zsaldi_When_Exidv_Is_Set()
+    {
+        var requestXml = BuildZsaldiRequestIdoc(
+            docNum: "0000000224041620",
+            exidv: "HU-30001");
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        blobStorageGateway.SeedText("testaccount", "input", "incoming/movu", "zsaldi-single.xml", requestXml);
+
+        var requests = new List<(string Method, string Url)>();
+        var responseBody = """
+            {
+              "id": "HU-30001",
+              "storageProfile": {
+                "stockId": "999-EA-BATCH99",
+                "quality": "A",
+                "quantity": 3,
+                "bestBefore": "2026-07-15T00:00:00Z"
+              }
+            }
+            """;
+
+        var httpClientFactory = new StubHttpClientFactory(
+            CreateResponse(HttpStatusCode.OK, responseBody, "OK"),
+            onRequest: (request, _) =>
+            {
+                requests.Add((
+                    request.Method.Method,
+                    request.RequestUri?.ToString() ?? string.Empty));
+            });
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = "testaccount",
+                    container = "input",
+                    folderPath = "incoming/movu",
+                    fileName = "zsaldi-single.xml"
+                }),
+                Metadata = new Dictionary<string, string>
+                {
+                    ["sourceFileName"] = "zsaldi-single.xml"
+                }
+            },
+            new RequestExecutionMetadata("corr-zsaldi-single", "trace-zsaldi-single"),
+            CancellationToken.None);
+
+        var result = outcome.Result.Should().BeOfType<MovuHandlingUnitsZsaldiFlowResult>().Subject;
+        result.RecordCount.Should().Be(1);
+
+        requests.Select(r => r.Method).Should().Equal("GET");
+        requests.Select(r => r.Url).Should().Equal($"{MovuHandlingUnitsBaseUrl}/HU-30001");
+
+        var writtenBlob = blobStorageGateway.GetText(new BlobStorageReference
+        {
+            AccountName = ClaimCheckStorageAccountName,
+            FullFilePath = result.Content.BlobFilePath
+        });
+
+        writtenBlob.Should().Contain("<EXIDV>HU-30001</EXIDV>");
+        writtenBlob.Should().Contain("<MATNR>000000000000000999</MATNR>");
+        writtenBlob.Should().Contain("<CLABS>3</CLABS>");
+
+        outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041620");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("receiverPort");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("AZ_VARIOUS");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("idocType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("ZZSALDI01");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("RCVPRN");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("bemovu1120");
+        outcome.TrackedProperties.Should().ContainKey("queryMode").WhoseValue.Should().Be("single");
+        outcome.TrackedProperties.Should().ContainKey("handlingUnitId").WhoseValue.Should().Be("HU-30001");
+    }
+
+    [Fact]
     public async Task FlowResponseFactory_Should_Create_Standardized_Success_For_Order_Outbound_Flow()
     {
         var idocXml = FixtureResourceLoader.LoadText(
@@ -1299,6 +1506,23 @@ public sealed class FlowExecutionServiceTests
     </E1MBXYI>" : string.Empty)}
   </IDOC>
 </ZWMMBXY01_EWMS>";
+
+    private static string BuildZsaldiRequestIdoc(string docNum, string exidv) =>
+        $@"<?xml version=""1.0"" encoding=""UTF-8""?>
+<ZZSALDI_REQUEST>
+  <IDOC>
+    <EDI_DC40>
+      <DOCNUM>{docNum}</DOCNUM>
+      <IDOCTYP>ZZSALDI01</IDOCTYP>
+      <MESTYP>ZSALDI</MESTYP>
+      <RCVPOR>AZ_VARIOUS</RCVPOR>
+      <RCVPRN>BEMOVU1120</RCVPRN>
+    </EDI_DC40>
+    <ZZSALDI01>
+      <EXIDV>{exidv}</EXIDV>
+    </ZZSALDI01>
+  </IDOC>
+</ZZSALDI_REQUEST>";
 
     private static string BuildMovuIdocWithControlRecord(string docNum, string betyp, string lznum) =>
         $@"<?xml version=""1.0"" encoding=""UTF-8""?>

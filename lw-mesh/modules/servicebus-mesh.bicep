@@ -28,13 +28,76 @@ param sapEngineInboundSubscriptionName string
 @description('Name of the SAP outbound subscription')
 param sapEngineOutboundSubscriptionName string
 
-@description('Routing configuration for all engine subscriptions')
-param serviceBusRoutes object
-
 var serviceBusSettings = {
   information: {
     name: serviceBusNamespaceName
     resourceGroup: serviceBusResourceGroupName
+  }
+}
+
+var serviceBusRoutes = {
+  movuOutbound: {
+    subscriptionName: 'movu-engine-outbound'
+    filter: {
+      domain: 'movu'
+      action: 'outbound'
+      service: 'wmtoid01'
+      version: '1.0'
+    }
+  }
+  movuOutboundCancel: {
+    subscriptionName: 'movu-engine-outbound-cancel'
+    filter: {
+      domain: 'movu'
+      action: 'outbound'
+      service: 'wmcaid01'
+      version: '1.0'
+    }
+  }
+  movuOutboundWmmbxy: {
+    subscriptionName: 'movu-engine-outbound-wmmbxy'
+    filter: {
+      domain: 'movu'
+      action: 'outbound'
+      service: 'wmmbxy'
+      version: '1.0'
+    }
+  }
+  movuOutboundZsaldi: {
+    subscriptionName: 'movu-engine-outbound-zsaldi'
+    filter: {
+      domain: 'movu'
+      action: 'outbound'
+      service: 'zsaldi'
+      version: '1.0'
+    }
+  }
+  movuInbound: {
+    subscriptionName: 'movu-engine-inbound'
+    filter: {
+      domain: 'movu'
+      action: 'inbound'
+      service: 'wmtoco'
+      version: '1.0'
+    }
+  }
+  sapInbound: {
+    subscriptionName: 'sap-engine-inbound'
+    filter: {
+      domain: 'sap'
+      action: 'inbound'
+      service: 'wmtoco'
+      version: '1.0'
+    }
+  }
+  sapOutbound: {
+    subscriptionName: 'sap-engine-outbound'
+    filter: {
+      domain: 'sap'
+      action: 'outbound'
+      service: 'wmtord'
+      version: '1.0'
+    }
   }
 }
 
@@ -96,6 +159,14 @@ module movuEngineOutboundSubscription '../../_modules/subscriptions-existing-top
         {
           name: 'movu-engine-cancel-filter'
           sqlFilter: 'domain = \'${serviceBusRoutes.movuOutboundCancel.filter.domain}\' AND action = \'${serviceBusRoutes.movuOutboundCancel.filter.action}\' AND service = \'${serviceBusRoutes.movuOutboundCancel.filter.service}\' AND version = \'${serviceBusRoutes.movuOutboundCancel.filter.version}\''
+        }
+        {
+          name: 'movu-engine-wmmbxy-filter'
+          sqlFilter: 'domain = \'${serviceBusRoutes.movuOutboundWmmbxy.filter.domain}\' AND action = \'${serviceBusRoutes.movuOutboundWmmbxy.filter.action}\' AND service = \'${serviceBusRoutes.movuOutboundWmmbxy.filter.service}\' AND version = \'${serviceBusRoutes.movuOutboundWmmbxy.filter.version}\''
+        }
+        {
+          name: 'movu-engine-zsaldi-filter'
+          sqlFilter: 'domain = \'${serviceBusRoutes.movuOutboundZsaldi.filter.domain}\' AND action = \'${serviceBusRoutes.movuOutboundZsaldi.filter.action}\' AND service = \'${serviceBusRoutes.movuOutboundZsaldi.filter.service}\' AND version = \'${serviceBusRoutes.movuOutboundZsaldi.filter.version}\''
         }
       ]
     }

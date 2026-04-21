@@ -63,3 +63,21 @@ module patchHandlingUnitStorageProfile 'operations/patch-handling-unit-storage-p
     operationId: 'PatchHandlingUnitStorageProfile'
   }
 }
+
+module getHandlingUnits 'operations/get-handling-units.bicep' = {
+  name: take('${deployment().name}_${toLower(apiName)}_gethandlingunits', 64)
+  params: {
+    apiName: apiName
+    apimServiceName: apimServiceName
+    operationId: 'GetHandlingUnits'
+  }
+}
+
+module getHandlingUnitById 'operations/get-handling-unit-by-id.bicep' = {
+  name: take('${deployment().name}_${toLower(apiName)}_gethandlingunitbyid', 64)
+  params: {
+    apiName: apiName
+    apimServiceName: apimServiceName
+    operationId: 'GetHandlingUnitById'
+  }
+}

@@ -36,6 +36,7 @@ internal static class TestServiceProviderFactory
         services.AddSingleton<IMovuOutboundOrderUpsertService, MovuOutboundOrderUpsertService>();
         services.AddSingleton<IMovuOutboundOrderCancellationService, MovuOutboundOrderCancellationService>();
         services.AddSingleton<IMovuOutboundHandlingUnitStorageProfileService, MovuOutboundHandlingUnitStorageProfileService>();
+        services.AddSingleton<IMovuOutboundHandlingUnitsQueryService, MovuOutboundHandlingUnitsQueryService>();
         services.AddGenericMapperPlatform(configuration);
         services.AddFlowExecutionHandlers(typeof(MovuIdOrderLinesFlowExecutionHandler).Assembly);
         services.AddMappingExecutionHandlers(typeof(JsonWebhookNotificationToWmTocoMappingHandler).Assembly);

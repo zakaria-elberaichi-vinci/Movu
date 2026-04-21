@@ -62,8 +62,20 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler
         {
             ["updateCount"] = updates.Count.ToString()
         });
+        if (updates.Count == 0)
+        {
+            context.AddTrace(
+                "No eligible WMMBXY segments found for handling unit storage profile updates.",
+                level: "Warning");
+        }
 
         var requestPayload = JsonSerializer.Serialize(updates, JsonOptions);
+        context.AddTrace(
+            "Serialized Movu handling unit storage profile updates to JSON",
+            data: new Dictionary<string, string>
+            {
+                ["jsonLength"] = requestPayload.Length.ToString(CultureInfo.InvariantCulture)
+            });
         var responses = new List<HandlingUnitStorageProfilePatchResponse>();
 
         foreach (var update in updates)
