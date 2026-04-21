@@ -73,10 +73,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
         var executedAtUtc = DateTimeOffset.UtcNow;
         var notificationTypes = GetNotificationTypes(input);
         context.SetTrackedProperties(BuildTrackedProperties(notificationTypes));
-        context.AddTrace("Received Movu webhook notification input", data: new Dictionary<string, string>
-        {
-            ["notificationType"] = notificationTypes
-        });
+        context.AddTrace("Received Movu webhook notification input", data: new Dictionary<string, string> { ["notificationType"] = notificationTypes });
 
         context.AddTrace("Transforming Movu webhook notifications to SAP WMTOCO confirmation IDOC");
         var idocDocuments = new List<XElement>();
@@ -91,15 +88,10 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
 
         if (idocDocuments.Count == 0)
         {
-            context.AddTrace(
-                "The webhook payload did not contain any supported notifications to transform into WMTOCO.",
-                level: "Warning");
+            context.AddTrace("The webhook payload did not contain any supported notifications to transform into WMTOCO.", level: "Warning");
         }
 
-        context.AddTrace("Transformed Movu webhook notifications into SAP WMTOCO confirmation IDOC", data: new Dictionary<string, string>
-        {
-            ["confirmationCount"] = idocDocuments.Count.ToString()
-        });
+        context.AddTrace("Transformed Movu webhook notifications into SAP WMTOCO confirmation IDOC", data: new Dictionary<string, string> { ["confirmationCount"] = idocDocuments.Count.ToString() });
 
         var idocDocument = new XDocument(
             new XElement(
@@ -117,13 +109,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
             ClaimCheckFolderPathPattern,
             ClaimCheckFileNamePattern,
             ClaimCheckFileExtension);
-        context.AddTrace("Sending transformed WMTOCO IDOC to blob storage", data: new Dictionary<string, string>
-        {
-            ["accountName"] = claimCheckTarget.AccountName ?? string.Empty,
-            ["container"] = claimCheckTarget.Container ?? string.Empty,
-            ["folderPath"] = claimCheckTarget.FolderPath ?? string.Empty,
-            ["fileName"] = claimCheckTarget.FileName ?? string.Empty
-        });
+        context.AddTrace("Sending transformed WMTOCO IDOC to blob storage", data: new Dictionary<string, string> { ["accountName"] = claimCheckTarget.AccountName ?? string.Empty, ["container"] = claimCheckTarget.Container ?? string.Empty, ["folderPath"] = claimCheckTarget.FolderPath ?? string.Empty, ["fileName"] = claimCheckTarget.FileName ?? string.Empty });
         var claimCheckReference = await _blobStorageGateway.WriteTextAsync(
             claimCheckTarget,
             ClaimCheckFileExtension,
@@ -132,11 +118,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
             cancellationToken);
         var claimCheckFullFilePath = EnsureLeadingSlash(claimCheckReference.FullFilePath);
 
-        context.AddTrace("Transformed WMTOCO IDOC written to blob storage", data: new Dictionary<string, string>
-        {
-            ["blobFilePath"] = claimCheckFullFilePath,
-            ["blobFileName"] = claimCheckReference.FileName ?? string.Empty
-        });
+        context.AddTrace("Transformed WMTOCO IDOC written to blob storage", data: new Dictionary<string, string> { ["blobFilePath"] = claimCheckFullFilePath, ["blobFileName"] = claimCheckReference.FileName ?? string.Empty });
 
         return new MovuWmtocoToSapWmtocoFlowResult
         {
@@ -238,17 +220,13 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
         var notificationType = (notification.NotificationsType ?? notification.NotificationType).NormalizeWhitespace();
         if (!SupportedNotificationTypes.Contains(notificationType))
         {
-            context.AddTrace(
-                $"Skipped webhook notification with unsupported type '{FormatNotificationType(notificationType)}'.",
-                level: "Warning");
+            context.AddTrace($"Skipped webhook notification with unsupported type '{FormatNotificationType(notificationType)}'.", level: "Warning");
             return false;
         }
 
         if (notification.Payload is null)
         {
-            context.AddTrace(
-                $"Skipped webhook notification '{notificationType}' because the payload section was missing or invalid.",
-                level: "Warning");
+            context.AddTrace($"Skipped webhook notification '{notificationType}' because the payload section was missing or invalid.", level: "Warning");
             return false;
         }
 
@@ -270,9 +248,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
         {
             if (string.IsNullOrWhiteSpace(handlingUnitId))
             {
-                context.AddTrace(
-                    $"Skipped inbound webhook notification '{notificationType}' because payload.handlingUnitId was missing.",
-                    level: "Warning");
+                context.AddTrace($"Skipped inbound webhook notification '{notificationType}' because payload.handlingUnitId was missing.", level: "Warning");
                 return false;
             }
 
@@ -296,26 +272,20 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
         {
             if (string.IsNullOrWhiteSpace(transferOrderNumber))
             {
-                context.AddTrace(
-                    $"Skipped outbound webhook notification '{notificationType}' because payload.id was missing.",
-                    level: "Warning");
+                context.AddTrace($"Skipped outbound webhook notification '{notificationType}' because payload.id was missing.", level: "Warning");
                 return false;
             }
 
             if (string.IsNullOrWhiteSpace(handlingUnitId))
             {
-                context.AddTrace(
-                    $"Skipped outbound webhook notification '{notificationType}' because payload.handlingUnitId was missing.",
-                    level: "Warning");
+                context.AddTrace($"Skipped outbound webhook notification '{notificationType}' because payload.handlingUnitId was missing.", level: "Warning");
                 return false;
             }
 
             var outboundTransferOrderNumber = NormalizeOutboundTransferOrderNumber(transferOrderNumber);
             if (string.IsNullOrWhiteSpace(outboundTransferOrderNumber))
             {
-                context.AddTrace(
-                    $"Skipped outbound webhook notification '{notificationType}' because payload.id did not contain a valid transfer order number.",
-                    level: "Warning");
+                context.AddTrace($"Skipped outbound webhook notification '{notificationType}' because payload.id did not contain a valid transfer order number.", level: "Warning");
                 return false;
             }
 
@@ -343,9 +313,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler
             return true;
         }
 
-        context.AddTrace(
-            $"Skipped webhook notification '{notificationType}' because payload.order '{order}' did not start with 'I-' or 'O-'.",
-            level: "Warning");
+        context.AddTrace($"Skipped webhook notification '{notificationType}' because payload.order '{order}' did not start with 'I-' or 'O-'.", level: "Warning");
         return false;
     }
 

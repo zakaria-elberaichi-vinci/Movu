@@ -42,13 +42,8 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idocDocument));
 
         // 1. Log input
-        context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string>
-        {
-            ["rootElement"] = idocDocument.Root?.Name.LocalName ?? "(unknown)"
-        });
-
-        _logger.LogInformation("Processing SAP IDOC with root element: {RootElement}",
-            idocDocument.Root?.Name.LocalName ?? "(unknown)");
+        context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string> { ["rootElement"] = idocDocument.Root?.Name.LocalName ?? "(unknown)" });
+        _logger.LogInformation("Processing SAP IDOC with root element: {RootElement}", idocDocument.Root?.Name.LocalName ?? "(unknown)");
 
         // 2. Map SAP IDOC to Movu order format (replicating XSLT logic)
         context.AddTrace("Mapping SAP IDOC to Movu order format");
@@ -63,10 +58,8 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         };
         var requestBody = JsonSerializer.Serialize(movuOrder, jsonOptions);
 
-        _logger.LogInformation("Mapped to Movu order JSON with {LineCount} order lines",
-            movuOrder.OrderLines?.Count ?? 0);
-        context.AddTrace("Serialized Movu order to JSON",
-            data: new Dictionary<string, string> { ["jsonLength"] = requestBody.Length.ToString() });
+        _logger.LogInformation("Mapped to Movu order JSON with {LineCount} order lines", movuOrder.OrderLines?.Count ?? 0);
+        context.AddTrace("Serialized Movu order to JSON", data: new Dictionary<string, string> { ["jsonLength"] = requestBody.Length.ToString() });
 
         // 4. Send to Movu outbound API via APIM
         context.AddTrace("Sending request to Movu outbound API via APIM");
@@ -81,26 +74,12 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         catch (HttpRequestException exception)
         {
             _logger.LogError(exception, "Movu API call failed for order {OrderId}", movuOrder.Id);
-            context.AddTrace("Movu API call failed",
-                level: "Error",
-                data: new Dictionary<string, string>
-                {
-                    ["orderId"] = movuOrder.Id ?? string.Empty,
-                    ["error"] = exception.Message
-                });
+            context.AddTrace("Movu API call failed", level: "Error", data: new Dictionary<string, string> { ["orderId"] = movuOrder.Id ?? string.Empty, ["error"] = exception.Message });
             throw;
         }
 
-        _logger.LogInformation(
-            "Movu API call successful with action {UpsertAction}: {StatusCode}",
-            upsertResponse.UpsertAction,
-            upsertResponse.StatusCode);
-        context.AddTrace("Movu API call successful",
-            data: new Dictionary<string, string>
-            {
-                ["statusCode"] = ((int)upsertResponse.StatusCode).ToString(),
-                ["upsertAction"] = upsertResponse.UpsertAction
-            });
+        _logger.LogInformation("Movu API call successful with action {UpsertAction}: {StatusCode}", upsertResponse.UpsertAction, upsertResponse.StatusCode);
+        context.AddTrace("Movu API call successful", data: new Dictionary<string, string> { ["statusCode"] = ((int)upsertResponse.StatusCode).ToString(), ["upsertAction"] = upsertResponse.UpsertAction });
 
         // 5. Return result
         return new MovuIdOrderLinesFlowResult(
@@ -197,10 +176,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         int? priority = !string.IsNullOrEmpty(priorityValue) && int.TryParse(priorityValue, out var p) ? p : null;
         if (priority is not null && string.IsNullOrEmpty(dueValue))
         {
-            _logger.LogWarning(
-                "Skipping priority '{Priority}' because due date is missing for order '{OrderId}'",
-                priority,
-                orderId);
+            _logger.LogWarning("Skipping priority '{Priority}' because due date is missing for order '{OrderId}'", priority, orderId);
             priority = null;
         }
 
@@ -211,12 +187,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         var tanum = Normalize(hdr.Element("TANUM")?.Value);
         var mappedLines = lines.Select((line, index) => MapOrderLine(line, tanum, orderType, gateHdr, index)).ToList();
 
-        context.AddTrace("Mapped IDOC to Movu order", data: new Dictionary<string, string>
-        {
-            ["orderId"] = orderId ?? "(null)",
-            ["orderType"] = orderType,
-            ["lineCount"] = mappedLines.Count.ToString()
-        });
+        context.AddTrace("Mapped IDOC to Movu order", data: new Dictionary<string, string> { ["orderId"] = orderId ?? "(null)", ["orderType"] = orderType, ["lineCount"] = mappedLines.Count.ToString() });
 
         return new MovuOrder
         {
@@ -308,9 +279,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler : FlowInputHandlerBase<
         var quantity = NumericParsingHelper.ParseNullableIntInvariant(vsola);
         if (!string.IsNullOrEmpty(vsola) && quantity is null)
         {
-            _logger.LogWarning(
-                "Skipping non-integer VSOLA value '{Vsola}' for Movu storageProfile.quantity",
-                vsola);
+            _logger.LogWarning("Skipping non-integer VSOLA value '{Vsola}' for Movu storageProfile.quantity", vsola);
         }
 
         // Carrier type

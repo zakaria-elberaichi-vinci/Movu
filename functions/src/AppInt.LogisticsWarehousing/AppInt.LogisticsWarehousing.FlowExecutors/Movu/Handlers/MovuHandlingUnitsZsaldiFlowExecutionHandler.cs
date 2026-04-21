@@ -62,48 +62,25 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
         var queryMode = string.IsNullOrWhiteSpace(requestedHandlingUnitId) ? "full" : "single";
 
         context.SetTrackedProperties(BuildTrackedProperties(idocElement, requestedHandlingUnitId, queryMode));
-        context.AddTrace("Received SAP ZSALDI input", data: new Dictionary<string, string>
-        {
-            ["rootElement"] = inputDocument.Root?.Name.LocalName ?? "(unknown)",
-            ["queryMode"] = queryMode,
-            ["handlingUnitId"] = requestedHandlingUnitId ?? string.Empty
-        });
+        context.AddTrace("Received SAP ZSALDI input", data: new Dictionary<string, string> { ["rootElement"] = inputDocument.Root?.Name.LocalName ?? "(unknown)", ["queryMode"] = queryMode, ["handlingUnitId"] = requestedHandlingUnitId ?? string.Empty });
 
-        context.AddTrace("Fetching handling units from Movu outbound API via APIM", data: new Dictionary<string, string>
-        {
-            ["queryMode"] = queryMode
-        });
+        context.AddTrace("Fetching handling units from Movu outbound API via APIM", data: new Dictionary<string, string> { ["queryMode"] = queryMode });
 
         var queryResponse = string.IsNullOrWhiteSpace(requestedHandlingUnitId)
             ? await _queryService.GetHandlingUnitsAsync(cancellationToken)
             : await _queryService.GetHandlingUnitByIdAsync(requestedHandlingUnitId!, cancellationToken);
 
-        context.AddTrace("Received handling units from Movu outbound API", data: new Dictionary<string, string>
-        {
-            ["statusCode"] = ((int)queryResponse.StatusCode).ToString(),
-            ["queryMode"] = queryMode,
-            ["responseLength"] = queryResponse.ResponseBody?.Length.ToString(CultureInfo.InvariantCulture) ?? "0"
-        });
+        context.AddTrace("Received handling units from Movu outbound API", data: new Dictionary<string, string> { ["statusCode"] = ((int)queryResponse.StatusCode).ToString(), ["queryMode"] = queryMode, ["responseLength"] = queryResponse.ResponseBody?.Length.ToString(CultureInfo.InvariantCulture) ?? "0" });
 
         context.AddTrace("Mapping Movu handling units to SAP ZSALDI XML");
         var records = ParseHandlingUnitRecords(queryResponse.ResponseBody ?? string.Empty);
         var xmlDocument = BuildZsaldiXml(records, executedAtUtc);
         var serializedXml = xmlDocument.ToString(SaveOptions.DisableFormatting);
 
-        context.AddTrace("Mapped Movu handling units to SAP ZSALDI XML", data: new Dictionary<string, string>
-        {
-            ["recordCount"] = records.Count.ToString()
-        });
+        context.AddTrace("Mapped Movu handling units to SAP ZSALDI XML", data: new Dictionary<string, string> { ["recordCount"] = records.Count.ToString() });
         if (records.Count == 0)
         {
-            context.AddTrace(
-                "No handling units were returned by Movu for ZSALDI flow execution.",
-                level: "Warning",
-                data: new Dictionary<string, string>
-                {
-                    ["queryMode"] = queryMode,
-                    ["handlingUnitId"] = requestedHandlingUnitId ?? string.Empty
-                });
+            context.AddTrace("No handling units were returned by Movu for ZSALDI flow execution.", level: "Warning", data: new Dictionary<string, string> { ["queryMode"] = queryMode, ["handlingUnitId"] = requestedHandlingUnitId ?? string.Empty });
         }
 
         var sourceFileName = ResolveSourceFileName(context);
@@ -117,13 +94,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
             ClaimCheckFileNamePattern,
             ClaimCheckFileExtension);
 
-        context.AddTrace("Sending mapped ZSALDI XML to blob storage", data: new Dictionary<string, string>
-        {
-            ["accountName"] = claimCheckTarget.AccountName ?? string.Empty,
-            ["container"] = claimCheckTarget.Container ?? string.Empty,
-            ["folderPath"] = claimCheckTarget.FolderPath ?? string.Empty,
-            ["fileName"] = claimCheckTarget.FileName ?? string.Empty
-        });
+        context.AddTrace("Sending mapped ZSALDI XML to blob storage", data: new Dictionary<string, string> { ["accountName"] = claimCheckTarget.AccountName ?? string.Empty, ["container"] = claimCheckTarget.Container ?? string.Empty, ["folderPath"] = claimCheckTarget.FolderPath ?? string.Empty, ["fileName"] = claimCheckTarget.FileName ?? string.Empty });
 
         var claimCheckReference = await _blobStorageGateway.WriteTextAsync(
             claimCheckTarget,
@@ -133,11 +104,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler
             cancellationToken);
         var claimCheckFullFilePath = EnsureLeadingSlash(claimCheckReference.FullFilePath);
 
-        context.AddTrace("Mapped ZSALDI XML written to blob storage", data: new Dictionary<string, string>
-        {
-            ["blobFilePath"] = claimCheckFullFilePath,
-            ["blobFileName"] = claimCheckReference.FileName ?? string.Empty
-        });
+        context.AddTrace("Mapped ZSALDI XML written to blob storage", data: new Dictionary<string, string> { ["blobFilePath"] = claimCheckFullFilePath, ["blobFileName"] = claimCheckReference.FileName ?? string.Empty });
 
         return new MovuHandlingUnitsZsaldiFlowResult
         {

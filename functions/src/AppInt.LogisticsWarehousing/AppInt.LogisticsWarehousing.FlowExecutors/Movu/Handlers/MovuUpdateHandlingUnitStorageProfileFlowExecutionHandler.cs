@@ -51,41 +51,25 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler
             ?? throw new InvalidOperationException("Could not find IDOC element in XML");
 
         context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idocElement));
-        context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string>
-        {
-            ["rootElement"] = idocDocument.Root?.Name.LocalName ?? "(unknown)"
-        });
+        context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string> { ["rootElement"] = idocDocument.Root?.Name.LocalName ?? "(unknown)" });
 
         context.AddTrace("Mapping SAP WMMBXY IDOC to Movu handling unit storage profile updates");
         var updates = MapSegmentsToUpdates(idocElement, context);
 
-        context.AddTrace("Mapped SAP WMMBXY IDOC to Movu handling unit storage profile updates", data: new Dictionary<string, string>
-        {
-            ["updateCount"] = updates.Count.ToString()
-        });
+        context.AddTrace("Mapped SAP WMMBXY IDOC to Movu handling unit storage profile updates", data: new Dictionary<string, string> { ["updateCount"] = updates.Count.ToString() });
         if (updates.Count == 0)
         {
-            context.AddTrace(
-                "No eligible WMMBXY segments found for handling unit storage profile updates.",
-                level: "Warning");
+            context.AddTrace("No eligible WMMBXY segments found for handling unit storage profile updates.", level: "Warning");
         }
 
         var requestPayload = JsonSerializer.Serialize(updates, JsonOptions);
-        context.AddTrace(
-            "Serialized Movu handling unit storage profile updates to JSON",
-            data: new Dictionary<string, string>
-            {
-                ["jsonLength"] = requestPayload.Length.ToString(CultureInfo.InvariantCulture)
-            });
+        context.AddTrace("Serialized Movu handling unit storage profile updates to JSON", data: new Dictionary<string, string> { ["jsonLength"] = requestPayload.Length.ToString(CultureInfo.InvariantCulture) });
         var responses = new List<HandlingUnitStorageProfilePatchResponse>();
 
         foreach (var update in updates)
         {
             var patchBody = JsonSerializer.Serialize(update.StorageProfile, JsonOptions);
-            context.AddTrace("Sending handling unit storage profile patch to Movu outbound API via APIM", data: new Dictionary<string, string>
-            {
-                ["handlingUnitId"] = update.HandlingUnitId
-            });
+            context.AddTrace("Sending handling unit storage profile patch to Movu outbound API via APIM", data: new Dictionary<string, string> { ["handlingUnitId"] = update.HandlingUnitId });
 
             MovuOutboundHandlingUnitStorageProfileResponse patchResponse;
             try
@@ -97,28 +81,14 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler
             }
             catch (HttpRequestException exception)
             {
-                _logger.LogError(
-                    exception,
-                    "Movu handling unit storage profile patch failed for handlingUnitId {HandlingUnitId}",
-                    update.HandlingUnitId);
+                _logger.LogError(exception, "Movu handling unit storage profile patch failed for handlingUnitId {HandlingUnitId}", update.HandlingUnitId);
 
-                context.AddTrace(
-                    "Movu handling unit storage profile patch failed",
-                    level: "Error",
-                    data: new Dictionary<string, string>
-                    {
-                        ["handlingUnitId"] = update.HandlingUnitId,
-                        ["error"] = exception.Message
-                    });
+                context.AddTrace("Movu handling unit storage profile patch failed", level: "Error", data: new Dictionary<string, string> { ["handlingUnitId"] = update.HandlingUnitId, ["error"] = exception.Message });
 
                 throw;
             }
 
-            context.AddTrace("Movu handling unit storage profile patch successful", data: new Dictionary<string, string>
-            {
-                ["handlingUnitId"] = update.HandlingUnitId,
-                ["statusCode"] = ((int)patchResponse.StatusCode).ToString()
-            });
+            context.AddTrace("Movu handling unit storage profile patch successful", data: new Dictionary<string, string> { ["handlingUnitId"] = update.HandlingUnitId, ["statusCode"] = ((int)patchResponse.StatusCode).ToString() });
 
             responses.Add(new HandlingUnitStorageProfilePatchResponse(
                 update.HandlingUnitId,
@@ -153,9 +123,7 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler
                 Normalize(segment.Element("EXIDV")?.Value));
             if (string.IsNullOrWhiteSpace(handlingUnitId))
             {
-                context.AddTrace(
-                    "Skipped WMMBXY segment with SHKZG='S' because handling unit id was missing (Z1MBXYI-EXIDV).",
-                    level: "Warning");
+                context.AddTrace("Skipped WMMBXY segment with SHKZG='S' because handling unit id was missing (Z1MBXYI-EXIDV).", level: "Warning");
                 continue;
             }
 

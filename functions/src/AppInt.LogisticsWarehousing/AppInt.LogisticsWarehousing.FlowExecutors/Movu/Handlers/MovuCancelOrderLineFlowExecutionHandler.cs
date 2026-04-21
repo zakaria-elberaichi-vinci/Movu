@@ -15,6 +15,8 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 /// </summary>
 public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBase<WmcaId01Idoc, MovuCancelOrderLineFlowResult>
 {
+    private const string SourceRootElementName = "ZWMCATO_EWMS";
+
     private readonly IMovuOutboundOrderCancellationService _movuOutboundOrderCancellationService;
     private readonly ILogger<MovuCancelOrderLineFlowExecutionHandler> _logger;
 
@@ -27,9 +29,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
     }
 
     public override string FlowKey => FlowExecutionKeys.MovuCancelOrderLine;
-
     public override string DisplayName => "Cancel Movu Order Line";
-
     public override string Version => "1.0.0";
 
     public override async Task<MovuCancelOrderLineFlowResult> HandleAsync(
@@ -38,107 +38,41 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
         CancellationToken cancellationToken)
     {
         var requestedAt = DateTimeOffset.UtcNow;
-        context.SetTrackedProperties(ExtractTrackedProperties(idoc));
-        context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string>
-        {
-            ["rootElement"] = "ZWMCATO_EWMS"
-        });
+        context.SetTrackedProperties(BuildTrackedProperties(idoc));
+        TraceSourceReceived(context);
 
-        var header = idoc.Header
-            ?? throw new InvalidOperationException("Could not find E1LTCAH element in IDOC");
+        var cancellationRequest = BuildCancellationRequest(idoc);
+        context.SetTrackedProperties(BuildTrackedProperties(idoc, cancellationRequest.OrderId, cancellationRequest.OrderLineId));
 
-        var orderId = Normalize(header.CName);
-        if (string.IsNullOrWhiteSpace(orderId))
-        {
-            throw new InvalidOperationException("Could not map cancellation order id from E1LTCAH/CNAME.");
-        }
-
-        var transferOrderNumber = Normalize(header.TaNum);
-        if (string.IsNullOrWhiteSpace(transferOrderNumber))
-        {
-            throw new InvalidOperationException("Could not map cancellation order line id from E1LTCAH/TANUM.");
-        }
-
-        var orderLineId = $"TO-{transferOrderNumber}";
-        context.SetTrackedProperties(ExtractTrackedProperties(idoc, orderId, orderLineId));
-
-        context.AddTrace("Mapped SAP cancellation IDOC to Movu cancel request", data: new Dictionary<string, string>
-        {
-            ["orderId"] = orderId,
-            ["orderLineId"] = orderLineId
-        });
-
-        _logger.LogInformation(
-            "Mapped SAP cancellation IDOC to Movu cancel request for order {OrderId}, orderLine {OrderLineId}",
-            orderId,
-            orderLineId);
+        TraceCancellationRequestMapped(context, cancellationRequest);
 
         var requestPayload = SerializeToXml(idoc);
-        context.AddTrace(
-            "Serialized SAP cancellation IDOC to XML",
-            data: new Dictionary<string, string>
-            {
-                ["xmlLength"] = requestPayload.Length.ToString()
-            });
-
-        _logger.LogInformation(
-            "Serialized SAP cancellation IDOC to XML for order {OrderId}, orderLine {OrderLineId} with length {Length}",
-            orderId,
-            orderLineId,
-            requestPayload.Length);
+        TraceSerialization(context, cancellationRequest, requestPayload);
 
         MovuOutboundOrderCancellationResponse cancellationResponse;
         try
         {
-            context.AddTrace("Sending cancellation request to Movu outbound API via APIM");
-            cancellationResponse = await _movuOutboundOrderCancellationService.CancelOrderLineAsync(
-                orderId,
-                orderLineId,
-                cancellationToken);
+            TraceCancellationRequestSent(context);
+            cancellationResponse = await _movuOutboundOrderCancellationService.CancelOrderLineAsync(cancellationRequest.OrderId, cancellationRequest.OrderLineId, cancellationToken);
         }
         catch (HttpRequestException exception)
         {
-            _logger.LogError(
-                exception,
-                "Movu cancellation API call failed for order {OrderId}, orderLine {OrderLineId}",
-                orderId,
-                orderLineId);
-
-            context.AddTrace(
-                "Movu cancellation API call failed",
-                level: "Error",
-                data: new Dictionary<string, string>
-                {
-                    ["orderId"] = orderId,
-                    ["orderLineId"] = orderLineId,
-                    ["error"] = exception.Message
-                });
+            TraceCancellationFailure(context, cancellationRequest, exception);
             throw;
         }
 
-        context.AddTrace(
-            "Movu cancellation API call successful",
-            data: new Dictionary<string, string>
-            {
-                ["statusCode"] = ((int)cancellationResponse.StatusCode).ToString()
-            });
-
-        _logger.LogInformation(
-            "Movu cancellation API call succeeded for order {OrderId}, orderLine {OrderLineId} with status {StatusCode}",
-            orderId,
-            orderLineId,
-            (int)cancellationResponse.StatusCode);
+        TraceCancellationSuccess(context, cancellationRequest, cancellationResponse);
 
         return new MovuCancelOrderLineFlowResult(
             Success: true,
-            OrderId: orderId,
-            OrderLineId: orderLineId,
+            OrderId: cancellationRequest.OrderId,
+            OrderLineId: cancellationRequest.OrderLineId,
             RequestPayload: requestPayload,
             ResponsePayload: cancellationResponse.ResponseBody,
             ExecutedAtUtc: requestedAt);
     }
 
-    private static IReadOnlyDictionary<string, string> ExtractTrackedProperties(
+    private static IReadOnlyDictionary<string, string> BuildTrackedProperties(
         WmcaId01Idoc idoc,
         string? orderId = null,
         string? orderLineId = null)
@@ -168,6 +102,66 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler : FlowInputHandlerBa
             ["orderLineId"] = orderLineId ?? string.Empty
         };
     }
+
+    private static CancellationRequest BuildCancellationRequest(WmcaId01Idoc idoc)
+    {
+        var header = idoc.Header
+            ?? throw new InvalidOperationException("Could not find E1LTCAH element in IDOC");
+
+        var orderId = RequireNormalized(header.CName, "Could not map cancellation order id from E1LTCAH/CNAME.");
+        var transferOrderNumber = RequireNormalized(header.TaNum, "Could not map cancellation order line id from E1LTCAH/TANUM.");
+
+        // Movu expects transfer orders prefixed with `TO-`, so we normalize that here.
+        return new CancellationRequest(orderId, $"TO-{transferOrderNumber}");
+    }
+
+    private static void TraceSourceReceived(FlowExecutionContext context)
+    {
+        context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string> { ["rootElement"] = SourceRootElementName });
+    }
+
+    private void TraceCancellationRequestMapped(FlowExecutionContext context, CancellationRequest request)
+    {
+        context.AddTrace("Mapped SAP cancellation IDOC to Movu cancel request", data: new Dictionary<string, string> { ["orderId"] = request.OrderId, ["orderLineId"] = request.OrderLineId });
+        _logger.LogInformation(
+            "Mapped SAP cancellation IDOC to Movu cancel request for order {OrderId}, orderLine {OrderLineId}",
+            request.OrderId,
+            request.OrderLineId);
+    }
+
+    private void TraceSerialization(FlowExecutionContext context, CancellationRequest request, string requestPayload)
+    {
+        context.AddTrace("Serialized SAP cancellation IDOC to XML", data: new Dictionary<string, string> { ["xmlLength"] = requestPayload.Length.ToString() });
+        _logger.LogInformation(
+            "Serialized SAP cancellation IDOC to XML for order {OrderId}, orderLine {OrderLineId} with length {Length}",
+            request.OrderId,
+            request.OrderLineId,
+            requestPayload.Length);
+    }
+
+    private static void TraceCancellationRequestSent(FlowExecutionContext context)
+    {
+        context.AddTrace("Sending cancellation request to Movu outbound API via APIM");
+    }
+
+    private void TraceCancellationFailure(FlowExecutionContext context, CancellationRequest request, HttpRequestException exception)
+    {
+        _logger.LogError(exception, "Movu cancellation API call failed for order {OrderId}, orderLine {OrderLineId}", request.OrderId, request.OrderLineId);
+        context.AddTrace("Movu cancellation API call failed", level: "Error", data: new Dictionary<string, string> { ["orderId"] = request.OrderId, ["orderLineId"] = request.OrderLineId, ["error"] = exception.Message });
+    }
+
+    private void TraceCancellationSuccess(FlowExecutionContext context, CancellationRequest request, MovuOutboundOrderCancellationResponse cancellationResponse)
+    {
+        context.AddTrace("Movu cancellation API call successful", data: new Dictionary<string, string> { ["statusCode"] = ((int)cancellationResponse.StatusCode).ToString() });
+        _logger.LogInformation("Movu cancellation API call succeeded for order {OrderId}, orderLine {OrderLineId} with status {StatusCode}", request.OrderId, request.OrderLineId, (int)cancellationResponse.StatusCode);
+    }
+
+    private static string RequireNormalized(string? value, string errorMessage)
+    {
+        return Normalize(value) ?? throw new InvalidOperationException(errorMessage);
+    }
+
+    private sealed record CancellationRequest(string OrderId, string OrderLineId);
 
     private static string SerializeToXml(WmcaId01Idoc idoc)
     {

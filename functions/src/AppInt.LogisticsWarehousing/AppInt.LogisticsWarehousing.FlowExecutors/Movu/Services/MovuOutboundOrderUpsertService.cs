@@ -73,9 +73,7 @@ public sealed class MovuOutboundOrderUpsertService : IMovuOutboundOrderUpsertSer
 
             if (postResponse.StatusCode == HttpStatusCode.Conflict)
             {
-                _logger.LogInformation(
-                    "Movu POST for order {OrderId} returned 409, retrying with PATCH.",
-                    orderId);
+                _logger.LogInformation("Movu POST for order {OrderId} returned 409, retrying with PATCH.", orderId);
                 return await PatchOrderAsync(httpClient, orderByIdUrl, requestBody, "patch-after-409", cancellationToken);
             }
 
