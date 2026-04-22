@@ -146,8 +146,18 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
     {
         idocData = default!;
         var notificationType = (notification.NotificationsType ?? notification.NotificationType).NormalizeWhitespace();
-        if (!SupportedNotificationTypes.Contains(notificationType)) { context.AddTrace($"Skipped webhook notification with unsupported type '{FormatNotificationType(notificationType)}'.", level: "Warning"); return false; }
-        if (notification.Payload is null) { context.AddTrace($"Skipped webhook notification '{notificationType}' because the payload section was missing or invalid.", level: "Warning"); return false; }
+
+        if (!SupportedNotificationTypes.Contains(notificationType))
+        {
+            context.AddTrace($"Skipped webhook notification with unsupported type '{FormatNotificationType(notificationType)}'.", level: "Warning");
+            return false;
+        }
+
+        if (notification.Payload is null)
+        {
+            context.AddTrace($"Skipped webhook notification '{notificationType}' because the payload section was missing or invalid.", level: "Warning");
+            return false;
+        }
 
         var transferOrderNumber = notification.Payload.Id.NormalizeWhitespace();
         var order = notification.Payload.Order.NormalizeWhitespace();
@@ -219,11 +229,15 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
     }
 
     private static XElement CreateDefinitionSegment(string name, params object?[] content) => new(TypesNamespace + name, content.Where(static item => item is not null));
+
     private static XElement CreateTypesElement(string name, string value) => new(TypesNamespace + name, value);
+
     private static XElement? CreateOptionalTypesElement(string name, string? value) => string.IsNullOrWhiteSpace(value) ? null : CreateTypesElement(name, value);
+
     private static XElement CreateCommonElement(string name, string value) => new(CommonNamespace + name, value);
 
     private string BuildIntegrationTopicName() => MovuFlowHelper.BuildIntegrationTopicName(configuration);
+
     private string ResolveBusinessFlow() => MovuFlowHelper.ResolveBusinessFlow(configuration, SenderPartnerName.ToLowerInvariant());
 
     private static DateTimeOffset ParseTimestampOrUtcNow(string? value) => DateTimeOffset.TryParse(value, out var parsed) ? parsed : DateTimeOffset.UtcNow;
