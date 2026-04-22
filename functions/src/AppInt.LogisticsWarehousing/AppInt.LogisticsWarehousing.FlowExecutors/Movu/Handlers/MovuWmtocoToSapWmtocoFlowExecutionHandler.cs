@@ -109,8 +109,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
 
     private static void TraceTransformComplete(FlowExecutionContext context, int count)
     {
-        if (count == 0)
-            context.AddTrace("The webhook payload did not contain any supported notifications to transform into WMTOCO.", level: "Warning");
+        if (count == 0) context.AddTrace("The webhook payload did not contain any supported notifications to transform into WMTOCO.", level: "Warning");
         context.AddTrace("Transformed Movu webhook notifications into SAP WMTOCO confirmation IDOC", data: new Dictionary<string, string> { ["confirmationCount"] = count.ToString() });
     }
 
