@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace AppInt.LogisticsWarehousing.Resources.Models.Movu.Outbound;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Models.Movu.Outbound;
 
 
 // Output result model

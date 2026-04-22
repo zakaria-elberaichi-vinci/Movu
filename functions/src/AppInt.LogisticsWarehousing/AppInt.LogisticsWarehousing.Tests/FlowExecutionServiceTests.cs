@@ -4,17 +4,17 @@ using System.Text.Json;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
 using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
+using AppInt.LogisticsWarehousing.FlowExecutors.Models.Movu.Inbound;
+using AppInt.LogisticsWarehousing.FlowExecutors.Models.Movu.Outbound;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Services;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Models;
-using AppInt.LogisticsWarehousing.Resources.Models.Movu.Inbound;
 using AppInt.LogisticsWarehousing.Resources.Serialization;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Http;
-using AppInt.LogisticsWarehousing.Resources.Models.Movu.Outbound;
 
 namespace AppInt.LogisticsWarehousing.Tests;
 

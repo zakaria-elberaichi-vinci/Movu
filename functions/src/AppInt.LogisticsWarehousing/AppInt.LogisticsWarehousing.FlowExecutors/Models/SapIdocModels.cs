@@ -1,6 +1,6 @@
 using System.Xml.Serialization;
 
-namespace AppInt.LogisticsWarehousing.Resources.Models;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Models;
 
 [XmlRoot("ZWMCATO_EWMS")]
 public class WmcaId01Idoc

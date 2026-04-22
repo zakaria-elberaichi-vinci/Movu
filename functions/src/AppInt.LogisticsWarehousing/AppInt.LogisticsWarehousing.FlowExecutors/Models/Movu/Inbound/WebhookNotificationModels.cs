@@ -1,6 +1,6 @@
 using System.Text.Json.Serialization;
 
-namespace AppInt.LogisticsWarehousing.Resources.Models.Movu.Inbound;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Models.Movu.Inbound;
 
 public sealed class WebhookNotificationEnvelope
 {

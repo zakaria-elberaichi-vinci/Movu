@@ -1,9 +1,9 @@
 using AppInt.LogisticsWarehousing.Resources.Formats;
 using AppInt.LogisticsWarehousing.Resources.Services;
-using AppInt.LogisticsWarehousing.Resources.Models.Movu.Inbound;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
 using System.Xml.Linq;
+using AppInt.LogisticsWarehousing.FlowExecutors.Models.Movu.Inbound;
 
 namespace AppInt.LogisticsWarehousing.Tests;
 

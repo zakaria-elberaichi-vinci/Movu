@@ -4,9 +4,9 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.Resources.Abstractions;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
+using AppInt.LogisticsWarehousing.FlowExecutors.Models.Movu.Outbound;
 using AppInt.LogisticsWarehousing.Resources.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
-using AppInt.LogisticsWarehousing.Resources.Models.Movu.Outbound;
 using Microsoft.Extensions.Logging;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;

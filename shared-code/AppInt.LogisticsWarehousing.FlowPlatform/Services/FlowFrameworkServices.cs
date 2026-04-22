@@ -501,22 +501,11 @@ public sealed class FlowResponseFactory : IFlowResponseFactory
             }
         }
 
-        object? result = null;
-        var flowKey = details.FirstOrDefault(detail =>
-            string.Equals(detail.Target, "flowKey", StringComparison.OrdinalIgnoreCase))?.Value;
-        var shouldIncludeResult = !string.Equals(
-            flowKey,
-            FlowExecutionKeys.MovuIdOrderLines,
-            StringComparison.OrdinalIgnoreCase);
-
-        if (shouldIncludeResult)
-        {
-            result = new FlowErrorResult(
-                Success: false,
-                ErrorCode: code,
-                ErrorMessage: message,
-                Details: details);
-        }
+        var result = new FlowErrorResult(
+            Success: false,
+            ErrorCode: code,
+            ErrorMessage: message,
+            Details: details);
 
         return new FlowErrorResponse
         {
