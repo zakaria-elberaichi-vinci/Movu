@@ -3,7 +3,7 @@ using AppInt.LogisticsWarehousing.Resources.Services;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
 using System.Xml.Linq;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models.Movu.Inbound;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Inbound;
 
 namespace AppInt.LogisticsWarehousing.Tests;
 
