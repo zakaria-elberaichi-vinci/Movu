@@ -2,32 +2,6 @@ using System.Text.Json.Serialization;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;
 
-
-// Output result model
-public sealed record MovuIdOrderLinesFlowResult(
-    bool Success,
-    string? MovuOrderId,
-    int OrderLineCount,
-    string RequestPayload,
-    string? ResponsePayload,
-    DateTimeOffset ExecutedAtUtc);
-
-public sealed record MovuCancelOrderLineFlowResult(
-    bool Success,
-    string OrderId,
-    string OrderLineId,
-    string RequestPayload,
-    string? ResponsePayload,
-    DateTimeOffset ExecutedAtUtc);
-
-public sealed record MovuUpdateHandlingUnitStorageProfileFlowResult(
-    bool Success,
-    int UpdatedHandlingUnitCount,
-    string RequestPayload,
-    string? ResponsePayload,
-    DateTimeOffset ExecutedAtUtc);
-
-// Movu Order Models (matching XSLT output structure)
 public sealed class MovuOrder
 {
     [JsonPropertyName("terminal")]
