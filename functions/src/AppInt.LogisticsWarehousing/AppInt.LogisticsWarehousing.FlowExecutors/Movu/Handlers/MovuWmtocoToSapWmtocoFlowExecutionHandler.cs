@@ -6,8 +6,8 @@ using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Inbound;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Common;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Inbound;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.LogisticsWarehousing.Resources.Models;
 using AppInt.LogisticsWarehousing.Resources.Services;
@@ -52,7 +52,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
 
         var (serializedIdocXml, claimCheckReference, claimCheckFullFilePath) = await UploadIdocAsync(idocDocuments, executedAtUtc, context, cancellationToken);
 
-        return BuildResult(idocDocuments.Count, notificationTypes, serializedIdocXml, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
+        return BuildResult(context, idocDocuments.Count, notificationTypes, serializedIdocXml, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
     }
 
     private List<XElement> TransformNotifications(WebhookNotificationEnvelope input, FlowExecutionContext context)
@@ -83,8 +83,10 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         return (serializedIdocXml, claimCheckReference, claimCheckFullFilePath);
     }
 
-    private MovuWmtocoToSapWmtocoFlowResult BuildResult(int confirmationCount, string notificationTypes, string serializedIdocXml, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
+    private MovuWmtocoToSapWmtocoFlowResult BuildResult(FlowExecutionContext context, int confirmationCount, string notificationTypes, string serializedIdocXml, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
     {
+        context.SetServiceBusReturnProperties(new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: BasicType));
+
         return new MovuWmtocoToSapWmtocoFlowResult
         {
             Success = true,
@@ -94,8 +96,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
             NotificationType = notificationTypes,
             IdocXml = serializedIdocXml,
             Content = new ClaimCheckContent(claimCheckFullFilePath, claimCheck.FileName!, ResolveBusinessFlow()),
-            ExecutedAtUtc = executedAtUtc,
-            SBProps = new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: BasicType)
+            ExecutedAtUtc = executedAtUtc
         };
     }
 

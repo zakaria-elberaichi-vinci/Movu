@@ -7,7 +7,7 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Inbound;
-using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Common;
+using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.LogisticsWarehousing.FlowExecutors.Services;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
@@ -253,7 +253,7 @@ public sealed class FlowExecutionServiceTests
         result.Content.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{result.ExecutedAtUtc:yyyyMMdd}/");
         result.Content.BlobFileName.Should().EndWith(".xml");
         result.Content.BusinessFlow.Should().Be("bemovu1120");
-        result.SBProps.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0", "sbst-pubsub-app-integration-dev01", "WMTCID03"));
+        outcome.ServiceBusProperties.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0", "sbst-pubsub-app-integration-dev01", "WMTCID03"));
 
         var writtenBlob = blobStorageGateway.GetText(new BlobStorageReference
         {
@@ -940,7 +940,7 @@ public sealed class FlowExecutionServiceTests
         result.RecordCount.Should().Be(3);
         result.Content.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{result.ExecutedAtUtc:yyyyMMdd}/");
         result.Content.BlobFileName.Should().EndWith(".xml");
-        result.SBProps.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0", "sbst-pubsub-app-integration-dev01", "ZSALDI"));
+        outcome.ServiceBusProperties.Should().BeEquivalentTo(new ServiceBusProperties("SAP", "Send", "IDocAsync", "1.0", "sbst-pubsub-app-integration-dev01", "ZSALDI"));
 
         requests.Select(r => r.Method).Should().Equal("GET");
         requests.Select(r => r.Url).Should().Equal($"{MovuHandlingUnitsBaseUrl}");

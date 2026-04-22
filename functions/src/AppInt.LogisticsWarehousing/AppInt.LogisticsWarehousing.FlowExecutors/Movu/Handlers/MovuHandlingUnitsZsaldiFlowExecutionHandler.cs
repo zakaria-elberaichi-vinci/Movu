@@ -49,7 +49,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
 
         var (claimCheckReference, claimCheckFullFilePath) = await UploadResultAsync(records, executedAtUtc, context, cancellationToken);
 
-        return BuildResult(records, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
+        return BuildResult(context, records, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
     }
 
     private static (string?, string) DetermineQueryModeAndHandlingUnit(ZzsaldiRequestIdoc idoc)
@@ -86,10 +86,12 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         return (claimCheckReference, claimCheckFullFilePath);
     }
 
-    private MovuHandlingUnitsZsaldiFlowResult BuildResult(List<HandlingUnitRecord> records, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
+    private MovuHandlingUnitsZsaldiFlowResult BuildResult(FlowExecutionContext context, List<HandlingUnitRecord> records, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
     {
         var xmlDocument = BuildZsaldiXml(records, executedAtUtc);
         var serializedXml = xmlDocument.ToString(SaveOptions.DisableFormatting);
+
+        context.SetServiceBusReturnProperties(new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: MessageType));
 
         return new MovuHandlingUnitsZsaldiFlowResult
         {
@@ -99,8 +101,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
             RecordCount = records.Count,
             IdocXml = serializedXml,
             Content = new ClaimCheckContent(claimCheckFullFilePath, claimCheck.FileName!, ResolveBusinessFlow()),
-            ExecutedAtUtc = executedAtUtc,
-            SBProps = new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: MessageType)
+            ExecutedAtUtc = executedAtUtc
         };
     }
 

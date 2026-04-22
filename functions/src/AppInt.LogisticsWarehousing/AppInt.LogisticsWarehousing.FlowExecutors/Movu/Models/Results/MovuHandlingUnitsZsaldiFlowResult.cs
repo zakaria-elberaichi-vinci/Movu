@@ -1,4 +1,3 @@
-using System.Text.Json.Serialization;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Common;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
@@ -18,7 +17,4 @@ public sealed class MovuHandlingUnitsZsaldiFlowResult
     public required ClaimCheckContent Content { get; init; }
 
     public DateTimeOffset ExecutedAtUtc { get; init; }
-
-    [JsonPropertyName("sBProps")]
-    public required ServiceBusProperties SBProps { get; init; }
 }
