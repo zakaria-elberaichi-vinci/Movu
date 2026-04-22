@@ -58,7 +58,7 @@ stages:
 
                 $currentVersionText = (Get-Content $versionFile -Raw).Trim()
                 if ($currentVersionText -notmatch '^(\d+)\.(\d+)\.(\d+)$') {
-                  throw "Invalid version in $versionFile: '$currentVersionText'. Expected format 'major.minor.patch'."
+                  throw "Invalid version in ${versionFile}: '$currentVersionText'. Expected format 'major.minor.patch'."
                 }
 
                 [int]$major = $Matches[1]
