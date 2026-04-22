@@ -9,6 +9,9 @@ namespace AppInt.LogisticsWarehousing.Tests;
 
 public sealed class FormatRuntimeTests
 {
+    private const string XmlReaderInputFixture = "Fixtures/Inputs/format_runtime/xml-format-reader-input.xml";
+    private const string XmlWriterOutputFixture = "Fixtures/Outputs/format_runtime/xml-format-writer-output.xml";
+
     [Fact]
     public async Task JsonFormatReader_Should_Deserialize_Typed_Webhook_Notification_Model()
     {
@@ -30,7 +33,7 @@ public sealed class FormatRuntimeTests
     public async Task XmlFormatReader_Should_Deserialize_XDocument()
     {
         var reader = new XmlFormatReader();
-        var payload = "<document><name>Example</name><category>priority item</category></document>";
+        var payload = FixtureResourceLoader.LoadText(XmlReaderInputFixture);
 
         var result = await reader.ReadAsync(payload, typeof(XDocument), CancellationToken.None);
 
@@ -45,9 +48,10 @@ public sealed class FormatRuntimeTests
     {
         var writer = new XmlFormatWriter();
         var document = new XDocument(new XElement("Root", new XElement("Value", "123")));
+        var expectedXml = FixtureResourceLoader.LoadText(XmlWriterOutputFixture).Trim();
 
         var xml = writer.Write(document, typeof(XDocument));
 
-        xml.Should().Be("<Root><Value>123</Value></Root>");
+        xml.Should().Be(expectedXml);
     }
 }

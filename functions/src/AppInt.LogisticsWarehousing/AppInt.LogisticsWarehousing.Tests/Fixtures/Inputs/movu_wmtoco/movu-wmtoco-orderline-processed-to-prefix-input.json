@@ -1,0 +1,13 @@
+{
+  "notificationsType": "OrderLineProcessed",
+  "notificationsId": "notif-out-001",
+  "timeStamp": "2026-03-31T11:00:00Z",
+  "contextType": "TransferOrder",
+  "payload": {
+    "id": "TO-4500098765",
+    "order": "O-1234",
+    "terminalId": "TERM-02",
+    "gateId": "GATE-03",
+    "handlingUnitId": "HU-20002"
+  }
+}

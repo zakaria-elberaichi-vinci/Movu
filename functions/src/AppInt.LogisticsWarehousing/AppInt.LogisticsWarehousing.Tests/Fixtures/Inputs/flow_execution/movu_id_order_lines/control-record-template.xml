@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ZWMTOID01_EWMS>
+  <IDOC>
+    <EDI_DC40>
+      <DOCNUM>{{DOCNUM}}</DOCNUM>
+      <IDOCTYP>WMTOID01</IDOCTYP>
+      <MESTYP>WMTORD</MESTYP>
+      <RCVPOR>AZ_VARIOUS</RCVPOR>
+      <RCVPRN>BEMOVU1120</RCVPRN>
+    </EDI_DC40>
+    <E1LTORH>
+      <BETYP>{{BETYP}}</BETYP>
+      <LZNUM>{{LZNUM}}</LZNUM>
+    </E1LTORH>
+  </IDOC>
+</ZWMTOID01_EWMS>

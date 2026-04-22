@@ -5,7 +5,7 @@ using AppInt.LogisticsWarehousing.Resources.Services;
 
 namespace AppInt.LogisticsWarehousing.Tests.Support;
 
-internal sealed class InMemoryBlobStorageGateway : IBlobStorageGateway
+public sealed class InMemoryBlobStorageGateway : IBlobStorageGateway
 {
     private readonly Dictionary<string, string> _blobs = new(StringComparer.OrdinalIgnoreCase);
 

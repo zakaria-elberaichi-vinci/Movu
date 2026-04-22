@@ -1,0 +1,27 @@
+[
+  {
+    "id": "HU-20001",
+    "storageProfile": {
+      "stockId": "12345-EA-BATCH01",
+      "quality": "A",
+      "quantity": 10,
+      "bestBefore": "2026-06-01T00:00:00Z"
+    }
+  },
+  {
+    "id": "HU-20002",
+    "storageProfile": {
+      "stockId": "77-KG-BATCH02",
+      "quality": "Q",
+      "quantity": 5
+    }
+  },
+  {
+    "id": "HU-20003",
+    "storageProfile": {
+      "stockId": "88-PL-BATCH03",
+      "quality": "S",
+      "quantity": "2"
+    }
+  }
+]
