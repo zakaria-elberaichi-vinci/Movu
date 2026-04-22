@@ -30,11 +30,16 @@ stages:
               version: "10.x"
               installationPath: $(Agent.ToolsDirectory)/dotnet
 
+          - task: NuGetAuthenticate@1
+            displayName: "Authenticate Azure Artifacts feeds"
+
           - task: DotNetCoreCLI@2
             displayName: "dotnet restore"
             inputs:
               command: restore
               projects: "functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.slnx"
+              feedsToUse: "config"
+              nugetConfigPath: "functions/src/AppInt.LogisticsWarehousing/NuGet.Config"
 
           - task: DotNetCoreCLI@2
             displayName: "dotnet build"
