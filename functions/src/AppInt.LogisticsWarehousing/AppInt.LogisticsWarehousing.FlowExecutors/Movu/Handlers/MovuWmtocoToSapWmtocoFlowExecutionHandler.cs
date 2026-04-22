@@ -44,9 +44,8 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         var notificationTypes = GetNotificationTypes(input);
 
         context.SetTrackedProperties(BuildTrackedProperties(notificationTypes));
+        
         TraceInputReceived(context, notificationTypes);
-
-        context.AddTrace("Transforming Movu webhook notifications to SAP WMTOCO confirmation IDOC");
         var idocDocuments = TransformNotifications(input, context);
         TraceTransformComplete(context, idocDocuments.Count);
 
@@ -61,7 +60,9 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         foreach (var notification in EnumerateNotifications(input))
         {
             if (TryMapNotification(notification, context, out var idocData))
+            {
                 idocDocuments.Add(idocData);
+            }
         }
         return idocDocuments;
     }
@@ -100,8 +101,11 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         };
     }
 
-    private static void TraceInputReceived(FlowExecutionContext context, string notificationTypes) =>
+    private static void TraceInputReceived(FlowExecutionContext context, string notificationTypes) 
+    {
         context.AddTrace("Received Movu webhook notification input", data: new Dictionary<string, string> { ["notificationType"] = notificationTypes });
+        context.AddTrace("Transforming Movu webhook notifications to SAP WMTOCO confirmation IDOC");
+    }
 
     private static void TraceTransformComplete(FlowExecutionContext context, int count)
     {
