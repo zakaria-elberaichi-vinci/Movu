@@ -21,10 +21,10 @@
       }
     },
     "actions": {
-      "Try": {
+      "ProcessOrchestratorMessage": {
         "type": "Scope",
         "actions": {
-          "Parse_Message": {
+          "ParseOrchestratorEnvelope": {
             "type": "ParseJson",
             "inputs": {
               "content": "@triggerBody()?['contentData']",
@@ -33,8 +33,9 @@
               }
             }
           },
-          "Compose_Flow_Query": {
+          "ComposeFlowLookupCriteria": {
             "type": "Compose",
+            "description": "Normaliseert userProperties naar domain/action/service/version lookup-criteria voor Cosmos.",
             "inputs": {
               "domain": "@{if(empty(triggerBody()?['userProperties']?['rcvprn']),if(empty(triggerBody()?['userProperties']?['RCVPRN']),toLower(triggerBody()?['userProperties']?['domain']),toLower(triggerBody()?['userProperties']?['RCVPRN'])),toLower(triggerBody()?['userProperties']?['rcvprn']))}",
               "action": "@{toLower(triggerBody()?['userProperties']?['action'])}",
@@ -42,10 +43,10 @@
               "version": "@{string(triggerBody()?['userProperties']?['version'])}"
             },
             "runAfter": {
-              "Parse_Message": ["SUCCEEDED"]
+              "ParseOrchestratorEnvelope": ["SUCCEEDED"]
             }
           },
-          "Cosmos_Get_Flow": {
+          "LookupFlowInCosmos": {
             "type": "Http",
             "inputs": {
               "uri": "@appsetting('cosmos_getFlowCallbackUrl')",
@@ -54,14 +55,14 @@
                 "Content-Type": "application/json"
               },
               "body": {
-                "domain": "@outputs('Compose_Flow_Query')?['domain']",
-                "action": "@outputs('Compose_Flow_Query')?['action']",
-                "service": "@outputs('Compose_Flow_Query')?['service']",
-                "version": "@outputs('Compose_Flow_Query')?['version']"
+                "domain": "@outputs('ComposeFlowLookupCriteria')?['domain']",
+                "action": "@outputs('ComposeFlowLookupCriteria')?['action']",
+                "service": "@outputs('ComposeFlowLookupCriteria')?['service']",
+                "version": "@outputs('ComposeFlowLookupCriteria')?['version']"
               }
             },
             "runAfter": {
-              "Compose_Flow_Query": ["SUCCEEDED"]
+              "ComposeFlowLookupCriteria": ["SUCCEEDED"]
             },
             "runtimeConfiguration": {
               "contentTransfer": {
@@ -69,10 +70,10 @@
               }
             }
           },
-          "Parse_Flow_Response": {
+          "ParseFlowLookupResponse": {
             "type": "ParseJson",
             "inputs": {
-              "content": "@body('Cosmos_Get_Flow')",
+              "content": "@body('LookupFlowInCosmos')",
               "schema": {
                 "type": "object",
                 "properties": {
@@ -82,16 +83,17 @@
               }
             },
             "runAfter": {
-              "Cosmos_Get_Flow": ["SUCCEEDED"]
+              "LookupFlowInCosmos": ["SUCCEEDED"]
             }
           },
-          "Validate_Flow_Found": {
+          "ValidateFlowLookupFound": {
             "type": "If",
+            "description": "Stopzet de run als er geen flowconfig gevonden is; anders wordt een engine-dispatchbericht opgebouwd.",
             "expression": {
-              "equals": ["@body('Parse_Flow_Response')?['found']", false]
+              "equals": ["@body('ParseFlowLookupResponse')?['found']", false]
             },
             "actions": {
-              "Terminate_Flow_Not_Found": {
+              "TerminateFlowLookupNotFound": {
                 "type": "Terminate",
                 "inputs": {
                   "runStatus": "Failed",
@@ -104,33 +106,34 @@
             },
             "else": {
               "actions": {
-                "Compose_Engine_Request": {
+                "ComposeEngineDispatchMessage": {
                   "type": "Compose",
+                  "description": "Bouwt het standaard enginebericht met correlationId, flowKey en input.contentData voor de engine topic.",
                   "inputs": {
                     "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
-                    "flowKey": "@body('Parse_Flow_Response')?['flow']?['flowKey']",
+                    "flowKey": "@body('ParseFlowLookupResponse')?['flow']?['flowKey']",
                     "input": {
-                      "contentData": "@body('Parse_Message')"
+                      "contentData": "@body('ParseOrchestratorEnvelope')"
                     }
                   }
                 },
-                "Send_Engine_Message": {
+                "DispatchEngineServiceBusMessage": {
                   "type": "ServiceProvider",
                   "inputs": {
                     "parameters": {
-                      "entityName": "@body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['topicName']",
+                      "entityName": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['topicName']",
                       "message": {
-                        "contentData": "@string(outputs('Compose_Engine_Request'))",
+                        "contentData": "@string(outputs('ComposeEngineDispatchMessage'))",
                         "contentType": "application/json",
-                        "correlationId": "@outputs('Compose_Engine_Request')?['correlationId']",
+                        "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']",
                         "messageId": "@guid()",
-                        "label": "@body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['label']",
+                        "label": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['label']",
                         "userProperties": {
-                          "domain": "@body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['userProperties']?['domain']",
-                          "action": "@body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['userProperties']?['action']",
-                          "service": "@body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['userProperties']?['service']",
-                          "version": "@body('Parse_Flow_Response')?['flow']?['routing']?['engine']?['userProperties']?['version']",
-                          "correlationId": "@outputs('Compose_Engine_Request')?['correlationId']"
+                          "domain": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['domain']",
+                          "action": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action']",
+                          "service": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['service']",
+                          "version": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['version']",
+                          "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']"
                         }
                       }
                     },
@@ -141,10 +144,10 @@
                     }
                   },
                   "runAfter": {
-                    "Compose_Engine_Request": ["SUCCEEDED"]
+                    "ComposeEngineDispatchMessage": ["SUCCEEDED"]
                   }
                 },
-                "Publish_Success_Event": {
+                "PublishOrchestratorSuccessEvent": {
                   "type": "ServiceProvider",
                   "inputs": {
                     "parameters": {
@@ -152,7 +155,7 @@
                         {
                           "data": {
                             "businessFlow": "@{appsetting('businessFlow')}",
-                            "correlationId": "@{outputs('Compose_Engine_Request')?['correlationId']}",
+                            "correlationId": "@{outputs('ComposeEngineDispatchMessage')?['correlationId']}",
                             "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                             "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                             "runid": "@{workflow()['run']['name']}",
@@ -174,22 +177,22 @@
                     }
                   },
                   "runAfter": {
-                    "Send_Engine_Message": ["SUCCEEDED"]
+                    "DispatchEngineServiceBusMessage": ["SUCCEEDED"]
                   }
                 }
               }
             },
             "runAfter": {
-              "Parse_Flow_Response": ["SUCCEEDED"]
+              "ParseFlowLookupResponse": ["SUCCEEDED"]
             }
           }
         },
         "runAfter": {}
       },
-      "Catch": {
+      "HandleOrchestratorFailure": {
         "type": "Scope",
         "actions": {
-          "Publish_Error_Event": {
+          "PublishOrchestratorErrorEvent": {
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
@@ -219,7 +222,7 @@
               }
             }
           },
-          "Terminate_Failed": {
+          "TerminateOrchestratorFailure": {
             "type": "Terminate",
             "inputs": {
               "runStatus": "Failed",
@@ -229,12 +232,12 @@
               }
             },
             "runAfter": {
-              "Publish_Error_Event": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
+              "PublishOrchestratorErrorEvent": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
             }
           }
         },
         "runAfter": {
-          "Try": ["Failed", "TimedOut"]
+          "ProcessOrchestratorMessage": ["Failed", "TimedOut"]
         }
       }
     },

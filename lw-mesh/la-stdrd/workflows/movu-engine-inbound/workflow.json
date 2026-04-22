@@ -21,7 +21,7 @@
       }
     },
     "actions": {
-      "ParseEngineMessage": {
+      "ParseInboundEngineEnvelope": {
         "type": "ParseJson",
         "inputs": {
           "content": "@triggerBody()?['contentData']",
@@ -50,22 +50,23 @@
         },
         "runAfter": {}
       },
-      "Try": {
+      "ProcessInboundEngineMessage": {
         "type": "Scope",
         "actions": {
-          "BuildFlowRequest": {
+          "ComposeFlowExecuteRequest": {
             "type": "Compose",
+            "description": "Bouwt het flow execute-request door claim-check velden uit het enginebericht naar input.account/container/folder/file te mappen.",
             "inputs": {
-              "flowKey": "@body('ParseEngineMessage')?['flowKey']",
+              "flowKey": "@body('ParseInboundEngineEnvelope')?['flowKey']",
               "input": {
                 "accountName": "@appsetting('flowInputStorageAccountName')",
-                "container": "@first(skip(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/'), 1))",
-                "folderPath": "@join(skip(take(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/'), sub(length(split(body('ParseEngineMessage')?['input']?['contentData']?['blob-filePath'], '/')), 1)), 2), '/')",
-                "fileName": "@body('ParseEngineMessage')?['input']?['contentData']?['blob-fileName']"
+                "container": "@first(skip(split(body('ParseInboundEngineEnvelope')?['input']?['contentData']?['blob-filePath'], '/'), 1))",
+                "folderPath": "@join(skip(take(split(body('ParseInboundEngineEnvelope')?['input']?['contentData']?['blob-filePath'], '/'), sub(length(split(body('ParseInboundEngineEnvelope')?['input']?['contentData']?['blob-filePath'], '/')), 1)), 2), '/')",
+                "fileName": "@body('ParseInboundEngineEnvelope')?['input']?['contentData']?['blob-fileName']"
               }
             }
           },
-          "CallFlowFunction": {
+          "ExecuteFlowFunctionHttp": {
             "type": "Http",
             "inputs": {
               "uri": "@appsetting('flowExecuteFunctionUrl')",
@@ -73,10 +74,10 @@
               "headers": {
                 "Content-Type": "application/json"
               },
-              "body": "@outputs('BuildFlowRequest')"
+              "body": "@outputs('ComposeFlowExecuteRequest')"
             },
             "runAfter": {
-              "BuildFlowRequest": ["SUCCEEDED"]
+              "ComposeFlowExecuteRequest": ["SUCCEEDED"]
             },
             "runtimeConfiguration": {
               "contentTransfer": {
@@ -84,10 +85,10 @@
               }
             }
           },
-          "ParseFlowResponse": {
+          "ParseFlowExecutionResponse": {
             "type": "ParseJson",
             "inputs": {
-              "content": "@body('CallFlowFunction')",
+              "content": "@body('ExecuteFlowFunctionHttp')",
               "schema": {
                 "type": "object",
                 "properties": {
@@ -138,59 +139,61 @@
               }
             },
             "runAfter": {
-              "CallFlowFunction": ["SUCCEEDED"]
+              "ExecuteFlowFunctionHttp": ["SUCCEEDED"]
             }
           },
-          "ValidateFlowStatus": {
+          "ValidateFlowExecutionSucceeded": {
             "type": "If",
+            "description": "Faalt expliciet wanneer de function response geen status 'Succeeded' teruggeeft.",
             "expression": {
               "not": {
                 "equals": [
-                  "@body('ParseFlowResponse')?['status']",
+                  "@body('ParseFlowExecutionResponse')?['status']",
                   "Succeeded"
                 ]
               }
             },
             "actions": {
-              "TerminateFlowFailed": {
+              "TerminateFlowExecutionFailed": {
                 "type": "Terminate",
                 "inputs": {
                   "runStatus": "Failed",
                   "runError": {
                     "code": "FLOW_EXECUTION_FAILED",
-                    "message": "@{if(empty(body('ParseFlowResponse')?['result']?['errorMessage']), if(empty(body('ParseFlowResponse')?['error']?['message']), 'Flow execution failed.', string(body('ParseFlowResponse')?['error']?['message'])), string(body('ParseFlowResponse')?['result']?['errorMessage']))}"
+                    "message": "@{if(empty(body('ParseFlowExecutionResponse')?['result']?['errorMessage']), if(empty(body('ParseFlowExecutionResponse')?['error']?['message']), 'Flow execution failed.', string(body('ParseFlowExecutionResponse')?['error']?['message'])), string(body('ParseFlowExecutionResponse')?['result']?['errorMessage']))}"
                   }
                 }
               }
             },
             "else": { "actions": {} },
             "runAfter": {
-              "ParseFlowResponse": ["SUCCEEDED"]
+              "ParseFlowExecutionResponse": ["SUCCEEDED"]
             }
           },
-          "CheckServiceBusMessage": {
+          "CheckFollowUpServiceBusDispatch": {
             "type": "If",
+            "description": "Controleert of het flowresultaat sBProps bevat en publiceert alleen dan een vervolbericht naar Service Bus.",
             "expression": {
               "not": {
                 "equals": [
-                  "@empty(body('ParseFlowResponse')?['result']?['sBProps'])",
+                  "@empty(body('ParseFlowExecutionResponse')?['result']?['sBProps'])",
                   true
                 ]
               }
             },
             "actions": {
-              "SendServiceBusMessage": {
+              "DispatchFollowUpServiceBusMessage": {
                 "type": "ServiceProvider",
                 "inputs": {
                   "parameters": {
-                    "entityName": "@body('ParseFlowResponse')?['result']?['sBProps']?['topicName']",
+                    "entityName": "@body('ParseFlowExecutionResponse')?['result']?['sBProps']?['topicName']",
                     "message": {
-                      "contentData": "@body('ParseFlowResponse')?['result']?['content']",
+                      "contentData": "@body('ParseFlowExecutionResponse')?['result']?['content']",
                       "contentType": "application/json",
                       "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
                       "messageId": "@guid()",
-                      "label": "@body('ParseFlowResponse')?['result']?['messageType']",
-                      "userProperties": "@body('ParseFlowResponse')?['result']?['sBProps']"
+                      "label": "@body('ParseFlowExecutionResponse')?['result']?['messageType']",
+                      "userProperties": "@body('ParseFlowExecutionResponse')?['result']?['sBProps']"
                     }
                   },
                   "serviceProviderConfiguration": {
@@ -205,10 +208,10 @@
               "actions": {}
             },
             "runAfter": {
-              "ValidateFlowStatus": ["SUCCEEDED"]
+              "ValidateFlowExecutionSucceeded": ["SUCCEEDED"]
             }
           },
-          "PublishSuccessEvent": {
+          "PublishInboundEngineSuccessEvent": {
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
@@ -238,18 +241,18 @@
               }
             },
             "runAfter": {
-              "CheckServiceBusMessage": ["SUCCEEDED"]
+              "CheckFollowUpServiceBusDispatch": ["SUCCEEDED"]
             }
           }
         },
         "runAfter": {
-          "ParseEngineMessage": ["SUCCEEDED"]
+          "ParseInboundEngineEnvelope": ["SUCCEEDED"]
         }
       },
-      "Catch": {
+      "HandleInboundEngineFailure": {
         "type": "Scope",
         "actions": {
-          "PublishErrorEvent": {
+          "PublishInboundEngineErrorEvent": {
             "type": "ServiceProvider",
             "inputs": {
               "parameters": {
@@ -279,22 +282,22 @@
               }
             }
           },
-          "TerminateFailed": {
+          "TerminateInboundEngineFailure": {
             "type": "Terminate",
             "inputs": {
               "runStatus": "Failed",
               "runError": {
                 "code": "ENGINE_FAILED",
-                "message": "@{if(empty(actions('CallFlowFunction')?['outputs']?['body']?['result']?['errorMessage']), if(empty(actions('CallFlowFunction')?['outputs']?['body']?['error']?['message']), 'LW mesh inbound engine failed.', string(actions('CallFlowFunction')?['outputs']?['body']?['error']?['message'])), string(actions('CallFlowFunction')?['outputs']?['body']?['result']?['errorMessage']))}"
+                "message": "@{if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']), if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message']), 'LW mesh inbound engine failed.', string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message'])), string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']))}"
               }
             },
             "runAfter": {
-              "PublishErrorEvent": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
+              "PublishInboundEngineErrorEvent": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
             }
           }
         },
         "runAfter": {
-          "Try": ["FAILED", "TIMEDOUT"]
+          "ProcessInboundEngineMessage": ["FAILED", "TIMEDOUT"]
         }
       }
     },

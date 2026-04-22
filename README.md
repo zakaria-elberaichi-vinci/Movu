@@ -51,6 +51,7 @@ Open the Swagger UI at `http://localhost:7071/api/swagger/ui`.
 ## Documentation
 
 Detailed request/response examples and local execution notes live in [docs/FUNCTIONS.md](docs/FUNCTIONS.md).
+Current runtime/setup context (NuGet flow-platform + handler typing status) lives in [docs/FLOW_PLATFORM_CONTEXT.md](docs/FLOW_PLATFORM_CONTEXT.md).
 
 ## Notes
 
