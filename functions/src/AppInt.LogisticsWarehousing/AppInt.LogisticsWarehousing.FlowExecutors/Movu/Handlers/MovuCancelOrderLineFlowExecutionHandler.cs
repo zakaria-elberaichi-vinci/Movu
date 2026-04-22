@@ -6,7 +6,7 @@ using AppInt.LogisticsWarehousing.Resources.Abstractions;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;
 using AppInt.LogisticsWarehousing.Resources.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
@@ -47,6 +47,11 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
         var cancellationResponse = await SendCancellationAsync(cancellationRequest, context, cancellationToken);
         TraceCancellationSuccess(context, cancellationRequest, cancellationResponse);
 
+        return BuildResult(cancellationRequest, requestPayload, cancellationResponse, requestedAt);
+    }
+
+    private static MovuCancelOrderLineFlowResult BuildResult(CancellationRequest cancellationRequest, string requestPayload, MovuApiResponse cancellationResponse, DateTimeOffset requestedAt)
+    {
         return new MovuCancelOrderLineFlowResult(
             Success: true,
             OrderId: cancellationRequest.OrderId,
