@@ -136,11 +136,19 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
             .Where(static notificationType => !string.IsNullOrWhiteSpace(notificationType))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        
         return notificationTypes.Length == 0 ? string.Empty : string.Join(",", notificationTypes);
     }
 
     private static IReadOnlyDictionary<string, string> BuildTrackedProperties(string notificationTypes) =>
-        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase) { ["notificationType"] = notificationTypes, ["BusinessProcessIdType1"] = "notificationType", ["BusinessProcessId1"] = notificationTypes, ["messageType"] = MessageType, ["sourceSystem"] = "movu" };
+        new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["notificationType"] = notificationTypes,
+            ["BusinessProcessIdType1"] = "notificationType",
+            ["BusinessProcessId1"] = notificationTypes,
+            ["messageType"] = MessageType,
+            ["sourceSystem"] = "movu"
+        };
 
     private static bool TryMapNotification(WebhookNotification notification, FlowExecutionContext context, out XElement idocData)
     {
