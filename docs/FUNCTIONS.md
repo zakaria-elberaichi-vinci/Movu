@@ -21,15 +21,16 @@ functions/
     ├── AppInt.LogisticsWarehousing.slnx
     ├── AppInt.LogisticsWarehousing.FunctionApp/
     ├── AppInt.LogisticsWarehousing.FlowExecutors/
-    ├── AppInt.LogisticsWarehousing.Resources/
     └── AppInt.LogisticsWarehousing.Tests/
+shared-code/
+└── AppInt.LogisticsWarehousing.FlowPlatform/
 ```
 
 ## Architecture
 
-- The Function App is intentionally thin: it reads the HTTP request, parses the flow contract, executes the requested flow, and writes the standardized response.
-- The Resources project contains shared contracts, exception types, blob helpers, serializers, format readers/writers, and flow runtime infrastructure.
-- The FlowExecutors project contains the actual business flow handlers and supporting flow-specific services.
+- The Function App is intentionally thin and only bootstraps the host through one extension method.
+- The shared NuGet package project (`shared-code/AppInt.LogisticsWarehousing.FlowPlatform`) contains contracts, runtime, middleware, OpenAPI config, and the `ExecuteFlowFunction` endpoint.
+- The FlowExecutors project contains the actual business flow handlers and supporting flow-specific services, and is auto-discovered at startup.
 - The Tests project exercises the execution pipeline end to end at service level.
 
 ## API

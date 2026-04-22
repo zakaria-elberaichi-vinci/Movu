@@ -6,7 +6,8 @@ Azure Functions-based integration platform for executing registered logistics an
 
 ```text
 AppInt-LogisticsWarehousing/
-├── functions/   # Azure Functions solution, flow handlers, shared runtime, tests
+├── functions/   # Azure Functions solution, flow handlers and tests
+├── shared-code/ # Shared NuGet source (AppInt.LogisticsWarehousing.FlowPlatform)
 ├── docs/        # Human-facing function and platform documentation
 └── _variables/  # Azure DevOps environment variables
 ```

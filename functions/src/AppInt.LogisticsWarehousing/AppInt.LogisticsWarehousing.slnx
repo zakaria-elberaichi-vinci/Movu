@@ -1,6 +1,5 @@
 <Solution>
   <Project Path="AppInt.LogisticsWarehousing.FunctionApp/AppInt.LogisticsWarehousing.FunctionApp.csproj" />
   <Project Path="AppInt.LogisticsWarehousing.FlowExecutors/AppInt.LogisticsWarehousing.FlowExecutors.csproj" />
-  <Project Path="AppInt.LogisticsWarehousing.Resources/AppInt.LogisticsWarehousing.Resources.csproj" />
   <Project Path="AppInt.LogisticsWarehousing.Tests/AppInt.LogisticsWarehousing.Tests.csproj" />
 </Solution>

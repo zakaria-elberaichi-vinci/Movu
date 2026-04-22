@@ -1,0 +1,6 @@
+<Project>
+  <PropertyGroup>
+    <UseFlowPlatformNuget>false</UseFlowPlatformNuget>
+    <FlowPlatformPackageVersion>1.0.0</FlowPlatformPackageVersion>
+  </PropertyGroup>
+</Project>
