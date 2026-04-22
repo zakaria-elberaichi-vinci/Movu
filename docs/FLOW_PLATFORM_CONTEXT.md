@@ -32,7 +32,7 @@
 2. Receiver publishes normalized route metadata to orchestrator topic.
 3. Orchestrator resolves flow config (Cosmos callback) and dispatches to engine topic.
 4. Engine Logic App calls `POST /api/flows/execute`.
-5. Flow handler runs and may emit follow-up `sBProps` for Service Bus dispatch.
+5. Flow handler runs and may emit follow-up `serviceBusProperties` for Service Bus dispatch.
 
 ## Logic App Naming/Description Conventions (Applied)
 

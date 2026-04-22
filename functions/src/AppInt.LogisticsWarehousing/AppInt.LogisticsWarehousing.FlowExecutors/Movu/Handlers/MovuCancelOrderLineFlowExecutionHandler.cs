@@ -22,7 +22,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
     ILogger<MovuCancelOrderLineFlowExecutionHandler> logger)
     : FlowInputHandlerBase<WmcaId01Idoc, MovuCancelOrderLineFlowResult>
 {
-    private const string SourceRootElementName = "ZWMCATO_EWMS";
+    private const string SourceRootElementName = "WMCAID01";
 
     public override string FlowKey => FlowExecutionKeys.MovuCancelOrderLine;
     public override string DisplayName => "Cancel Movu Order Line";

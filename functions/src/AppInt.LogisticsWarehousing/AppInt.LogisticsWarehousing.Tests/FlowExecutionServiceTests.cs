@@ -1458,7 +1458,7 @@ public sealed class FlowExecutionServiceTests
 
     private static string BuildMovuCancellationIdoc(string docNum, string orderId, string transferOrderNumber) =>
         $@"<?xml version=""1.0"" encoding=""UTF-8""?>
-<ZWMCATO_EWMS>
+<WMCAID01>
   <IDOC>
     <EDI_DC40>
       <DOCNUM>{docNum}</DOCNUM>
@@ -1472,19 +1472,20 @@ public sealed class FlowExecutionServiceTests
       <TANUM>{transferOrderNumber}</TANUM>
     </E1LTCAH>
   </IDOC>
-</ZWMCATO_EWMS>";
+</WMCAID01>";
 
     private static string BuildMovuWmmbxyIdoc(string docNum, bool includeMissingHandlingUnitSegment) =>
         $@"<?xml version=""1.0"" encoding=""UTF-8""?>
-<ZWMMBXY01_EWMS>
+<ZWMMBID02>
   <IDOC>
     <EDI_DC40>
       <DOCNUM>{docNum}</DOCNUM>
-      <IDOCTYP>WMMBXY01</IDOCTYP>
+      <IDOCTYP>WMMBID02</IDOCTYP>
       <MESTYP>WMMBXY</MESTYP>
       <RCVPOR>AZ_VARIOUS</RCVPOR>
       <RCVPRN>BEMOVU1120</RCVPRN>
     </EDI_DC40>
+    <E1MBXYH>
     <E1MBXYI>
       <SHKZG>H</SHKZG>
       <INSMK>A</INSMK>
@@ -1523,12 +1524,13 @@ public sealed class FlowExecutionServiceTests
       <INSMK>X</INSMK>
       <VFDAT>20260615</VFDAT>
     </E1MBXYI>" : string.Empty)}
+    </E1MBXYH>
   </IDOC>
-</ZWMMBXY01_EWMS>";
+</ZWMMBID02>";
 
     private static string BuildZsaldiRequestIdoc(string docNum, string exidv) =>
         $@"<?xml version=""1.0"" encoding=""UTF-8""?>
-<ZZSALDI_REQUEST>
+<ZSALDI01>
   <IDOC>
     <EDI_DC40>
       <DOCNUM>{docNum}</DOCNUM>
@@ -1541,7 +1543,7 @@ public sealed class FlowExecutionServiceTests
       <EXIDV>{exidv}</EXIDV>
     </ZZSALDI01>
   </IDOC>
-</ZZSALDI_REQUEST>";
+</ZSALDI01>";
 
     private static string BuildMovuIdocWithControlRecord(string docNum, string betyp, string lznum) =>
         $@"<?xml version=""1.0"" encoding=""UTF-8""?>

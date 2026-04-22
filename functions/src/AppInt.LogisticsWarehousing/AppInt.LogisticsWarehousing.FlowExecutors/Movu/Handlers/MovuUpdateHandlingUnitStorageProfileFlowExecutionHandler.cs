@@ -99,7 +99,7 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
     }
 
     private static void TraceInputReceived(FlowExecutionContext context) =>
-        context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string> { ["rootElement"] = "ZWMMBXY01_EWMS" });
+        context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string> { ["rootElement"] = "ZWMMBID02" });
 
     private static void TraceMappingComplete(FlowExecutionContext context, List<HandlingUnitStorageProfilePatchRequest> updates)
     {

@@ -100,6 +100,17 @@
                   "timestampUtc": { "type": "string" },
                   "traces": { "type": "array" },
                   "trackedProperties": { "type": "object" },
+                  "serviceBusProperties": {
+                    "type": "object",
+                    "properties": {
+                      "domain": { "type": "string" },
+                      "action": { "type": "string" },
+                      "service": { "type": "string" },
+                      "version": { "type": "string" },
+                      "messageType": { "type": "string" },
+                      "topicName": { "type": "string" }
+                    }
+                  },
                   "result": {
                     "type": "object",
                     "properties": {
@@ -119,19 +130,7 @@
                         },
                         "required": ["blob-filePath", "blob-fileName"]
                       },
-                      "executedAtUtc": { "type": "string" },
-                      "sBProps": {
-                        "type": "object",
-                        "properties": {
-                          "domain": { "type": "string" },
-                          "action": { "type": "string" },
-                          "service": { "type": "string" },
-                          "version": { "type": "string" },
-                          "messageType": { "type": "string" },
-                          "topicName": { "type": "string" }
-                        },
-                        "required": ["domain", "action", "service", "version", "topicName"]
-                      }
+                      "executedAtUtc": { "type": "string" }
                     }
                   }
                 },
@@ -172,11 +171,11 @@
           },
           "CheckFollowUpServiceBusDispatch": {
             "type": "If",
-            "description": "Controleert of het flowresultaat sBProps bevat en publiceert alleen dan een vervolbericht naar Service Bus.",
+            "description": "Controleert of de function response top-level serviceBusProperties bevat en publiceert alleen dan een vervolbericht naar Service Bus.",
             "expression": {
               "not": {
                 "equals": [
-                  "@empty(body('ParseFlowExecutionResponse')?['result']?['sBProps'])",
+                  "@empty(body('ParseFlowExecutionResponse')?['serviceBusProperties'])",
                   true
                 ]
               }
@@ -186,14 +185,14 @@
                 "type": "ServiceProvider",
                 "inputs": {
                   "parameters": {
-                    "entityName": "@body('ParseFlowExecutionResponse')?['result']?['sBProps']?['topicName']",
+                    "entityName": "@body('ParseFlowExecutionResponse')?['serviceBusProperties']?['topicName']",
                     "message": {
                       "contentData": "@body('ParseFlowExecutionResponse')?['result']?['content']",
                       "contentType": "application/json",
                       "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
                       "messageId": "@guid()",
                       "label": "@body('ParseFlowExecutionResponse')?['result']?['messageType']",
-                      "userProperties": "@body('ParseFlowExecutionResponse')?['result']?['sBProps']"
+                      "userProperties": "@body('ParseFlowExecutionResponse')?['serviceBusProperties']"
                     }
                   },
                   "serviceProviderConfiguration": {

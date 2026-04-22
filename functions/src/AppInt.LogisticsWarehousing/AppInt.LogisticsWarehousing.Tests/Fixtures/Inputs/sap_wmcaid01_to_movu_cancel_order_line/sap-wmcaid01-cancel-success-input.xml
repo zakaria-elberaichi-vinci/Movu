@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ZWMCATO_EWMS>
+<WMCAID01>
   <IDOC>
     <EDI_DC40>
       <DOCNUM>0000000224041614</DOCNUM>
@@ -13,4 +13,4 @@
       <TANUM>4500098765</TANUM>
     </E1LTCAH>
   </IDOC>
-</ZWMCATO_EWMS>
+</WMCAID01>
