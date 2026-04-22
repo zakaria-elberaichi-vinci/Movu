@@ -282,7 +282,7 @@ public sealed class FlowExecutionServiceTests
 
         var serialized = JsonSerializer.Serialize(response, MapperJsonSerializer.Options);
         using var jsonDocument = JsonDocument.Parse(serialized);
-        var sbProps = jsonDocument.RootElement.GetProperty("result").GetProperty("sBProps");
+        var sbProps = jsonDocument.RootElement.GetProperty("serviceBusProperties");
         sbProps.GetProperty("domain").GetString().Should().Be("SAP");
         sbProps.GetProperty("topicName").GetString().Should().Be("sbst-pubsub-app-integration-dev01");
         sbProps.GetProperty("messageType").GetString().Should().Be("WMTCID03");
