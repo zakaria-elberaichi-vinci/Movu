@@ -1,9 +1,10 @@
 using System.Globalization;
-using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models.Movu.Outbound;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.LogisticsWarehousing.Resources.Abstractions;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
@@ -17,27 +18,31 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
     ILogger<MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler> logger)
-    : FlowInputHandlerBase<XDocument, MovuUpdateHandlingUnitStorageProfileFlowResult>
+    : FlowInputHandlerBase<Zwmmbxy01EwmsIdoc, MovuUpdateHandlingUnitStorageProfileFlowResult>
 {
     public override string FlowKey => FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile;
     public override string DisplayName => "Update Movu Handling Unit Storage Profile";
     public override string Version => "1.0.0";
 
-    public override async Task<MovuUpdateHandlingUnitStorageProfileFlowResult> HandleAsync(XDocument idocDocument, FlowExecutionContext context, CancellationToken cancellationToken)
+    public override async Task<MovuUpdateHandlingUnitStorageProfileFlowResult> HandleAsync(Zwmmbxy01EwmsIdoc idoc, FlowExecutionContext context, CancellationToken cancellationToken)
     {
         var requestedAt = DateTimeOffset.UtcNow;
-        var idocElement = MovuFlowHelper.GetIdocElement(idocDocument) ?? throw new InvalidOperationException("Could not find IDOC element in XML");
 
-        context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idocElement));
-        TraceInputReceived(context, idocDocument);
+        context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idoc));
+        TraceInputReceived(context);
 
         context.AddTrace("Mapping SAP WMMBXY IDOC to Movu handling unit storage profile updates");
-        var updates = MapSegmentsToUpdates(idocElement, context);
+        var updates = MapSegmentsToUpdates(idoc, context);
         TraceMappingComplete(context, updates);
 
         var requestPayload = MovuJsonSerializer.Serialize(updates);
         var responses = await ExecutePatchesAsync(updates, requestPayload, context, cancellationToken);
 
+        return BuildResult(updates, requestPayload, responses, requestedAt);
+    }
+
+    private static MovuUpdateHandlingUnitStorageProfileFlowResult BuildResult(List<HandlingUnitStorageProfilePatchRequest> updates, string requestPayload, List<HandlingUnitStorageProfilePatchResponse> responses, DateTimeOffset requestedAt)
+    {
         return new MovuUpdateHandlingUnitStorageProfileFlowResult(
             Success: true,
             UpdatedHandlingUnitCount: updates.Count,
@@ -93,8 +98,8 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
         }
     }
 
-    private static void TraceInputReceived(FlowExecutionContext context, XDocument idocDocument) =>
-        context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string> { ["rootElement"] = idocDocument.Root?.Name.LocalName ?? "(unknown)" });
+    private static void TraceInputReceived(FlowExecutionContext context) =>
+        context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string> { ["rootElement"] = "ZWMMBXY01_EWMS" });
 
     private static void TraceMappingComplete(FlowExecutionContext context, List<HandlingUnitStorageProfilePatchRequest> updates)
     {
@@ -103,25 +108,25 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
             context.AddTrace("No eligible WMMBXY segments found for handling unit storage profile updates.", level: "Warning");
     }
 
-    private static List<HandlingUnitStorageProfilePatchRequest> MapSegmentsToUpdates(XElement idocElement, FlowExecutionContext context)
+    private static List<HandlingUnitStorageProfilePatchRequest> MapSegmentsToUpdates(Zwmmbxy01EwmsIdoc idoc, FlowExecutionContext context)
     {
         var updates = new List<HandlingUnitStorageProfilePatchRequest>();
-        foreach (var segment in idocElement.Descendants("E1MBXYI"))
+        foreach (var segment in idoc.Segments ?? [])
         {
-            var postingIndicator = MovuFlowHelper.Normalize(segment.Element("SHKZG")?.Value);
+            var postingIndicator = MovuFlowHelper.Normalize(segment.Shkzg);
             if (!string.Equals(postingIndicator, "S", StringComparison.OrdinalIgnoreCase)) continue;
 
             var handlingUnitId = MovuFlowHelper.FirstNonEmpty(
-                MovuFlowHelper.Normalize(segment.Element("Z1MBXYI")?.Element("EXIDV")?.Value),
-                MovuFlowHelper.Normalize(segment.Element("EXIDV")?.Value));
+                MovuFlowHelper.Normalize(segment.Z1MbxyI?.ExIdv),
+                MovuFlowHelper.Normalize(segment.ExIdv));
             if (string.IsNullOrWhiteSpace(handlingUnitId))
             {
                 context.AddTrace("Skipped WMMBXY segment with SHKZG='S' because handling unit id was missing (Z1MBXYI-EXIDV).", level: "Warning");
                 continue;
             }
 
-            var storageProfile = new Dictionary<string, object> { ["quality"] = MapQuality(MovuFlowHelper.Normalize(segment.Element("INSMK")?.Value)) };
-            var bestBefore = ParseBestBeforeUtc(MovuFlowHelper.Normalize(segment.Element("VFDAT")?.Value));
+            var storageProfile = new Dictionary<string, object> { ["quality"] = MapQuality(MovuFlowHelper.Normalize(segment.Insmk)) };
+            var bestBefore = ParseBestBeforeUtc(MovuFlowHelper.Normalize(segment.VfDat));
             if (!string.IsNullOrWhiteSpace(bestBefore)) storageProfile["bestBefore"] = bestBefore;
             updates.Add(new HandlingUnitStorageProfilePatchRequest(handlingUnitId, storageProfile));
         }
@@ -139,15 +144,15 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
         return utcDate.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
     }
 
-    private static IReadOnlyDictionary<string, string> ExtractTrackedPropertiesFromIdoc(XElement idocElement)
+    private static IReadOnlyDictionary<string, string> ExtractTrackedPropertiesFromIdoc(Zwmmbxy01EwmsIdoc idoc)
     {
-        var controlRecord = idocElement.Element("EDI_DC40") ?? idocElement.Descendants("EDI_DC40").FirstOrDefault();
-        var messageType = MovuFlowHelper.Normalize(controlRecord?.Element("MESTYP")?.Value) ?? string.Empty;
-        var idocType = MovuFlowHelper.Normalize(controlRecord?.Element("IDOCTYP")?.Value) ?? string.Empty;
-        var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.Element("RCVPRN")?.Value) ?? string.Empty;
+        var controlRecord = idoc.ControlRecord;
+        var messageType = MovuFlowHelper.Normalize(controlRecord?.MessageType) ?? string.Empty;
+        var idocType = MovuFlowHelper.Normalize(controlRecord?.IdocType) ?? string.Empty;
+        var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.Element("DOCNUM")?.Value) ?? string.Empty,
+            ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
             ["BusinessProcessIdType1"] = "messageType",
             ["BusinessProcessId1"] = messageType,
             ["BusinessProcessIdType2"] = "idocType",

@@ -1,4 +1,4 @@
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 
 public static class FlowExecutionKeys
 {

@@ -15,11 +15,9 @@ public static class MovuFlowHelper
     public const string ClaimCheckFileExtension = ".xml";
     public const string SourceFileNameMetadataKey = "sourceFileName";
 
-    public static string? Normalize(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+    public static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
-    public static string NormalizeOrEmpty(string? value) =>
-        string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
+    public static string NormalizeOrEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
 
     public static XElement? GetIdocElement(XDocument inputDocument)
     {
@@ -32,8 +30,12 @@ public static class MovuFlowHelper
     public static string BuildIntegrationTopicName(IConfiguration configuration)
     {
         var environment = configuration["environment"]?.Trim();
+
         if (string.IsNullOrWhiteSpace(environment))
+        {
             throw new InvalidOperationException("environment configuration is missing.");
+        }
+
         return $"{IntegrationTopicPrefix}{environment}01";
     }
 
@@ -42,6 +44,7 @@ public static class MovuFlowHelper
         foreach (var key in new[] { SourceFileNameMetadataKey, "originalFileName", "fileName" })
             if (context.Metadata.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value))
                 return value.Trim();
+
         return "mapped.xml";
     }
 
@@ -51,8 +54,7 @@ public static class MovuFlowHelper
         return string.IsNullOrWhiteSpace(businessFlow) ? defaultValue : businessFlow;
     }
 
-    public static string EnsureLeadingSlash(string? fullFilePath) =>
-        string.IsNullOrWhiteSpace(fullFilePath) ? "/" : fullFilePath.StartsWith('/') ? fullFilePath : $"/{fullFilePath}";
+    public static string EnsureLeadingSlash(string? fullFilePath) => string.IsNullOrWhiteSpace(fullFilePath) ? "/" : fullFilePath.StartsWith('/') ? fullFilePath : $"/{fullFilePath}";
 
     public static DateTimeOffset? ParseSapDate(string? value)
     {

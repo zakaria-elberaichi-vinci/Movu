@@ -154,7 +154,8 @@ public sealed class FlowExecutionService : IFlowExecutionService
                 stopwatch.Elapsed.TotalMilliseconds,
                 context.Traces,
                 context.TrackedProperties,
-                result);
+                result,
+                context.ServiceBusProperties);
         }
         catch (FlowExecutionPlatformException flowException)
         {
@@ -467,7 +468,8 @@ public sealed class FlowResponseFactory : IFlowResponseFactory
             Version = MapperPlatformMetadata.ContractVersion,
             Traces = outcome.Traces,
             TrackedProperties = outcome.TrackedProperties,
-            Result = outcome.Result
+            Result = outcome.Result,
+            ServiceBusProperties = outcome.ServiceBusProperties
         };
     }
 

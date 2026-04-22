@@ -45,6 +45,8 @@ public sealed class FlowSuccessResponse : IFlowApiResponse
     public IReadOnlyDictionary<string, string> TrackedProperties { get; init; } = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
     public object? Result { get; init; }
+
+    public Models.ServiceBusProperties? ServiceBusProperties { get; init; }
 }
 
 public sealed class FlowErrorResponse : IFlowApiResponse

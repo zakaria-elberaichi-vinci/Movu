@@ -18,6 +18,7 @@ public sealed class FlowExecutionContext
 {
     private readonly List<FlowTrace> _traces = [];
     private readonly Dictionary<string, string> _trackedProperties = new(StringComparer.OrdinalIgnoreCase);
+    private ServiceBusProperties? _serviceBusProperties;
 
     public FlowExecutionContext(
         string correlationId,
@@ -50,6 +51,13 @@ public sealed class FlowExecutionContext
     public IReadOnlyList<FlowTrace> Traces => _traces;
 
     public IReadOnlyDictionary<string, string> TrackedProperties => _trackedProperties;
+
+    public ServiceBusProperties? ServiceBusProperties => _serviceBusProperties;
+
+    public void SetServiceBusReturnProperties(ServiceBusProperties serviceBusProperties)
+    {
+        _serviceBusProperties = serviceBusProperties;
+    }
 
     public void SetExecutionWindow(DateTimeOffset startedAtUtc, double durationMs)
     {
@@ -97,4 +105,13 @@ public sealed record FlowExecutionOutcome(
     double DurationMs,
     IReadOnlyList<FlowTrace> Traces,
     IReadOnlyDictionary<string, string> TrackedProperties,
-    object? Result);
+    object? Result,
+    ServiceBusProperties? ServiceBusProperties = null);
+
+public sealed record ServiceBusProperties(
+    string Domain,
+    string Action,
+    string Service,
+    string Version,
+    string TopicName,
+    string MessageType);
