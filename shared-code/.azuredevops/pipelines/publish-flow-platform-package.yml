@@ -115,6 +115,7 @@ stages:
               arguments: >-
                 push "$(packageOutput)/$(packageId).$(PackageVersion).nupkg"
                 --source "$(packageFeedUrl)"
+                --api-key "AzureDevOps"
                 --skip-duplicate
 
           - task: PowerShell@2
