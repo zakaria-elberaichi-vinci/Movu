@@ -23,7 +23,7 @@ variables:
   packageVersionFile: shared-code/AppInt.LogisticsWarehousing.FlowPlatform/VERSION
   packageOutput: $(Build.ArtifactStagingDirectory)
   packageId: AppInt.LogisticsWarehousing.FlowPlatform
-  packageFeedUrl: https://pkgs.dev.azure.com/PuratosGroup/_packaging/PuratosGroup/nuget/v3/index.json
+  packageFeedUrl: https://pkgs.dev.azure.com/PuratosGroup/_packaging/PuratosIntegrationFeed/nuget/v3/index.json
 
 stages:
   - stage: BuildAndPublish
