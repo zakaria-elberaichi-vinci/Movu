@@ -12,7 +12,7 @@ module serviceBusTopics 'servicebus/servicebus-topics.bicep' = {
 }
 
 module serviceBusSubscriptions 'servicebus/servicebus-mesh.bicep' = {
-  name: '${deployment().name}_sbt'
+  name: '${deployment().name}_sbs'
   scope: resourceGroup(subscription().subscriptionId, serviceBusResourceGroupName)
   params: {
     serviceBusNamespaceName: serviceBusNamespaceName

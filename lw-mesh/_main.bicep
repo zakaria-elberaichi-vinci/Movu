@@ -59,7 +59,7 @@ module appInsights 'modules/application-insights.bicep' = {
 }
 
 module serviceBusMesh 'modules/servicebus.bicep' = {
-  name: '${deployment().name}_sbt'
+  name: '${deployment().name}_sb'
   params: {
     serviceBusNamespaceName: catalog.outputs.serviceBus.name
     serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
