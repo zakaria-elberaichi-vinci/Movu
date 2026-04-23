@@ -1,130 +1,130 @@
 <ZWMTOID01_EWMS>
-    <IDOC BEGIN="1">
-        <EDI_DC40 SEGMENT="1">
-            <TABNAM>EDI_DC40</TABNAM>
-            <MANDT>200</MANDT>
-            <DOCNUM>1000000235728758</DOCNUM>
-            <DOCREL>758</DOCREL>
-            <STATUS>30</STATUS>
-            <DIRECT>1</DIRECT>
-            <OUTMOD>4</OUTMOD>
-            <IDOCTYP>WMTOID01</IDOCTYP>
-            <CIMTYP>ZWMTOID01_EWMS</CIMTYP>
-            <MESTYP>WMTORD</MESTYP>
-            <SNDPOR>SAPDPA</SNDPOR>
-            <SNDPRT>LS</SNDPRT>
-            <SNDPRN>DPACLNT200</SNDPRN>
-            <RCVPOR>XML-FILE</RCVPOR>
-            <RCVPRT>LS</RCVPRT>
-            <RCVPRN>BEMOVU1120</RCVPRN>
-            <CREDAT>20260421</CREDAT>
-            <CRETIM>140821</CRETIM>
-            <SERIAL>20260421140821</SERIAL>
-        </EDI_DC40>
-        <E1LTORH SEGMENT="1">
-            <LGNUM>112</LGNUM>
-            <TANUM>0102282659</TANUM>
-            <BWLVS>999</BWLVS>
-            <TRART>X</TRART>
-            <REFNR>T-CARR-I</REFNR>
-            <BETYP>I</BETYP>
-            <LZNUM>TO-0102282659</LZNUM>
-            <BNAME>DLIB</BNAME>
-            <PERNR>00000000</PERNR>
-            <SOLWM> 0.000</SOLWM>
-            <SOLEX> 0.000</SOLEX>
-            <ISTWM> 0.000</ISTWM>
-            <STDAT>00000000</STDAT>
-            <ENDAT>00000000</ENDAT>
-            <STUZT>000000</STUZT>
-            <ENUZT>000000</ENUZT>
-            <LGTOR>I-1</LGTOR>
-            <SWABW>0000</SWABW>
-            <QUEUE>MOVU_RELEA</QUEUE>
-            <TAPRI>00</TAPRI>
-            <E1LTORI SEGMENT="1">
-                <TAPOS>0001</TAPOS>
-                <MATNR>000000000004005719</MATNR>
-                <WERKS>1120</WERKS>
-                <CHARG>0019886796</CHARG>
-                <MEINS>LTR</MEINS>
-                <LETYP>EU</LETYP>
-                <KZQUI>X</KZQUI>
-                <WDATU>20260420</WDATU>
-                <WENUM>0102282645</WENUM>
-                <WEPOS>0001</WEPOS>
-                <VLTYP>MOV</VLTYP>
-                <VLBER>001</VLBER>
-                <VLPLA>MOVU</VLPLA>
-                <VSOLM>1000.000</VSOLM>
-                <NLTYP>MOV</NLTYP>
-                <NLBER>001</NLBER>
-                <NLPLA>MOVU</NLPLA>
-                <NSOLM>1000.000</NSOLM>
-                <MAKTX>Sunset Glaze EC Carton 12x1L</MAKTX>
-                <VLENR>00154106872641388709</VLENR>
-                <NLENR>00154106872641388709</NLENR>
-                <VFDAT>20261231</VFDAT>
-                <HOMVE>X</HOMVE>
-                <QPLOS>000000000000</QPLOS>
-                <QPLOA>000000000000</QPLOA>
-                <LGORT>3025</LGORT>
-                <SOLPO> 0.000</SOLPO>
-                <VOLUM> 0.000</VOLUM>
-                <NWIRM> 0.000</NWIRM>
-                <FHUTA>1</FHUTA>
-                <Z1LTORI SEGMENT="1">
-                    <VSOLA>83.333</VSOLA>
-                    <NSOLA>83.333</NSOLA>
-                    <ALTME>CT</ALTME>
-                    <NTGEW>1025.000</NTGEW>
-                    <BRGEW>1064.000</BRGEW>
-                    <GEWEI>KGM</GEWEI>
-                    <VHILM>000000000002199993</VHILM>
-                    <TARAG_HU>20.000</TARAG_HU>
-                    <LGBKZ>001</LGBKZ>
-                    <PAL_COUNT>0</PAL_COUNT>
-                </Z1LTORI>
-                <Z1MOVU_STCAT SEGMENT="1">
-                    <MOV_CRTYP>EU</MOV_CRTYP>
-                </Z1MOVU_STCAT>
-                <ZMATMAS_CLAF SEGMENT="1">
-                    <CLASS>Z_PUR_MAT_PACKING</CLASS>
-                    <KLBEZ>Material Packing Information</KLBEZ>
-                    <POSNR>005</POSNR>
-                    <ATNAM>PALLET_HEIGHT_CM</ATNAM>
-                    <SMBEZ>Stand. height of pallet in CM</SMBEZ>
-                    <ZAEHL>001</ZAEHL>
-                    <AUSP1>117</AUSP1>
-                </ZMATMAS_CLAF>
-                <ZMATMAS_CLAF SEGMENT="1">
-                    <CLASS>Z_PUR_MAT_PACKING</CLASS>
-                    <KLBEZ>Material Packing Information</KLBEZ>
-                    <POSNR>006</POSNR>
-                    <ATNAM>PALLET_WIDTH_CM</ATNAM>
-                    <SMBEZ>Stand. width of pallet in CM</SMBEZ>
-                    <ZAEHL>001</ZAEHL>
-                    <AUSP1>80</AUSP1>
-                </ZMATMAS_CLAF>
-                <ZMATMAS_CLAF SEGMENT="1">
-                    <CLASS>Z_PUR_MAT_PACKING</CLASS>
-                    <KLBEZ>Material Packing Information</KLBEZ>
-                    <POSNR>007</POSNR>
-                    <ATNAM>PALLET_LENGTH_CM</ATNAM>
-                    <SMBEZ>Stand. length of pallet in CM</SMBEZ>
-                    <ZAEHL>001</ZAEHL>
-                    <AUSP1>120</AUSP1>
-                </ZMATMAS_CLAF>
-                <Z1MCH1A SEGMENT="1">
-                    <MATNR>000000000004005719</MATNR>
-                    <CHARG>0019886796</CHARG>
-                    <HSDAT>20251231</HSDAT>
-                    <VFDAT>20261231</VFDAT>
-                    <FVDT1>00000000</FVDT1>
-                    <FVDT2>00000000</FVDT2>
-                    <FVDT3>00000000</FVDT3>
-                </Z1MCH1A>
-            </E1LTORI>
-        </E1LTORH>
-    </IDOC>
+  <IDOC BEGIN="1">
+    <EDI_DC40 SEGMENT="1">
+      <TABNAM>EDI_DC40</TABNAM>
+      <MANDT>200</MANDT>
+      <DOCNUM>1000000235728758</DOCNUM>
+      <DOCREL>758</DOCREL>
+      <STATUS>30</STATUS>
+      <DIRECT>1</DIRECT>
+      <OUTMOD>4</OUTMOD>
+      <IDOCTYP>WMTOID01</IDOCTYP>
+      <CIMTYP>ZWMTOID01_EWMS</CIMTYP>
+      <MESTYP>WMTORD</MESTYP>
+      <SNDPOR>SAPDPA</SNDPOR>
+      <SNDPRT>LS</SNDPRT>
+      <SNDPRN>DPACLNT200</SNDPRN>
+      <RCVPOR>XML-FILE</RCVPOR>
+      <RCVPRT>LS</RCVPRT>
+      <RCVPRN>BEMOVU1120</RCVPRN>
+      <CREDAT>20260421</CREDAT>
+      <CRETIM>140821</CRETIM>
+      <SERIAL>20260421140821</SERIAL>
+    </EDI_DC40>
+    <E1LTORH SEGMENT="1">
+      <LGNUM>112</LGNUM>
+      <TANUM>0102282659</TANUM>
+      <BWLVS>999</BWLVS>
+      <TRART>X</TRART>
+      <REFNR>T-CARR-I</REFNR>
+      <BETYP>I</BETYP>
+      <LZNUM>TO-0102282659</LZNUM>
+      <BNAME>DLIB</BNAME>
+      <PERNR>00000000</PERNR>
+      <SOLWM> 0.000</SOLWM>
+      <SOLEX> 0.000</SOLEX>
+      <ISTWM> 0.000</ISTWM>
+      <STDAT>00000000</STDAT>
+      <ENDAT>00000000</ENDAT>
+      <STUZT>000000</STUZT>
+      <ENUZT>000000</ENUZT>
+      <LGTOR>I-1</LGTOR>
+      <SWABW>0000</SWABW>
+      <QUEUE>MOVU_RELEA</QUEUE>
+      <TAPRI>00</TAPRI>
+      <E1LTORI SEGMENT="1">
+        <TAPOS>0001</TAPOS>
+        <MATNR>000000000004005719</MATNR>
+        <WERKS>1120</WERKS>
+        <CHARG>0019886796</CHARG>
+        <MEINS>LTR</MEINS>
+        <LETYP>EU</LETYP>
+        <KZQUI>X</KZQUI>
+        <WDATU>20260420</WDATU>
+        <WENUM>0102282645</WENUM>
+        <WEPOS>0001</WEPOS>
+        <VLTYP>MOV</VLTYP>
+        <VLBER>001</VLBER>
+        <VLPLA>MOVU</VLPLA>
+        <VSOLM>1000.000</VSOLM>
+        <NLTYP>MOV</NLTYP>
+        <NLBER>001</NLBER>
+        <NLPLA>MOVU</NLPLA>
+        <NSOLM>1000.000</NSOLM>
+        <MAKTX>Sunset Glaze EC Carton 12x1L</MAKTX>
+        <VLENR>00154106872641388709</VLENR>
+        <NLENR>00154106872641388709</NLENR>
+        <VFDAT>20261231</VFDAT>
+        <HOMVE>X</HOMVE>
+        <QPLOS>000000000000</QPLOS>
+        <QPLOA>000000000000</QPLOA>
+        <LGORT>3025</LGORT>
+        <SOLPO> 0.000</SOLPO>
+        <VOLUM> 0.000</VOLUM>
+        <NWIRM> 0.000</NWIRM>
+        <FHUTA>1</FHUTA>
+        <Z1LTORI SEGMENT="1">
+          <VSOLA>83.333</VSOLA>
+          <NSOLA>83.333</NSOLA>
+          <ALTME>CT</ALTME>
+          <NTGEW>1025.000</NTGEW>
+          <BRGEW>1064.000</BRGEW>
+          <GEWEI>KGM</GEWEI>
+          <VHILM>000000000002199993</VHILM>
+          <TARAG_HU>20.000</TARAG_HU>
+          <LGBKZ>001</LGBKZ>
+          <PAL_COUNT>0</PAL_COUNT>
+        </Z1LTORI>
+        <Z1MOVU_STCAT SEGMENT="1">
+          <MOV_CRTYP>EU</MOV_CRTYP>
+        </Z1MOVU_STCAT>
+        <ZMATMAS_CLAF SEGMENT="1">
+          <CLASS>Z_PUR_MAT_PACKING</CLASS>
+          <KLBEZ>Material Packing Information</KLBEZ>
+          <POSNR>005</POSNR>
+          <ATNAM>PALLET_HEIGHT_CM</ATNAM>
+          <SMBEZ>Stand. height of pallet in CM</SMBEZ>
+          <ZAEHL>001</ZAEHL>
+          <AUSP1>117</AUSP1>
+        </ZMATMAS_CLAF>
+        <ZMATMAS_CLAF SEGMENT="1">
+          <CLASS>Z_PUR_MAT_PACKING</CLASS>
+          <KLBEZ>Material Packing Information</KLBEZ>
+          <POSNR>006</POSNR>
+          <ATNAM>PALLET_WIDTH_CM</ATNAM>
+          <SMBEZ>Stand. width of pallet in CM</SMBEZ>
+          <ZAEHL>001</ZAEHL>
+          <AUSP1>80</AUSP1>
+        </ZMATMAS_CLAF>
+        <ZMATMAS_CLAF SEGMENT="1">
+          <CLASS>Z_PUR_MAT_PACKING</CLASS>
+          <KLBEZ>Material Packing Information</KLBEZ>
+          <POSNR>007</POSNR>
+          <ATNAM>PALLET_LENGTH_CM</ATNAM>
+          <SMBEZ>Stand. length of pallet in CM</SMBEZ>
+          <ZAEHL>001</ZAEHL>
+          <AUSP1>120</AUSP1>
+        </ZMATMAS_CLAF>
+        <Z1MCH1A SEGMENT="1">
+          <MATNR>000000000004005719</MATNR>
+          <CHARG>0019886796</CHARG>
+          <HSDAT>20251231</HSDAT>
+          <VFDAT>20261231</VFDAT>
+          <FVDT1>00000000</FVDT1>
+          <FVDT2>00000000</FVDT2>
+          <FVDT3>00000000</FVDT3>
+        </Z1MCH1A>
+      </E1LTORI>
+    </E1LTORH>
+  </IDOC>
 </ZWMTOID01_EWMS>

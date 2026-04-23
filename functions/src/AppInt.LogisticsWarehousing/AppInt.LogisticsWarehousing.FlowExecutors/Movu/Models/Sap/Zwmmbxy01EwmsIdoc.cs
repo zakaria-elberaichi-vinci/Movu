@@ -2,7 +2,7 @@ using System.Xml.Serialization;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 
-[XmlRoot("ZWMMBXY01_EWMS")]
+[XmlRoot("ZWMMBID02")]
 public class Zwmmbxy01EwmsIdoc
 {
     [XmlElement("IDOC")]
@@ -12,7 +12,7 @@ public class Zwmmbxy01EwmsIdoc
     public ControlRecord? ControlRecord => Idoc?.ControlRecord;
 
     [XmlIgnore]
-    public List<E1MbxyI>? Segments => Idoc?.E1MbxyI;
+    public List<E1MbxyI>? Segments => Idoc?.Header?.E1MbxyI ?? Idoc?.E1MbxyI;
 }
 
 public class Zwmmbxy01IdocElement
@@ -20,6 +20,16 @@ public class Zwmmbxy01IdocElement
     [XmlElement("EDI_DC40")]
     public ControlRecord? ControlRecord { get; set; }
 
+    [XmlElement("E1MBXYH")]
+    public E1MbxyH? Header { get; set; }
+
+    // Fallback for payloads where E1MBXYI is directly under IDOC.
+    [XmlElement("E1MBXYI")]
+    public List<E1MbxyI>? E1MbxyI { get; set; }
+}
+
+public class E1MbxyH
+{
     [XmlElement("E1MBXYI")]
     public List<E1MbxyI>? E1MbxyI { get; set; }
 }

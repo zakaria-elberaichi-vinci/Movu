@@ -2,7 +2,7 @@ using System.Xml.Serialization;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 
-[XmlRoot("ZWMCATO_EWMS")]
+[XmlRoot("WMCAID01")]
 public class WmcaId01Idoc
 {
     [XmlElement("IDOC")]
@@ -26,9 +26,33 @@ public class WmcaId01IdocElement
 
 public class E1Ltcah
 {
+    [XmlElement("LGNUM")]
+    public string? LgNum { get; set; }
+
     [XmlElement("CNAME")]
     public string? CName { get; set; }
 
     [XmlElement("TANUM")]
     public string? TaNum { get; set; }
+
+    [XmlElement("CANRQ")]
+    public string? CanRq { get; set; }
+
+    [XmlElement("SOLEX")]
+    public string? SolEx { get; set; }
+
+    [XmlElement("E1LTCAI")]
+    public List<E1Ltcai>? OrderLines { get; set; }
+}
+
+public class E1Ltcai
+{
+    [XmlElement("TAPOS")]
+    public string? TaPos { get; set; }
+
+    [XmlElement("VLENR")]
+    public string? VlEnr { get; set; }
+
+    [XmlElement("NLENR")]
+    public string? NlEnr { get; set; }
 }

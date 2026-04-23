@@ -2,8 +2,8 @@ using System.Xml.Serialization;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 
-[XmlRoot("ZZSALDI_REQUEST")]
-public class ZzsaldiRequestIdoc
+[XmlRoot("ZSALDI01")]
+public class ZsaldiRequestIdoc
 {
     [XmlElement("IDOC")]
     public ZzsaldiIdocElement? Idoc { get; set; }
