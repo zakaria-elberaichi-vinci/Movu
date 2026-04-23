@@ -1,0 +1,33 @@
+parameters:
+  - name: azureServiceConnection
+    type: string
+  - name: azureSubscriptionName
+    type: string
+  - name: resourceGroupName
+    type: string
+  - name: environment
+    type: string
+  - name: location
+    type: string
+
+steps:
+  - checkout: self
+    clean: true
+    displayName: "Checkout Repository"
+
+  - task: AzureCLI@2
+    displayName: "Deploy Movu Inbound API"
+    inputs:
+      azureSubscription: "${{ parameters.azureServiceConnection }}"
+      scriptType: bash
+      scriptLocation: inlineScript
+      useGlobalConfig: false
+      inlineScript: |
+        az config set bicep.use_binary_from_path=false
+        az deployment group create \
+          --name "d-${{ parameters.environment }}-mi-$(Build.BuildId)" \
+          --mode "Incremental" \
+          --subscription "${{ parameters.azureSubscriptionName }}" \
+          --resource-group "${{ parameters.resourceGroupName }}" \
+          --template-file "./apis/movu-inbound/_main.bicep" \
+          --parameters "./apis/movu-inbound/_main_${{ parameters.environment }}.bicepparam"

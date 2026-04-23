@@ -1,0 +1,26 @@
+[
+  {
+    "id": "iface-sap-wmmbxy-to-movu-handlingunit-storageprofile",
+    "active": true,
+    "docType": "meshFlow",
+    "schemaVersion": "1.0",
+    "name": "sap-wmmbxy-to-movu-handlingunit-storageprofile",
+    "domain": "bemovu1120",
+    "action": "receiveidoc",
+    "service": "wmmbxy",
+    "version": "1.0",
+    "routing": {
+      "engine": {
+        "topicName": "sbst-mesh-warehousing-engine",
+        "label": "engine.sap-wmmbxy-to-movu-handlingunit-storageprofile",
+        "userProperties": {
+          "domain": "movu",
+          "action": "outbound",
+          "service": "wmmbxy",
+          "version": "1.0"
+        }
+      }
+    },
+    "flowKey": "movu-update-handlingunit-storageprofile"
+  }
+]

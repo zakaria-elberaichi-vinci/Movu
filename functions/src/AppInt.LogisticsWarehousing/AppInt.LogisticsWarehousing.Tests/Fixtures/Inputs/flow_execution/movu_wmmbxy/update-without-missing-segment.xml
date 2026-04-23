@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ZWMMBID02>
+  <IDOC>
+    <EDI_DC40>
+      <DOCNUM>0000000224041618</DOCNUM>
+      <IDOCTYP>WMMBID02</IDOCTYP>
+      <MESTYP>WMMBXY</MESTYP>
+      <RCVPOR>AZ_VARIOUS</RCVPOR>
+      <RCVPRN>BEMOVU1120</RCVPRN>
+    </EDI_DC40>
+    <E1MBXYI>
+      <SHKZG>H</SHKZG>
+      <INSMK>A</INSMK>
+      <VFDAT>20260430</VFDAT>
+      <Z1MBXYI>
+        <EXIDV>HU-IGNORE</EXIDV>
+      </Z1MBXYI>
+    </E1MBXYI>
+    <E1MBXYI>
+      <SHKZG>S</SHKZG>
+      <INSMK></INSMK>
+      <VFDAT>20260501</VFDAT>
+      <Z1MBXYI>
+        <EXIDV>HU-20001</EXIDV>
+      </Z1MBXYI>
+    </E1MBXYI>
+    <E1MBXYI>
+      <SHKZG>S</SHKZG>
+      <INSMK>X</INSMK>
+      <VFDAT>00000000</VFDAT>
+      <Z1MBXYI>
+        <EXIDV>HU-20002</EXIDV>
+      </Z1MBXYI>
+    </E1MBXYI>
+    <E1MBXYI>
+      <SHKZG>S</SHKZG>
+      <INSMK>S</INSMK>
+      <VFDAT>20261301</VFDAT>
+      <Z1MBXYI>
+        <EXIDV>HU-20003</EXIDV>
+      </Z1MBXYI>
+    </E1MBXYI>
+  </IDOC>
+</ZWMMBID02>

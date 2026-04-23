@@ -1,0 +1,9 @@
+{
+  "id": "HU-30001",
+  "storageProfile": {
+    "stockId": "999-EA-BATCH99",
+    "quality": "A",
+    "quantity": 3,
+    "bestBefore": "2026-07-15T00:00:00Z"
+  }
+}

@@ -1,0 +1,48 @@
+<policies>
+    <inbound>
+        <base />
+        <set-variable name="correlationId" value="@(Guid.NewGuid().ToString())" />
+        <authentication-managed-identity resource="https://management.azure.com/"
+            client-id="{{infra-managed-identity-clientid}}"
+            output-token-variable-name="msi-access-token" ignore-error="false" />
+        <set-header name="Authorization" exists-action="override">
+            <value>@("Bearer " + (string)context.Variables["msi-access-token"])</value>
+        </set-header>
+        <set-header name="x-correlation-id" exists-action="override">
+            <value>@((string)context.Variables["correlationId"])</value>
+        </set-header>
+        <set-header name="Content-Type" exists-action="override">
+            <value>application/json</value>
+        </set-header>
+        <set-backend-service base-url="{{movu-inbound-receiver-webhook-url}}" />
+        <set-method>POST</set-method>
+        <rewrite-uri template="/ReceivePartnerWebhook/run?api-version=2024-04-01-preview" />
+        <set-body>@{
+            var requestBody = context.Request.Body.As&lt;JObject&gt;(preserveContent: true) ?? new JObject();
+            var notification = requestBody["notifications"]?[0] as JObject;
+            var payload = (notification?["payload"] as JObject) ?? (requestBody["payload"] as JObject);
+            var correlationId = (string)context.Variables["correlationId"];
+            var orderId = (string)(requestBody["orderId"] ?? payload?["order"] ?? payload?["id"]);
+
+            requestBody["partnerKey"] = "movu";
+            requestBody["webhookType"] = "wmtoco";
+            requestBody["correlationId"] = correlationId;
+            requestBody["orderId"] = orderId;
+            requestBody["notificationType"] = requestBody["notificationType"] ?? notification?["notificationType"];
+            requestBody["notificationId"] = requestBody["notificationId"] ?? notification?["notificationId"];
+            requestBody["timeStamp"] = requestBody["timeStamp"] ?? notification?["timeStamp"];
+            requestBody["contextType"] = requestBody["contextType"] ?? notification?["contextType"];
+
+            return requestBody.ToString();
+        }</set-body>
+    </inbound>
+    <backend>
+        <base />
+    </backend>
+    <outbound>
+        <base />
+    </outbound>
+    <on-error>
+        <base />
+    </on-error>
+</policies>

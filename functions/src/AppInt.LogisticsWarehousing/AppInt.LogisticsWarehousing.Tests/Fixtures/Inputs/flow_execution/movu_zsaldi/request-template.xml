@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ZSALDI01>
+  <IDOC>
+    <EDI_DC40>
+      <DOCNUM>{{DOCNUM}}</DOCNUM>
+      <IDOCTYP>ZZSALDI01</IDOCTYP>
+      <MESTYP>ZSALDI</MESTYP>
+      <RCVPOR>AZ_VARIOUS</RCVPOR>
+      <RCVPRN>BEMOVU1120</RCVPRN>
+    </EDI_DC40>
+    <ZZSALDI01>
+      <EXIDV>{{EXIDV}}</EXIDV>
+    </ZZSALDI01>
+  </IDOC>
+</ZSALDI01>

@@ -1,0 +1,33 @@
+﻿{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "MovuHandlingUnitStorageProfilePatch",
+  "type": "object",
+  "properties": {
+    "stockId": { "type": "string" },
+    "quality": { "type": "string" },
+    "quantity": { "type": "number" },
+    "carrierTypeId": { "type": "string" },
+    "dimensions": {
+      "type": "object",
+      "properties": {
+        "length": { "type": "number" },
+        "width": { "type": "number" },
+        "height": { "type": "number" },
+        "weight": { "type": "number" }
+      },
+      "additionalProperties": false
+    },
+    "bestBefore": { "type": ["string", "null"], "format": "date-time" },
+    "partial": { "type": "boolean" },
+    "categories": {
+      "type": "array",
+      "items": { "type": "string" }
+    },
+    "customProperties": {
+      "type": "object", 
+      "additionalProperties": true
+    }
+  },
+  "required": [],
+  "additionalProperties": false
+}
