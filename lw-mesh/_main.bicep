@@ -63,6 +63,7 @@ module serviceBusMesh 'modules/servicebus.bicep' = {
   params: {
     serviceBusNamespaceName: catalog.outputs.serviceBus.name
     serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
+    environment: logicAppResources.environment
   }
 }
 

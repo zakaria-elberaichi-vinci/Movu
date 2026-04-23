@@ -1,11 +1,13 @@
 param serviceBusResourceGroupName string
 param serviceBusNamespaceName string
+param environment string
 
 module serviceBusTopics 'servicebus/servicebus-topics.bicep' = {
   name: '${deployment().name}_sbt'
   scope: resourceGroup(subscription().subscriptionId, serviceBusResourceGroupName)
   params: {
     serviceBusNamespaceName: serviceBusNamespaceName
+    environment: environment
   }
 }
 
