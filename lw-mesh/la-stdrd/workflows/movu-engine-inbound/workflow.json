@@ -141,34 +141,6 @@
               "ExecuteFlowFunctionHttp": ["SUCCEEDED"]
             }
           },
-          "ValidateFlowExecutionSucceeded": {
-            "type": "If",
-            "description": "Explicitly fails when the function response does not return status 'Succeeded'.",
-            "expression": {
-              "not": {
-                "equals": [
-                  "@body('ParseFlowExecutionResponse')?['status']",
-                  "Succeeded"
-                ]
-              }
-            },
-            "actions": {
-              "TerminateFlowExecutionFailed": {
-                "type": "Terminate",
-                "inputs": {
-                  "runStatus": "Failed",
-                  "runError": {
-                    "code": "FLOW_EXECUTION_FAILED",
-                    "message": "@{if(empty(body('ParseFlowExecutionResponse')?['result']?['errorMessage']), if(empty(body('ParseFlowExecutionResponse')?['error']?['message']), 'Flow execution failed.', string(body('ParseFlowExecutionResponse')?['error']?['message'])), string(body('ParseFlowExecutionResponse')?['result']?['errorMessage']))}"
-                  }
-                }
-              }
-            },
-            "else": { "actions": {} },
-            "runAfter": {
-              "ParseFlowExecutionResponse": ["SUCCEEDED"]
-            }
-          },
           "CheckFollowUpServiceBusDispatch": {
             "type": "If",
             "description": "Checks whether any service bus dispatch target exists before building and sending the normalized dispatch message.",
@@ -207,7 +179,7 @@
               "actions": {}
             },
             "runAfter": {
-              "ValidateFlowExecutionSucceeded": ["SUCCEEDED"]
+              "ParseFlowExecutionResponse": ["SUCCEEDED"]
             }
           },
           "PublishInboundEngineSuccessEvent": {
