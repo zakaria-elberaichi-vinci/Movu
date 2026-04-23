@@ -122,7 +122,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
         }
       }
       actions: {
-        ProcessPartnerWebhook: {
+        'Try-Scope': {
           type: 'Scope'
           runAfter: {}
           actions: {
@@ -162,7 +162,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
             }
             ComposeIncomingRequestContext: {
               type: 'Compose'
-              description: 'Normaliseert de inkomende webhook naar een vaste context met routeKey, bloblocatie en Service Bus payload.'
+              description: 'Normalizes the incoming webhook into a fixed context with routeKey, blob location, and Service Bus payload.'
               runAfter: {
                 ParseIncomingWebhookRequest: [
                   'Succeeded'
@@ -186,7 +186,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
             }
             ComposeAvailableWebhookRoutes: {
               type: 'Compose'
-              description: 'Laadt de configureerde webhookroutes zodat route-validatie en routering in aparte acties blijven.'
+              description: 'Loads the configured webhook routes so route validation and routing remain in separate actions.'
               runAfter: {
                 ComposeIncomingRequestContext: [
                   'Succeeded'
@@ -196,7 +196,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
             }
             ValidateWebhookRouteExists: {
               type: 'If'
-              description: 'Valideert of er een routeconfiguratie bestaat voor partnerKey.webhookType voordat we blob + orchestrator dispatch uitvoeren.'
+              description: 'Validates that a route configuration exists for partnerKey.webhookType before executing blob and orchestrator dispatch.'
               runAfter: {
                 ComposeAvailableWebhookRoutes: [
                   'Succeeded'
@@ -284,7 +284,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                 actions: {
                   StoreWebhookPayloadInBlob: {
                     type: 'Http'
-                    description: 'Slaat de originele webhook payload op in blob storage zodat downstream stappen met claim-check referentie kunnen werken.'
+                    description: 'Stores the original webhook payload in blob storage so downstream steps can use a claim-check reference.'
                     inputs: {
                       uri: '@concat(\'https://${blobStorageAccountName}.blob.core.windows.net/\', outputs(\'ComposeIncomingRequestContext\')?[\'blobContainerName\'], \'/\', outputs(\'ComposeIncomingRequestContext\')?[\'blobName\'])'
                       method: 'PUT'
@@ -303,7 +303,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                   }
                   SendWebhookRouteMessageToOrchestrator: {
                     type: 'ApiConnection'
-                    description: 'Publiceert een orchestratormessage met domain/action/service/version uit de routeconfig, zodat de orchestrator de juiste flow kan resolven.'
+                    description: 'Publishes an orchestrator message with domain/action/service/version from the route configuration so the orchestrator can resolve the correct flow.'
                     runAfter: {
                       StoreWebhookPayloadInBlob: [
                         'Succeeded'
@@ -396,10 +396,10 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
             }
           }
         }
-        HandleReceiverFailure: {
+        'Catch-Scope': {
           type: 'Scope'
           runAfter: {
-            ProcessPartnerWebhook: [
+            'Try-Scope': [
               'Failed'
               'TimedOut'
             ]

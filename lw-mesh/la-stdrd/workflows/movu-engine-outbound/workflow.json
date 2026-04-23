@@ -50,12 +50,12 @@
         },
         "runAfter": {}
       },
-      "ProcessOutboundEngineMessage": {
+      "Try-Scope": {
         "type": "Scope",
         "actions": {
           "ComposeFlowExecuteRequest": {
             "type": "Compose",
-            "description": "Bouwt het flow execute-request door claim-check velden uit het enginebericht naar input.account/container/folder/file te mappen.",
+            "description": "Builds the flow execution request by mapping claim-check fields from the engine message to input.account/container/folder/file.",
             "inputs": {
               "flowKey": "@body('ParseOutboundEngineEnvelope')?['flowKey']",
               "input": {
@@ -157,7 +157,7 @@
           },
           "ValidateFlowExecutionSucceeded": {
             "type": "If",
-            "description": "Faalt expliciet wanneer de function response geen status 'Succeeded' teruggeeft.",
+            "description": "Explicitly fails when the function response does not return status 'Succeeded'.",
             "expression": {
               "not": {
                 "equals": ["@body('ParseFlowExecutionResponse')?['status']", "Succeeded"]
@@ -182,7 +182,7 @@
           },
           "ComposeServiceBusDispatchMessage": {
             "type": "Compose",
-            "description": "Normaliseert legacy 'dispatch', legacy 'serviceBus' en nieuw top-level 'serviceBusProperties' naar één dispatchbericht.",
+            "description": "Normalizes legacy 'dispatch', legacy 'serviceBus', and new top-level 'serviceBusProperties' into a single dispatch message.",
             "inputs": {
               "entityName": "@coalesce(body('ParseFlowExecutionResponse')?['serviceBus']?['entityName'], body('ParseFlowExecutionResponse')?['dispatch']?['entityName'], body('ParseFlowExecutionResponse')?['serviceBusProperties']?['topicName'])",
               "contentType": "@coalesce(body('ParseFlowExecutionResponse')?['serviceBus']?['contentType'], body('ParseFlowExecutionResponse')?['dispatch']?['contentType'], 'application/json')",
@@ -196,7 +196,7 @@
           },
           "CheckServiceBusDispatchRequired": {
             "type": "If",
-            "description": "Verstuurt alleen naar Service Bus wanneer het genormaliseerde dispatchbericht een entityName bevat.",
+            "description": "Sends to Service Bus only when the normalized dispatch message contains an entityName.",
             "expression": {
               "not": {
                 "equals": ["@empty(outputs('ComposeServiceBusDispatchMessage')?['entityName'])", true]
@@ -274,7 +274,7 @@
           "ParseOutboundEngineEnvelope": ["SUCCEEDED"]
         }
       },
-      "HandleOutboundEngineFailure": {
+      "Catch-Scope": {
         "type": "Scope",
         "actions": {
           "PublishOutboundEngineErrorEvent": {
@@ -317,7 +317,7 @@
               "runStatus": "Failed",
               "runError": {
                 "code": "ENGINE_FAILED",
-                "message": "@{if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']), if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message']), 'LW mesh outbound engine failed.', string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message'])), string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']))}"
+                "message": "@{if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']), if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message']), if(empty(actions('ExecuteFlowFunctionHttp')?['error']?['message']), 'LW mesh outbound engine failed.', string(actions('ExecuteFlowFunctionHttp')?['error']?['message'])), string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message'])), string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']))}"
               }
             },
             "runAfter": {
@@ -326,7 +326,7 @@
           }
         },
         "runAfter": {
-          "ProcessOutboundEngineMessage": ["FAILED", "TIMEDOUT"]
+          "Try-Scope": ["FAILED", "TIMEDOUT"]
         }
       }
     },

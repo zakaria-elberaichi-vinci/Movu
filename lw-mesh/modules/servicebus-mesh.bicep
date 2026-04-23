@@ -39,12 +39,12 @@ var serviceBusRoutes = {
       version: '1.0'
     }
   }
-  movuOutboundWmmbxy: {
-    subscriptionName: 'movu-engine-outbound-wmmbxy'
+  movuOutboundWmmbid02: {
+    subscriptionName: 'movu-engine-outbound-wmmbid02'
     filter: {
       domain: 'movu'
       action: 'outbound'
-      service: 'wmmbxy'
+      service: 'wmmbid02'
       version: '1.0'
     }
   }
@@ -107,7 +107,7 @@ module movuEngineOutboundSubscription '../../_modules/subscriptions-existing-top
         }
         {
           name: 'movu-engine-wmmbxy-filter'
-          sqlFilter: 'domain = \'${serviceBusRoutes.movuOutboundWmmbxy.filter.domain}\' AND action = \'${serviceBusRoutes.movuOutboundWmmbxy.filter.action}\' AND service = \'${serviceBusRoutes.movuOutboundWmmbxy.filter.service}\' AND version = \'${serviceBusRoutes.movuOutboundWmmbxy.filter.version}\''
+          sqlFilter: 'domain = \'${serviceBusRoutes.movuOutboundWmmbid02.filter.domain}\' AND action = \'${serviceBusRoutes.movuOutboundWmmbid02.filter.action}\' AND service = \'${serviceBusRoutes.movuOutboundWmmbid02.filter.service}\' AND version = \'${serviceBusRoutes.movuOutboundWmmbid02.filter.version}\''
         }
         {
           name: 'movu-engine-zsaldi-filter'

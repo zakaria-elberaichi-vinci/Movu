@@ -21,7 +21,7 @@
       }
     },
     "actions": {
-      "ProcessOrchestratorMessage": {
+      "Try-Scope": {
         "type": "Scope",
         "actions": {
           "ParseOrchestratorEnvelope": {
@@ -35,7 +35,7 @@
           },
           "ComposeFlowLookupCriteria": {
             "type": "Compose",
-            "description": "Normaliseert userProperties naar domain/action/service/version lookup-criteria voor Cosmos.",
+            "description": "Normalizes userProperties into domain/action/service/version lookup criteria for Cosmos.",
             "inputs": {
               "domain": "@{if(empty(triggerBody()?['userProperties']?['rcvprn']),if(empty(triggerBody()?['userProperties']?['RCVPRN']),toLower(triggerBody()?['userProperties']?['domain']),toLower(triggerBody()?['userProperties']?['RCVPRN'])),toLower(triggerBody()?['userProperties']?['rcvprn']))}",
               "action": "@{toLower(triggerBody()?['userProperties']?['action'])}",
@@ -88,7 +88,7 @@
           },
           "ValidateFlowLookupFound": {
             "type": "If",
-            "description": "Stopzet de run als er geen flowconfig gevonden is; anders wordt een engine-dispatchbericht opgebouwd.",
+            "description": "Stops the run when no flow configuration is found; otherwise an engine dispatch message is built.",
             "expression": {
               "equals": ["@body('ParseFlowLookupResponse')?['found']", false]
             },
@@ -108,7 +108,7 @@
               "actions": {
                 "ComposeEngineDispatchMessage": {
                   "type": "Compose",
-                  "description": "Bouwt het standaard enginebericht met correlationId, flowKey en input.contentData voor de engine topic.",
+                  "description": "Builds the standard engine message with correlationId, flowKey, and input.contentData for the engine topic.",
                   "inputs": {
                     "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
                     "flowKey": "@body('ParseFlowLookupResponse')?['flow']?['flowKey']",
@@ -189,7 +189,7 @@
         },
         "runAfter": {}
       },
-      "HandleOrchestratorFailure": {
+      "Catch-Scope": {
         "type": "Scope",
         "actions": {
           "PublishOrchestratorErrorEvent": {
@@ -237,7 +237,7 @@
           }
         },
         "runAfter": {
-          "ProcessOrchestratorMessage": ["Failed", "TimedOut"]
+          "Try-Scope": ["Failed", "TimedOut"]
         }
       }
     },

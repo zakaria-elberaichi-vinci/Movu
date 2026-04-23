@@ -100,9 +100,8 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
             ["BusinessProcessId5"] = orderId ?? string.Empty,
             ["BusinessProcessIdType6"] = "orderLineId",
             ["BusinessProcessId6"] = orderLineId ?? string.Empty,
-            ["flowKey"] = FlowExecutionKeys.MovuCancelOrderLine,
-            ["orderId"] = orderId ?? string.Empty,
-            ["orderLineId"] = orderLineId ?? string.Empty
+            ["BusinessProcessIdType7"] = "sourceSystem",
+            ["BusinessProcessId7"] = "sap"
         };
     }
 

@@ -101,12 +101,12 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
             ["BusinessProcessIdType1"] = "messageType",
             ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessIdType2"] = "receiverPort",
-            ["BusinessProcessId2"] = receiverPort,
-            ["BusinessProcessIdType3"] = "idocType",
-            ["BusinessProcessId3"] = idocType,
-            ["BusinessProcessIdType4"] = "RCVPRN",
-            ["BusinessProcessId4"] = receiverPartner.ToLowerInvariant()
+            ["BusinessProcessIdType2"] = "idocType",
+            ["BusinessProcessId2"] = idocType,
+            ["BusinessProcessIdType3"] = "RCVPRN",
+            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
+            ["BusinessProcessIdType4"] = "sourceSystem",
+            ["BusinessProcessId5"] = "sap"
         };
     }
 

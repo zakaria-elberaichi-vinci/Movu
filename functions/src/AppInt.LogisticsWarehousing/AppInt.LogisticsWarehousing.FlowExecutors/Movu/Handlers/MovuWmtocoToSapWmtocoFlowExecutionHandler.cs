@@ -49,6 +49,12 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         var idocDocuments = TransformNotifications(input, context);
         TraceTransformComplete(context, idocDocuments.Count);
 
+        if (idocDocuments.Count == 0)
+        {
+            context.AddTrace("No WMTOCO mappings were produced. Flow ended gracefully without blob upload or service bus dispatch.");
+            return BuildSkippedResult(notificationTypes, executedAtUtc);
+        }
+
         var (serializedIdocXml, claimCheckReference, claimCheckFullFilePath) = await UploadIdocAsync(idocDocuments, executedAtUtc, context, cancellationToken);
 
         return BuildResult(context, idocDocuments.Count, notificationTypes, serializedIdocXml, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
@@ -101,6 +107,21 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         };
     }
 
+    private MovuWmtocoToSapWmtocoFlowResult BuildSkippedResult(string notificationTypes, DateTimeOffset executedAtUtc)
+    {
+        return new MovuWmtocoToSapWmtocoFlowResult
+        {
+            Success = true,
+            MessageType = MessageType,
+            BasicType = BasicType,
+            ConfirmationCount = 0,
+            NotificationType = notificationTypes,
+            IdocXml = string.Empty,
+            Content = new ClaimCheckContent(string.Empty, string.Empty, ResolveBusinessFlow()),
+            ExecutedAtUtc = executedAtUtc
+        };
+    }
+
     private static void TraceInputReceived(FlowExecutionContext context, string notificationTypes) 
     {
         context.AddTrace("Received Movu webhook notification input", data: new Dictionary<string, string> { ["notificationType"] = notificationTypes });
@@ -146,11 +167,14 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
     private static IReadOnlyDictionary<string, string> BuildTrackedProperties(string notificationTypes) =>
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["notificationType"] = notificationTypes,
             ["BusinessProcessIdType1"] = "notificationType",
             ["BusinessProcessId1"] = notificationTypes,
-            ["messageType"] = MessageType,
-            ["sourceSystem"] = "movu"
+            ["BusinessProcessIdType2"] = "flowKey",
+            ["BusinessProcessId2"] = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
+            ["BusinessProcessIdType3"] = "messageType",
+            ["BusinessProcessId3"] = MessageType,
+            ["BusinessProcessIdType4"] = "sourceSystem",
+            ["BusinessProcessId4"] = "movu"
         };
 
     private static bool TryMapNotification(WebhookNotification notification, FlowExecutionContext context, out XElement idocData)

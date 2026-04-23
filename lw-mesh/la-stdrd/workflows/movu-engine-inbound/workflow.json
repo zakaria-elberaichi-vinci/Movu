@@ -50,12 +50,12 @@
         },
         "runAfter": {}
       },
-      "ProcessInboundEngineMessage": {
+      "Try-Scope": {
         "type": "Scope",
         "actions": {
           "ComposeFlowExecuteRequest": {
             "type": "Compose",
-            "description": "Bouwt het flow execute-request door claim-check velden uit het enginebericht naar input.account/container/folder/file te mappen.",
+            "description": "Builds the flow execution request by mapping claim-check fields from the engine message to input.account/container/folder/file.",
             "inputs": {
               "flowKey": "@body('ParseInboundEngineEnvelope')?['flowKey']",
               "input": {
@@ -143,7 +143,7 @@
           },
           "ValidateFlowExecutionSucceeded": {
             "type": "If",
-            "description": "Faalt expliciet wanneer de function response geen status 'Succeeded' teruggeeft.",
+            "description": "Explicitly fails when the function response does not return status 'Succeeded'.",
             "expression": {
               "not": {
                 "equals": [
@@ -171,7 +171,7 @@
           },
           "CheckFollowUpServiceBusDispatch": {
             "type": "If",
-            "description": "Controleert of de function response top-level serviceBusProperties bevat en publiceert alleen dan een vervolbericht naar Service Bus.",
+            "description": "Checks whether the function response contains top-level serviceBusProperties and only then publishes a follow-up message to Service Bus.",
             "expression": {
               "not": {
                 "equals": [
@@ -248,7 +248,7 @@
           "ParseInboundEngineEnvelope": ["SUCCEEDED"]
         }
       },
-      "HandleInboundEngineFailure": {
+      "Catch-Scope": {
         "type": "Scope",
         "actions": {
           "PublishInboundEngineErrorEvent": {
@@ -287,7 +287,7 @@
               "runStatus": "Failed",
               "runError": {
                 "code": "ENGINE_FAILED",
-                "message": "@{if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']), if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message']), 'LW mesh inbound engine failed.', string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message'])), string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']))}"
+                "message": "@{if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']), if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message']), if(empty(actions('ExecuteFlowFunctionHttp')?['error']?['message']), 'LW mesh inbound engine failed.', string(actions('ExecuteFlowFunctionHttp')?['error']?['message'])), string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message'])), string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']))}"
               }
             },
             "runAfter": {
@@ -296,7 +296,7 @@
           }
         },
         "runAfter": {
-          "ProcessInboundEngineMessage": ["FAILED", "TIMEDOUT"]
+          "Try-Scope": ["FAILED", "TIMEDOUT"]
         }
       }
     },

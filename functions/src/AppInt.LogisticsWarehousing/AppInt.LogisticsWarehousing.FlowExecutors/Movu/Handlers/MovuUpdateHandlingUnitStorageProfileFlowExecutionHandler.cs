@@ -161,7 +161,8 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
             ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
             ["BusinessProcessIdType4"] = "flowKey",
             ["BusinessProcessId4"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile,
-            ["flowKey"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile
+            ["BusinessProcessIdType5"] = "sourceSystem",
+            ["BusinessProcessId5"] = "sap"
         };
     }
 

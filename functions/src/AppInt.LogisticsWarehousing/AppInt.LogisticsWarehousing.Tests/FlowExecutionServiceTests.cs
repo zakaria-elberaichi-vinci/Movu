@@ -192,12 +192,10 @@ public sealed class FlowExecutionServiceTests
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("messageType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMTORD");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("receiverPort");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("AZ_VARIOUS");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("idocType");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("WMTOID01");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("RCVPRN");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("bemovu1120");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("idocType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMTOID01");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("RCVPRN");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
 
         var responseFactory = new FlowResponseFactory();
         var response = responseFactory.CreateSuccess(
@@ -262,12 +260,12 @@ public sealed class FlowExecutionServiceTests
         });
         writtenBlob.Should().Be(result.IdocXml);
 
-        outcome.TrackedProperties.Should().ContainKey("notificationType");
-        outcome.TrackedProperties["notificationType"].Should().Contain("OrderLineRejected");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("notificationType");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1");
-        outcome.TrackedProperties.Should().ContainKey("messageType").WhoseValue.Should().Be("WMTOCO");
-        outcome.TrackedProperties.Should().ContainKey("sourceSystem").WhoseValue.Should().Be("movu");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Contain("OrderLineRejected");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("messageType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("WMTOCO");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("sourceSystem");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("movu");
         outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
             "Received Movu webhook notification input",
             "Transforming Movu webhook notifications to SAP WMTOCO confirmation IDOC",
@@ -341,13 +339,85 @@ public sealed class FlowExecutionServiceTests
             "Sending transformed WMTOCO IDOC to blob storage",
             "Transformed WMTOCO IDOC written to blob storage");
         outcome.Traces.Should().NotContain(trace => trace.Level == "Warning");
-        outcome.TrackedProperties.Should().ContainKey("notificationType").WhoseValue.Should().Be("OrderLineProcessed");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("notificationType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("OrderLineProcessed");
 
         blobStorageGateway.GetText(new BlobStorageReference
         {
             AccountName = ClaimCheckStorageAccountName,
             FullFilePath = result.Content.BlobFilePath
         }).Should().Be(result.IdocXml);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_End_Gracefully_When_Movu_Wmtoco_Notification_Type_Is_Not_Supported()
+    {
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        const string sourceFileName = "movu-wmtoco-orderline-created-input.json";
+        const string payload = """
+            {
+              "notificationsType": "OrderLineCreated",
+              "notificationsId": "notif-created-001",
+              "timeStamp": "2026-04-23T06:01:14Z",
+              "contextType": "TransferOrder",
+              "payload": {
+                "id": "TO-4500098765",
+                "order": "O-1234",
+                "terminalId": "TERM-01",
+                "gateId": "GATE-01",
+                "handlingUnitId": "HU-20001"
+              }
+            }
+            """;
+        blobStorageGateway.SeedText(
+            ClaimCheckStorageAccountName,
+            IncomingWebhookContainerName,
+            IncomingWebhookFolderPath,
+            sourceFileName,
+            payload);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
+        var executionService = serviceProvider.GetRequiredService<IFlowExecutionService>();
+        var metadata = new RequestExecutionMetadata("corr-movu-wmtoco-unsupported", "trace-movu-wmtoco-unsupported");
+
+        var outcome = await executionService.ExecuteAsync(
+            new FlowExecutionRequest
+            {
+                FlowKey = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
+                Input = JsonSerializer.SerializeToElement(new
+                {
+                    accountName = ClaimCheckStorageAccountName,
+                    container = IncomingWebhookContainerName,
+                    folderPath = IncomingWebhookFolderPath,
+                    fileName = sourceFileName
+                }),
+                Metadata = new Dictionary<string, string>
+                {
+                    ["sourceFileName"] = sourceFileName
+                }
+            },
+            metadata,
+            CancellationToken.None);
+
+        var result = outcome.Result.Should().BeOfType<MovuWmtocoToSapWmtocoFlowResult>().Subject;
+        result.Success.Should().BeTrue();
+        result.ConfirmationCount.Should().Be(0);
+        result.NotificationType.Should().Be("OrderLineCreated");
+        result.IdocXml.Should().BeEmpty();
+        result.Content.BlobFilePath.Should().BeEmpty();
+        result.Content.BlobFileName.Should().BeEmpty();
+        result.Content.BusinessFlow.Should().Be("bemovu1120");
+
+        outcome.ServiceBusProperties.Should().BeNull();
+        outcome.Traces.Select(trace => trace.Message).Should().Contain("No WMTOCO mappings were produced. Flow ended gracefully without blob upload or service bus dispatch.");
+        outcome.Traces.Select(trace => trace.Message).Should().NotContain("Sending transformed WMTOCO IDOC to blob storage");
+        outcome.Traces.Select(trace => trace.Message).Should().NotContain("Transformed WMTOCO IDOC written to blob storage");
+
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateSuccess(outcome, metadata);
+        var serialized = JsonSerializer.Serialize(response, MapperJsonSerializer.Options);
+        using var jsonDocument = JsonDocument.Parse(serialized);
+        jsonDocument.RootElement.TryGetProperty("serviceBusProperties", out _).Should().BeFalse();
     }
 
     [Fact]
@@ -632,8 +702,6 @@ public sealed class FlowExecutionServiceTests
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("I-TO-0002242283");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType6").WhoseValue.Should().Be("orderLineId");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("TO-4500098765");
-        outcome.TrackedProperties.Should().ContainKey("orderId").WhoseValue.Should().Be("I-TO-0002242283");
-        outcome.TrackedProperties.Should().ContainKey("orderLineId").WhoseValue.Should().Be("TO-4500098765");
     }
 
     [Fact]
@@ -724,8 +792,6 @@ public sealed class FlowExecutionServiceTests
         response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuCancelOrderLine);
         response.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("I-TO-0002242283");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("TO-4500098765");
-        response.TrackedProperties.Should().ContainKey("orderId").WhoseValue.Should().Be("I-TO-0002242283");
-        response.TrackedProperties.Should().ContainKey("orderLineId").WhoseValue.Should().Be("TO-4500098765");
     }
 
     [Fact]
@@ -971,8 +1037,6 @@ public sealed class FlowExecutionServiceTests
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("flowKey");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuHandlingUnitsZsaldi);
-        outcome.TrackedProperties.Should().ContainKey("queryMode").WhoseValue.Should().Be("full");
-        outcome.TrackedProperties.Should().ContainKey("handlingUnitId").WhoseValue.Should().Be(string.Empty);
         outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
             "Received SAP ZSALDI input",
             "Fetching handling units from Movu outbound API via APIM",
@@ -1062,8 +1126,10 @@ public sealed class FlowExecutionServiceTests
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("flowKey");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuHandlingUnitsZsaldi);
-        outcome.TrackedProperties.Should().ContainKey("queryMode").WhoseValue.Should().Be("single");
-        outcome.TrackedProperties.Should().ContainKey("handlingUnitId").WhoseValue.Should().Be("HU-30001");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType5").WhoseValue.Should().Be("queryMode");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("single");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType6").WhoseValue.Should().Be("handlingUnitId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("HU-30001");
     }
 
     [Fact]
@@ -1387,12 +1453,10 @@ public sealed class FlowExecutionServiceTests
         response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
         response.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("messageType");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMTORD");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("receiverPort");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("AZ_VARIOUS");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("idocType");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("WMTOID01");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("RCVPRN");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("bemovu1120");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("idocType");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMTOID01");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("RCVPRN");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
     }
 
     [Fact]
