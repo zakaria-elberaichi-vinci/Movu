@@ -12,6 +12,7 @@ module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.8' = 
   }
 }
 
+// Set variables of Resource Names etc .. by using the catalog naming convention.
 var functionAppName = catalog.outputs.functionApps.logisticsWarehousing01.name
 var functionAppResourceGroupName = catalog.outputs.functionApps.logisticsWarehousing01.resourceGroupName
 var flowInputStorageAccountName = catalog.outputs.storage.accounts['01']
@@ -19,8 +20,6 @@ var receiverBlobContainerName = 'incoming-webhooks'
 var flowBlobContainerName = 'movu-flow'
 var meshStorageAccountName = replace('sta${catalog.outputs.infra.naming.infix}${logicAppResources.nameSuffix}', '-', '')
 var meshAppInsightsName = 'appi-${catalog.outputs.infra.naming.infix}-${logicAppResources.nameSuffix}'
-var orchestratorTopicName = 'sbst-mesh-warehousing'
-var engineTopicName = 'sbst-mesh-warehousing-engine'
 var receiverLogicAppName = 'la-${catalog.outputs.infra.naming.infix}-rcv-${logicAppResources.nameSuffix}-partner-webhook'
 
 module receiverBlobContainer 'modules/blob-container-existing-storage.bicep' = {
@@ -59,6 +58,14 @@ module appInsights 'modules/application-insights.bicep' = {
   }
 }
 
+module serviceBusMesh 'modules/servicebus.bicep' = {
+  name: '${deployment().name}_sbt'
+  params: {
+    serviceBusNamespaceName: catalog.outputs.serviceBus.name
+    serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
+  }
+}
+
 module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
   name: '${deployment().name}_la'
   params: {
@@ -68,7 +75,7 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     businessFlow: businessFlow
     cosmosLogicAppName: catalog.outputs.cosmosDb.cosmosLogicApp.name
     cosmosLogicAppResourceGroupName: catalog.outputs.cosmosDb.cosmosLogicApp.resourceGroupName
-    engineTopicName: engineTopicName
+    engineTopicName: serviceBusMesh.outputs.engineTopicName
     flowInputStorageAccountName: flowInputStorageAccountName
     keyVaultName: catalog.outputs.keyVault.primary.name
     legacyKeyVaultName: catalog.outputs.keyVault.legacy.name
@@ -77,7 +84,7 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     movuEngineInboundSubscriptionName: serviceBusMesh.outputs.movuEngineInboundSubscriptionName
     movuEngineOutboundSubscriptionName: serviceBusMesh.outputs.movuEngineOutboundSubscriptionName
     orchestratorSubscriptionName: serviceBusMesh.outputs.orchestratorSubscriptionName
-    orchestratorTopicName: orchestratorTopicName
+    orchestratorTopicName: serviceBusMesh.outputs.orchestratorTopicName
     flowExecuteFunctionAppName: functionAppName
     flowExecuteFunctionResourceGroupName: functionAppResourceGroupName
     flowExecuteFunctionRoute: 'flows/execute'
@@ -98,7 +105,7 @@ module receiverLogicApp 'la-rcv/la-rcv-warehousing-partner-webhook.bicep' = {
     eventGridResourceGroupName: catalog.outputs.eventGrid.resourceGroupName
     location: location
     logicAppName: receiverLogicAppName
-    orchestratorTopicName: orchestratorTopicName
+    orchestratorTopicName: serviceBusMesh.outputs.orchestratorTopicName
     receiverSubject: 'rcv-warehousing-partner-webhook'
     serviceBusNamespaceName: catalog.outputs.serviceBus.name
     serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
@@ -116,17 +123,6 @@ module receiverLogicApp 'la-rcv/la-rcv-warehousing-partner-webhook.bicep' = {
   dependsOn: [
     receiverBlobContainer
   ]
-}
-
-module serviceBusMesh 'modules/servicebus-mesh.bicep' = {
-  name: '${deployment().name}_sbmesh'
-  params: {
-    engineTopicName: engineTopicName
-    orchestratorSubscriptionName: logicAppResources.serviceBus.orchestrator.subscriptionName
-    orchestratorTopicName: orchestratorTopicName
-    serviceBusNamespaceName: catalog.outputs.serviceBus.name
-    serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
-  }
 }
 
 output logicAppName string = logicApp.outputs.logicAppName

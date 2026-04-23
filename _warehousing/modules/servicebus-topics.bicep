@@ -10,10 +10,4 @@ resource engineTopic 'Microsoft.ServiceBus/namespaces/topics@2022-10-01-preview'
   name: 'sbst-mesh-warehousing-engine'
 }
 
-resource sendTopic 'Microsoft.ServiceBus/namespaces/topics@2022-10-01-preview' = {
-  parent: serviceBusNamespace
-  name: 'sbst-mesh-warehousing-send'
-}
-
 output engineTopicName string = engineTopic.name
-output sendTopicName string = sendTopic.name

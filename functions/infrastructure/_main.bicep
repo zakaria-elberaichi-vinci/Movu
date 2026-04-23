@@ -119,8 +119,6 @@ module functionApp 'br/public:avm/res/web/site:0.15.1' = {
       OpenApi__HideDocument: false
       OpenApi__HideSwaggerUI: false
       OpenApi__ForceHttps: true
-      MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityDetails.outputs.clientId
-      MapperPlatform__ContractVersion: logisticsWarehousingSettings.contractVersion
       environment: environment
       businessFlow: 'bemovu1120'
       MovuApimGatewayUrl: movuApimGatewayUrl

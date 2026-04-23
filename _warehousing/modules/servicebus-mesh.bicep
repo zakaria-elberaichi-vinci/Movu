@@ -13,4 +13,3 @@ module serviceBusTopics 'servicebus-topics.bicep' = {
 }
 
 output engineTopicName string = serviceBusTopics.outputs.engineTopicName
-output sendTopicName string = serviceBusTopics.outputs.sendTopicName

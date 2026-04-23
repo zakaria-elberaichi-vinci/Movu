@@ -5,9 +5,9 @@ param environment = 'qpa'
 param logisticsWarehousingSettings = {
   resourceGroupName: 'rg-appint-qpa-we-lw'
   resourceGroupNameSuffix: 'logisticswarehousing'
-  contractVersion: '1.0.0'
   functionAppEnvVar: {
-    MapperPlatform__Storage__DefaultAccountName: 'staappintegrationqpa01'
+    OpenApi__AuthLevel__Document: 'Anonymous'
+    OpenApi__AuthLevel__UI: 'Anonymous'
   }
 }
 

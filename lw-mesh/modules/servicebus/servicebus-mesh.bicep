@@ -7,9 +7,6 @@ param serviceBusNamespaceName string
 @description('Name of the mesh orchestrator topic')
 param orchestratorTopicName string
 
-@description('Name of the orchestrator subscription')
-param orchestratorSubscriptionName string
-
 @description('Name of the mesh engine topic')
 param engineTopicName string
 
@@ -21,6 +18,9 @@ var serviceBusSettings = {
 }
 
 var serviceBusRoutes = {
+  orchestrator: {
+    subscriptionName: 'orchestrator'
+  }
   movuOutbound: {
     subscriptionName: 'movu-engine-outbound'
     filter: {
@@ -68,14 +68,14 @@ var serviceBusRoutes = {
   }
 }
 
-module orchestratorSubscription '../../_modules/subscriptions-existing-topic.bicep' = {
+module orchestratorSubscription '../../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_orchestrator'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
     ServiceBus: serviceBusSettings
     SbSubscription: {
       topicName: orchestratorTopicName
-      subscriptionName: orchestratorSubscriptionName
+      subscriptionName: serviceBusRoutes.orchestrator.subscriptionName
       subscriptionforwardTo: ''
       rules: [
         {
@@ -87,7 +87,7 @@ module orchestratorSubscription '../../_modules/subscriptions-existing-topic.bic
   }
 }
 
-module movuEngineOutboundSubscription '../../_modules/subscriptions-existing-topic.bicep' = {
+module movuEngineOutboundSubscription '../../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_movu_out'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
@@ -118,7 +118,7 @@ module movuEngineOutboundSubscription '../../_modules/subscriptions-existing-top
   }
 }
 
-module movuEngineInboundSubscription '../../_modules/subscriptions-existing-topic.bicep' = {
+module movuEngineInboundSubscription '../../../_modules/subscriptions-existing-topic.bicep' = {
   name: '${deployment().name}_sub_movu_in'
   scope: resourceGroup('${subscription().subscriptionId}', serviceBusResourceGroupName)
   params: {
