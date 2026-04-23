@@ -22,6 +22,7 @@
         </EDI_DC40>
         <E1LTCAH SEGMENT="1">
             <LGNUM>112</LGNUM>
+            <CNAME>I-TO-0102282659</CNAME>
             <TANUM>0102282659</TANUM>
             <CANRQ>X</CANRQ>
             <SOLEX> 0.000</SOLEX>
