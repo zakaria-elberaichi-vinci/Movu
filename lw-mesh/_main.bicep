@@ -64,6 +64,7 @@ module serviceBusMesh 'modules/servicebus.bicep' = {
     serviceBusNamespaceName: catalog.outputs.serviceBus.name
     serviceBusResourceGroupName: catalog.outputs.serviceBus.resourceGroupName
     environment: logicAppResources.environment
+    sapForwardTopicName: logicAppResources.serviceBus.orchestrator.sapForwardTopicName
   }
 }
 

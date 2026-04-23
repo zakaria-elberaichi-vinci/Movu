@@ -10,6 +10,7 @@ param logicAppResources = {
     messageVersion: '1.0'
     orchestrator: {
       subscriptionName: 'orchestrator-servicebus'
+      sapForwardTopicName: 'sbst-pubsub-app-integration-bemovu1120-prd01'
     }
   }
 }

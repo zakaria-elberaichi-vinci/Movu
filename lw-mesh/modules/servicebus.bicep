@@ -1,6 +1,7 @@
 param serviceBusResourceGroupName string
 param serviceBusNamespaceName string
 param environment string
+param sapForwardTopicName string
 
 module serviceBusTopics 'servicebus/servicebus-topics.bicep' = {
   name: '${deployment().name}_sbt'
