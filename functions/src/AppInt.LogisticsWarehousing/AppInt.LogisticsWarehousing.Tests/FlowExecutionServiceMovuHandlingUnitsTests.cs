@@ -79,7 +79,7 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041617");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMMBXY");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMMBXY01");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMMBID02");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile);
     }
@@ -111,7 +111,7 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
 
         response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041618");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMMBXY");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMMBXY01");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMMBID02");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile);
     }
@@ -197,7 +197,9 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("flowKey");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuHandlingUnitsZsaldi);
-        outcome.TrackedProperties.Should().ContainKey("queryMode").WhoseValue.Should().Be(expectedQueryMode);
-        outcome.TrackedProperties.Should().ContainKey("handlingUnitId").WhoseValue.Should().Be(expectedHandlingUnitId);
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType5").WhoseValue.Should().Be("queryMode");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be(expectedQueryMode);
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType6").WhoseValue.Should().Be("handlingUnitId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be(expectedHandlingUnitId);
     }
 }

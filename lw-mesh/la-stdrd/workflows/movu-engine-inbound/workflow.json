@@ -171,11 +171,11 @@
           },
           "CheckFollowUpServiceBusDispatch": {
             "type": "If",
-            "description": "Checks whether the function response contains top-level serviceBusProperties and only then publishes a follow-up message to Service Bus.",
+            "description": "Checks whether any service bus dispatch target exists before building and sending the normalized dispatch message.",
             "expression": {
               "not": {
                 "equals": [
-                  "@empty(body('ParseFlowExecutionResponse')?['serviceBusProperties'])",
+                  "@empty(coalesce(body('ParseFlowExecutionResponse')?['serviceBus']?['entityName'], body('ParseFlowExecutionResponse')?['dispatch']?['entityName'], body('ParseFlowExecutionResponse')?['serviceBusProperties']?['topicName']))",
                   true
                 ]
               }

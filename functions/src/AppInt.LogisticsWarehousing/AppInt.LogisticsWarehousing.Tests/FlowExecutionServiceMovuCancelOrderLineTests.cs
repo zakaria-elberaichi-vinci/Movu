@@ -79,8 +79,6 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("I-TO-0002242283");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType6").WhoseValue.Should().Be("orderLineId");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("TO-4500098765");
-        outcome.TrackedProperties.Should().ContainKey("orderId").WhoseValue.Should().Be("I-TO-0002242283");
-        outcome.TrackedProperties.Should().ContainKey("orderLineId").WhoseValue.Should().Be("TO-4500098765");
     }
 
     [Fact]
@@ -144,7 +142,5 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuCancelOrderLine);
         response.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("I-TO-0002242283");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("TO-4500098765");
-        response.TrackedProperties.Should().ContainKey("orderId").WhoseValue.Should().Be("I-TO-0002242283");
-        response.TrackedProperties.Should().ContainKey("orderLineId").WhoseValue.Should().Be("TO-4500098765");
     }
 }

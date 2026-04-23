@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<ZZSALDI_REQUEST>
+<ZSALDI01>
   <IDOC>
     <EDI_DC40>
       <DOCNUM>{{DOCNUM}}</DOCNUM>
@@ -12,4 +12,4 @@
       <EXIDV>{{EXIDV}}</EXIDV>
     </ZZSALDI01>
   </IDOC>
-</ZZSALDI_REQUEST>
+</ZSALDI01>
