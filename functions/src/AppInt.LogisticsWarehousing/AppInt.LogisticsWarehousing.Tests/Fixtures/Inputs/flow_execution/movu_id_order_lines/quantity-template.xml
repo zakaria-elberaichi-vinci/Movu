@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ZWMTOID01_EWMS>
+  <IDOC>
+    <E1LTORH>
+      <BETYP>I</BETYP>
+      <LZNUM>TO-12345</LZNUM>
+      <TANUM>987654321</TANUM>
+      <REFNR>REF-001</REFNR>
+      <LGTOR>GATE-01</LGTOR>
+      <E1LTORI>
+        <MATNR>000000000012345678</MATNR>
+        <CHARG>BATCH001</CHARG>
+        <BESTQ>A</BESTQ>
+        <NLENR>HU-IN-001</NLENR>
+        <Z1LTORI>
+          <VSOLA>{{QUANTITY}}</VSOLA>
+          <ALTME>EA</ALTME>
+          <BRGEW>150.5</BRGEW>
+        </Z1LTORI>
+        <ZMATMAS_CLAF>
+          <ATNAM>PALLET_LENGTH_CM</ATNAM>
+          <AUSP1>120</AUSP1>
+        </ZMATMAS_CLAF>
+        <ZMATMAS_CLAF>
+          <ATNAM>PALLET_WIDTH_CM</ATNAM>
+          <AUSP1>80</AUSP1>
+        </ZMATMAS_CLAF>
+        <ZMATMAS_CLAF>
+          <ATNAM>PALLET_HEIGHT_CM</ATNAM>
+          <AUSP1>100</AUSP1>
+        </ZMATMAS_CLAF>
+        <Z1MOVU_STCAT>
+          <MOV_STCAT>CAT1</MOV_STCAT>
+          <MOV_CRTYP>EURO</MOV_CRTYP>
+        </Z1MOVU_STCAT>
+      </E1LTORI>
+    </E1LTORH>
+  </IDOC>
+</ZWMTOID01_EWMS>

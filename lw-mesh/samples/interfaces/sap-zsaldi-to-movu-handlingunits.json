@@ -1,0 +1,26 @@
+[
+  {
+    "id": "iface-sap-zsaldi-to-movu-handlingunits",
+    "active": true,
+    "docType": "meshFlow",
+    "schemaVersion": "1.0",
+    "name": "sap-zsaldi-to-movu-handlingunits",
+    "domain": "bemovu1120",
+    "action": "receiveidoc",
+    "service": "zsaldi",
+    "version": "1.0",
+    "routing": {
+      "engine": {
+        "topicName": "sbst-mesh-warehousing-engine",
+        "label": "engine.sap-zsaldi-to-movu-handlingunits",
+        "userProperties": {
+          "domain": "movu",
+          "action": "inbound",
+          "service": "zsaldi",
+          "version": "1.0"
+        }
+      }
+    },
+    "flowKey": "movu-handlingunits-zsaldi"
+  }
+]

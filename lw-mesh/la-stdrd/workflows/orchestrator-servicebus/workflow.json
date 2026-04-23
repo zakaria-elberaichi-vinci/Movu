@@ -1,0 +1,247 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "When_messages_are_available_in_a_topic": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "topicName": "@appsetting('orchestratorTopicName')",
+            "subscriptionName": "@appsetting('orchestratorSubscriptionName')",
+            "isSessionsEnabled": false
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "receiveTopicMessages",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "Try-Scope": {
+        "type": "Scope",
+        "actions": {
+          "ParseOrchestratorEnvelope": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@triggerBody()?['contentData']",
+              "schema": {
+                "type": "object"
+              }
+            }
+          },
+          "ComposeFlowLookupCriteria": {
+            "type": "Compose",
+            "description": "Normalizes userProperties into domain/action/service/version lookup criteria for Cosmos.",
+            "inputs": {
+              "domain": "@{if(empty(triggerBody()?['userProperties']?['rcvprn']),if(empty(triggerBody()?['userProperties']?['RCVPRN']),toLower(triggerBody()?['userProperties']?['domain']),toLower(triggerBody()?['userProperties']?['RCVPRN'])),toLower(triggerBody()?['userProperties']?['rcvprn']))}",
+              "action": "@{toLower(triggerBody()?['userProperties']?['action'])}",
+              "service": "@{toLower(triggerBody()?['userProperties']?['service'])}",
+              "version": "@{string(triggerBody()?['userProperties']?['version'])}"
+            },
+            "runAfter": {
+              "ParseOrchestratorEnvelope": ["SUCCEEDED"]
+            }
+          },
+          "LookupFlowInCosmos": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('cosmos_getFlowCallbackUrl')",
+              "method": "POST",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": {
+                "domain": "@outputs('ComposeFlowLookupCriteria')?['domain']",
+                "action": "@outputs('ComposeFlowLookupCriteria')?['action']",
+                "service": "@outputs('ComposeFlowLookupCriteria')?['service']",
+                "version": "@outputs('ComposeFlowLookupCriteria')?['version']"
+              }
+            },
+            "runAfter": {
+              "ComposeFlowLookupCriteria": ["SUCCEEDED"]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "ParseFlowLookupResponse": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@body('LookupFlowInCosmos')",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "found": { "type": "boolean" },
+                  "flow": { "type": "object" }
+                }
+              }
+            },
+            "runAfter": {
+              "LookupFlowInCosmos": ["SUCCEEDED"]
+            }
+          },
+          "ValidateFlowLookupFound": {
+            "type": "If",
+            "description": "Stops the run when no flow configuration is found; otherwise an engine dispatch message is built.",
+            "expression": {
+              "equals": ["@body('ParseFlowLookupResponse')?['found']", false]
+            },
+            "actions": {
+              "TerminateFlowLookupNotFound": {
+                "type": "Terminate",
+                "inputs": {
+                  "runStatus": "Failed",
+                  "runError": {
+                    "code": "FLOW_NOT_FOUND",
+                    "message": "No mesh flow configuration found for the incoming message properties."
+                  }
+                }
+              }
+            },
+            "else": {
+              "actions": {
+                "ComposeEngineDispatchMessage": {
+                  "type": "Compose",
+                  "description": "Builds the standard engine message with correlationId, flowKey, and input.contentData for the engine topic.",
+                  "inputs": {
+                    "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
+                    "flowKey": "@body('ParseFlowLookupResponse')?['flow']?['flowKey']",
+                    "input": {
+                      "contentData": "@body('ParseOrchestratorEnvelope')"
+                    }
+                  }
+                },
+                "DispatchEngineServiceBusMessage": {
+                  "type": "ServiceProvider",
+                  "inputs": {
+                    "parameters": {
+                      "entityName": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['topicName']",
+                      "message": {
+                        "contentData": "@string(outputs('ComposeEngineDispatchMessage'))",
+                        "contentType": "application/json",
+                        "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']",
+                        "messageId": "@guid()",
+                        "label": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['label']",
+                        "userProperties": {
+                          "domain": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['domain']",
+                          "action": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action']",
+                          "service": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['service']",
+                          "version": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['version']",
+                          "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']"
+                        }
+                      }
+                    },
+                    "serviceProviderConfiguration": {
+                      "connectionName": "serviceBus",
+                      "operationId": "sendMessage",
+                      "serviceProviderId": "/serviceProviders/serviceBus"
+                    }
+                  },
+                  "runAfter": {
+                    "ComposeEngineDispatchMessage": ["SUCCEEDED"]
+                  }
+                },
+                "PublishOrchestratorSuccessEvent": {
+                  "type": "ServiceProvider",
+                  "inputs": {
+                    "parameters": {
+                      "events": [
+                        {
+                          "data": {
+                            "businessFlow": "@{appsetting('businessFlow')}",
+                            "correlationId": "@{outputs('ComposeEngineDispatchMessage')?['correlationId']}",
+                            "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                            "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                            "runid": "@{workflow()['run']['name']}",
+                            "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                            "workflow": "@{workflow()['name']}"
+                          },
+                          "dataVersion": "1",
+                          "eventType": "Trigger Successful",
+                          "id": "@{guid()}",
+                          "metadataVersion": "1",
+                          "subject": "eventgridtrigger"
+                        }
+                      ]
+                    },
+                    "serviceProviderConfiguration": {
+                      "connectionName": "eventGridPublish",
+                      "operationId": "publishEvents",
+                      "serviceProviderId": "/serviceProviders/eventGridPublisher"
+                    }
+                  },
+                  "runAfter": {
+                    "DispatchEngineServiceBusMessage": ["SUCCEEDED"]
+                  }
+                }
+              }
+            },
+            "runAfter": {
+              "ParseFlowLookupResponse": ["SUCCEEDED"]
+            }
+          }
+        },
+        "runAfter": {}
+      },
+      "Catch-Scope": {
+        "type": "Scope",
+        "actions": {
+          "PublishOrchestratorErrorEvent": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{appsetting('businessFlow')}",
+                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Error",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "eventgridtrigger"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            }
+          },
+          "TerminateOrchestratorFailure": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "ORCHESTRATOR_SERVICEBUS_ERROR",
+                "message": "LW mesh orchestrator servicebus failed."
+              }
+            },
+            "runAfter": {
+              "PublishOrchestratorErrorEvent": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
+            }
+          }
+        },
+        "runAfter": {
+          "Try-Scope": ["Failed", "TimedOut"]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

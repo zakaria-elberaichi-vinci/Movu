@@ -1,0 +1,127 @@
+trigger:
+  branches:
+    include:
+      - feature/*
+      - qpa
+      - prd
+  paths:
+    include:
+      - functions/infrastructure/
+      - _variables/
+
+parameters:
+  - name: "Deploy_mode"
+    displayName: Deploy Mode 🧩
+    type: string
+    default: incremental
+    values:
+      - incremental
+
+variables:
+  System.Debug: false
+  Release.ReleaseName: $(Build.BuildNumber)
+  Release.ReleaseWebUrl: $(System.TeamFoundationCollectionUri)/$(System.TeamProject)/_build/results?buildId=$(Build.BuildId)
+  Release.Deployment.RequestedFor: $(Build.QueuedBy)
+  Release.Reason: $(Build.Reason)
+  Date: $(Get-Date -Format dd-MM-yyyy)
+
+stages:
+  - stage: preparation
+    displayName: "🛠 Prepare Deployment"
+    jobs:
+      - job: version
+        displayName: "🔢 Determine Version"
+        pool:
+          name: "Azure Pipelines"
+          vmImage: windows-latest
+        steps:
+          - task: PublishPipelineArtifact@1
+            displayName: "Publish Artifact: _variables"
+            inputs:
+              path: _variables
+              artifact: _variables
+
+          - task: CopyFiles@2
+            displayName: "Copy infrastructure content"
+            inputs:
+              sourceFolder: "functions/infrastructure"
+              contents: "**"
+              targetFolder: "$(Build.ArtifactStagingDirectory)/functions"
+              flattenFolders: false
+
+          - task: PublishPipelineArtifact@1
+            displayName: "Publish Artifact: functions"
+            inputs:
+              path: $(Build.ArtifactStagingDirectory)/functions
+              artifact: functions
+
+  - stage: deploy_dev
+    displayName: "🧪 DEV"
+    pool:
+      name: "Azure Pipelines"
+      vmImage: windows-latest
+    variables:
+      - template: ../../../../_variables/dev/devops-dev.yml
+    jobs:
+      - deployment: deploy_logisticswarehousing_dev
+        displayName: "🚀 DEV Deploy Infra Resources"
+        environment: "DEV"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: ./templates/release-template.yml
+                  parameters:
+                    azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
+                    environment: ${{ variables['APPINT_ENVIRONMENT_SHORTNAME'] }}
+                    azureResourceGroupName: ${{ variables['APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP'] }}
+                    location: ${{ variables['APPINT_LOCATION_NAME'] }}
+                    date: ${{ variables['Date'] }}
+
+  - stage: deploy_qpa
+    displayName: "🎯 QPA"
+    pool:
+      name: "Azure Pipelines"
+      vmImage: windows-latest
+    condition: eq(variables['Build.SourceBranch'], 'refs/heads/qpa')
+    variables:
+      - template: ../../../../_variables/qpa/devops-qpa.yml
+    jobs:
+      - deployment: deploy_logisticswarehousing_qpa
+        displayName: "🚀 QPA Deploy Infra Resources"
+        environment: "QPA"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: ./templates/release-template.yml
+                  parameters:
+                    azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
+                    environment: ${{ variables['APPINT_ENVIRONMENT_SHORTNAME'] }}
+                    azureResourceGroupName: ${{ variables['APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP'] }}
+                    location: ${{ variables['APPINT_LOCATION_NAME'] }}
+                    date: ${{ variables['Date'] }}
+
+  - stage: deploy_prd
+    displayName: "🚀 PRD"
+    pool:
+      name: "Azure Pipelines"
+      vmImage: windows-latest
+    condition: eq(variables['Build.SourceBranch'], 'refs/heads/prd')
+    variables:
+      - template: ../../../../_variables/prd/devops-prd.yml
+    jobs:
+      - deployment: deploy_logisticswarehousing_prd
+        displayName: "🚀 PRD Deploy Infra Resources"
+        environment: "PRD"
+        strategy:
+          runOnce:
+            deploy:
+              steps:
+                - template: ./templates/release-template.yml
+                  parameters:
+                    azureServiceConnection: ${{ variables['APPINT_SERVICECONNECTION_NAME'] }}
+                    environment: ${{ variables['APPINT_ENVIRONMENT_SHORTNAME'] }}
+                    azureResourceGroupName: ${{ variables['APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP'] }}
+                    location: ${{ variables['APPINT_LOCATION_NAME'] }}
+                    date: ${{ variables['Date'] }}

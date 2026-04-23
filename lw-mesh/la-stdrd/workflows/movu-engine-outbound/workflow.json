@@ -1,0 +1,318 @@
+{
+  "definition": {
+    "$schema": "https://schema.management.azure.com/providers/Microsoft.Logic/schemas/2016-06-01/workflowdefinition.json#",
+    "contentVersion": "1.0.0.0",
+    "triggers": {
+      "WhenMessagesAreAvailable": {
+        "type": "ServiceProvider",
+        "inputs": {
+          "parameters": {
+            "topicName": "@appsetting('engineTopicName')",
+            "subscriptionName": "@appsetting('movuEngineOutboundSubscriptionName')",
+            "isSessionsEnabled": false
+          },
+          "serviceProviderConfiguration": {
+            "connectionName": "serviceBus",
+            "operationId": "receiveTopicMessages",
+            "serviceProviderId": "/serviceProviders/serviceBus"
+          }
+        },
+        "splitOn": "@triggerOutputs()?['body']"
+      }
+    },
+    "actions": {
+      "ParseOutboundEngineEnvelope": {
+        "type": "ParseJson",
+        "inputs": {
+          "content": "@triggerBody()?['contentData']",
+          "schema": {
+            "type": "object",
+            "properties": {
+              "correlationId": { "type": "string" },
+              "flowKey": { "type": "string" },
+              "input": {
+                "type": "object",
+                "properties": {
+                  "contentData": {
+                    "type": "object",
+                    "properties": {
+                      "blob-filePath": { "type": "string" },
+                      "blob-fileName": { "type": "string" }
+                    },
+                    "required": ["blob-filePath", "blob-fileName"]
+                  }
+                },
+                "required": ["contentData"]
+              }
+            },
+            "required": ["correlationId", "input", "flowKey"]
+          }
+        },
+        "runAfter": {}
+      },
+      "Try-Scope": {
+        "type": "Scope",
+        "actions": {
+          "ComposeFlowExecuteRequest": {
+            "type": "Compose",
+            "description": "Builds the flow execution request by mapping claim-check fields from the engine message to input.account/container/folder/file.",
+            "inputs": {
+              "flowKey": "@body('ParseOutboundEngineEnvelope')?['flowKey']",
+              "input": {
+                "accountName": "@appsetting('flowInputStorageAccountName')",
+                "container": "@first(skip(split(body('ParseOutboundEngineEnvelope')?['input']?['contentData']?['blob-filePath'], '/'), 1))",
+                "folderPath": "@join(skip(take(split(body('ParseOutboundEngineEnvelope')?['input']?['contentData']?['blob-filePath'], '/'), sub(length(split(body('ParseOutboundEngineEnvelope')?['input']?['contentData']?['blob-filePath'], '/')), 1)), 2), '/')",
+                "fileName": "@body('ParseOutboundEngineEnvelope')?['input']?['contentData']?['blob-fileName']"
+              }
+            }
+          },
+          "ExecuteFlowFunctionHttp": {
+            "type": "Http",
+            "inputs": {
+              "uri": "@appsetting('flowExecuteFunctionUrl')",
+              "method": "POST",
+              "headers": {
+                "Content-Type": "application/json"
+              },
+              "body": "@outputs('ComposeFlowExecuteRequest')"
+            },
+            "runAfter": {
+              "ComposeFlowExecuteRequest": ["SUCCEEDED"]
+            },
+            "runtimeConfiguration": {
+              "contentTransfer": {
+                "transferMode": "Chunked"
+              }
+            }
+          },
+          "ParseFlowExecutionResponse": {
+            "type": "ParseJson",
+            "inputs": {
+              "content": "@body('ExecuteFlowFunctionHttp')",
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "status": { "type": "string" },
+                  "executedAtUtc": { "type": "string" },
+                  "error": { "type": "object" },
+                  "correlationId": { "type": "string" },
+                  "traceId": { "type": "string" },
+                  "timestampUtc": { "type": "string" },
+                  "traces": { "type": "array" },
+                  "trackedProperties": { "type": "object" },
+                  "serviceBusProperties": {
+                    "type": "object",
+                    "properties": {
+                      "domain": { "type": "string" },
+                      "action": { "type": "string" },
+                      "service": { "type": "string" },
+                      "version": { "type": "string" },
+                      "messageType": { "type": "string" },
+                      "topicName": { "type": "string" }
+                    }
+                  },
+                  "result": {
+                    "type": "object",
+                    "properties": {
+                      "messageType": { "type": "string" },
+                      "content": {},
+                      "executedAtUtc": { "type": "string" },
+                      "errorMessage": { "type": "string" }
+                    }
+                  },
+                  "serviceBus": {
+                    "type": "object",
+                    "properties": {
+                      "entityName": { "type": "string" },
+                      "contentType": { "type": "string" },
+                      "contentData": {},
+                      "label": { "type": "string" },
+                      "userProperties": { "type": "object" }
+                    },
+                    "required": [
+                      "entityName",
+                      "contentType",
+                      "contentData",
+                      "label",
+                      "userProperties"
+                    ]
+                  },
+                  "dispatch": {
+                    "type": "object",
+                    "properties": {
+                      "entityName": { "type": "string" },
+                      "contentType": { "type": "string" },
+                      "contentData": {},
+                      "label": { "type": "string" },
+                      "userProperties": { "type": "object" }
+                    }
+                  }
+                },
+                "required": ["status"]
+              }
+            },
+            "runAfter": {
+              "ExecuteFlowFunctionHttp": ["SUCCEEDED"]
+            }
+          },
+          "CheckServiceBusDispatchRequired": {
+            "type": "If",
+            "description": "Checks whether any service bus dispatch target exists before building and sending the normalized dispatch message.",
+            "expression": {
+              "not": {
+                "equals": [
+                  "@empty(coalesce(body('ParseFlowExecutionResponse')?['serviceBus']?['entityName'], body('ParseFlowExecutionResponse')?['dispatch']?['entityName'], body('ParseFlowExecutionResponse')?['serviceBusProperties']?['topicName']))",
+                  true
+                ]
+              }
+            },
+            "actions": {
+              "ComposeServiceBusDispatchMessage": {
+                "type": "Compose",
+                "description": "Normalizes legacy 'dispatch', legacy 'serviceBus', and new top-level 'serviceBusProperties' into a single dispatch message.",
+                "inputs": {
+                  "entityName": "@coalesce(body('ParseFlowExecutionResponse')?['serviceBus']?['entityName'], body('ParseFlowExecutionResponse')?['dispatch']?['entityName'], body('ParseFlowExecutionResponse')?['serviceBusProperties']?['topicName'])",
+                  "contentType": "@coalesce(body('ParseFlowExecutionResponse')?['serviceBus']?['contentType'], body('ParseFlowExecutionResponse')?['dispatch']?['contentType'], 'application/json')",
+                  "contentData": "@coalesce(body('ParseFlowExecutionResponse')?['serviceBus']?['contentData'], body('ParseFlowExecutionResponse')?['dispatch']?['contentData'], body('ParseFlowExecutionResponse')?['result']?['content'])",
+                  "label": "@coalesce(body('ParseFlowExecutionResponse')?['serviceBus']?['label'], body('ParseFlowExecutionResponse')?['dispatch']?['label'], body('ParseFlowExecutionResponse')?['result']?['messageType'], body('ParseFlowExecutionResponse')?['serviceBusProperties']?['messageType'])",
+                  "userProperties": "@coalesce(body('ParseFlowExecutionResponse')?['serviceBus']?['userProperties'], body('ParseFlowExecutionResponse')?['dispatch']?['userProperties'], body('ParseFlowExecutionResponse')?['serviceBusProperties'])"
+                }
+              },
+              "DispatchServiceBusMessage": {
+                "type": "ServiceProvider",
+                "inputs": {
+                  "parameters": {
+                    "entityName": "@outputs('ComposeServiceBusDispatchMessage')?['entityName']",
+                    "message": {
+                      "contentData": "@string(outputs('ComposeServiceBusDispatchMessage')?['contentData'])",
+                      "contentType": "@outputs('ComposeServiceBusDispatchMessage')?['contentType']",
+                      "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
+                      "messageId": "@guid()",
+                      "label": "@outputs('ComposeServiceBusDispatchMessage')?['label']",
+                      "userProperties": "@outputs('ComposeServiceBusDispatchMessage')?['userProperties']"
+                    }
+                  },
+                  "serviceProviderConfiguration": {
+                    "connectionName": "serviceBus",
+                    "operationId": "sendMessage",
+                    "serviceProviderId": "/serviceProviders/serviceBus"
+                  }
+                },
+                "runAfter": {
+                  "ComposeServiceBusDispatchMessage": ["SUCCEEDED"]
+                }
+              }
+            },
+            "else": {
+              "actions": {}
+            },
+            "runAfter": {
+              "ParseFlowExecutionResponse": ["SUCCEEDED"]
+            }
+          },
+          "PublishOutboundEngineSuccessEvent": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{appsetting('businessFlow')}",
+                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}",
+                      "status": "@{body('ParseFlowExecutionResponse')?['status']}",
+                      "traceId": "@{body('ParseFlowExecutionResponse')?['traceId']}",
+                      "timestampUtc": "@{if(empty(body('ParseFlowExecutionResponse')?['executedAtUtc']), body('ParseFlowExecutionResponse')?['result']?['executedAtUtc'], body('ParseFlowExecutionResponse')?['executedAtUtc'])}",
+                      "trackedProperties": "@body('ParseFlowExecutionResponse')?['trackedProperties']"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Successful",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "eventgridtrigger"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            },
+            "runAfter": {
+              "CheckServiceBusDispatchRequired": ["SUCCEEDED"]
+            }
+          }
+        },
+        "runAfter": {
+          "ParseOutboundEngineEnvelope": ["SUCCEEDED"]
+        }
+      },
+      "Catch-Scope": {
+        "type": "Scope",
+        "actions": {
+          "PublishOutboundEngineErrorEvent": {
+            "type": "ServiceProvider",
+            "inputs": {
+              "parameters": {
+                "events": [
+                  {
+                    "data": {
+                      "businessFlow": "@{appsetting('businessFlow')}",
+                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
+                      "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                      "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                      "runid": "@{workflow()['run']['name']}",
+                      "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                      "workflow": "@{workflow()['name']}",
+                      "status": "@{actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['status']}",
+                      "traceId": "@{actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['traceId']}",
+                      "timestampUtc": "@{actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['timestampUtc']}",
+                      "trackedProperties": "@actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['trackedProperties']"
+                    },
+                    "dataVersion": "1",
+                    "eventType": "Trigger Error",
+                    "id": "@{guid()}",
+                    "metadataVersion": "1",
+                    "subject": "eventgridtrigger"
+                  }
+                ]
+              },
+              "serviceProviderConfiguration": {
+                "connectionName": "eventGridPublish",
+                "operationId": "publishEvents",
+                "serviceProviderId": "/serviceProviders/eventGridPublisher"
+              }
+            }
+          },
+          "TerminateOutboundEngineFailure": {
+            "type": "Terminate",
+            "inputs": {
+              "runStatus": "Failed",
+              "runError": {
+                "code": "ENGINE_FAILED",
+                "message": "@{if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']), if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message']), if(empty(actions('ExecuteFlowFunctionHttp')?['error']?['message']), 'LW mesh outbound engine failed.', string(actions('ExecuteFlowFunctionHttp')?['error']?['message'])), string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message'])), string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']))}"
+              }
+            },
+            "runAfter": {
+              "PublishOutboundEngineErrorEvent": [
+                "SUCCEEDED",
+                "FAILED",
+                "TIMEDOUT"
+              ]
+            }
+          }
+        },
+        "runAfter": {
+          "Try-Scope": ["FAILED", "TIMEDOUT"]
+        }
+      }
+    },
+    "outputs": {}
+  },
+  "kind": "Stateful"
+}

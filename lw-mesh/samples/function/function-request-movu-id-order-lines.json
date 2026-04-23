@@ -1,0 +1,9 @@
+{
+  "flowKey": "movu-id-order-lines",
+  "input": {
+    "accountName": "staappintegrationdev01",
+    "container": "mapper-input",
+    "folderPath": "smoke/movu/20260407T120056Z",
+    "fileName": "idoc.xml"
+  }
+}

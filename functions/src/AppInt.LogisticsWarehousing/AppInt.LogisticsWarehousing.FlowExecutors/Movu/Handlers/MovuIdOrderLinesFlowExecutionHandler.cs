@@ -1,0 +1,314 @@
+using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
+using AppInt.LogisticsWarehousing.Resources.Abstractions;
+using AppInt.LogisticsWarehousing.Resources.Helpers;
+using AppInt.LogisticsWarehousing.FlowExecutors.Models;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
+using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
+using Microsoft.Extensions.Logging;
+
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
+
+/// <summary>
+/// Flow execution handler that maps SAP ZWMTOID01_EWMS IDOC to Movu order format and sends it to the Movu outbound API.
+/// Based on: movu/la-stdrd/workflows/Artifacts/Maps/DataMapIdOrderLines.xslt
+/// </summary>
+public sealed class MovuIdOrderLinesFlowExecutionHandler(
+    IMovuOutboundApiClient apiClient,
+    ILogger<MovuIdOrderLinesFlowExecutionHandler> logger)
+    : FlowInputHandlerBase<Zwmtoid01EwmsIdoc, MovuIdOrderLinesFlowResult>
+{
+    public override string FlowKey => FlowExecutionKeys.MovuIdOrderLines;
+    public override string DisplayName => "Map SAP IDOC to Movu Order";
+    public override string Version => "1.0.0";
+
+    public override async Task<MovuIdOrderLinesFlowResult> HandleAsync(Zwmtoid01EwmsIdoc idoc, FlowExecutionContext context, CancellationToken cancellationToken)
+    {
+        var requestedAt = DateTimeOffset.UtcNow;
+        context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idoc));
+
+        TraceInputReceived(context);
+
+        var movuOrder = MapIdocToMovuOrder(idoc, context);
+        var requestBody = MovuJsonSerializer.Serialize(movuOrder);
+        TraceOrderMapped(context, movuOrder, requestBody);
+
+        var upsertResponse = await SendToMovuAsync(movuOrder, requestBody, context, cancellationToken);
+
+        return BuildResult(requestedAt, movuOrder, requestBody, upsertResponse);
+    }
+
+    private async Task<MovuApiResponse> SendToMovuAsync(MovuOrder movuOrder, string requestBody, FlowExecutionContext context, CancellationToken cancellationToken)
+    {
+        context.AddTrace("Sending request to Movu outbound API via APIM");
+        try
+        {
+            var response = await apiClient.UpsertOrderAsync(movuOrder.Id!, requestBody, cancellationToken);
+            logger.LogInformation("Movu API call successful with action {UpsertAction}: {StatusCode}", response.Action, response.StatusCode);
+            context.AddTrace("Movu API call successful", data: new Dictionary<string, string>
+            {
+                ["statusCode"] = ((int)response.StatusCode).ToString(),
+                ["upsertAction"] = response.Action ?? string.Empty
+            });
+            return response;
+        }
+        catch (HttpRequestException exception)
+        {
+            logger.LogError(exception, "Movu API call failed for order {OrderId}", movuOrder.Id);
+            context.AddTrace("Movu API call failed", level: "Error", data: new Dictionary<string, string>
+            {
+                ["orderId"] = movuOrder.Id ?? string.Empty,
+                ["error"] = exception.Message
+            });
+            throw;
+        }
+    }
+
+    private static MovuIdOrderLinesFlowResult BuildResult(DateTimeOffset requestedAt, MovuOrder movuOrder, string requestBody, MovuApiResponse upsertResponse) =>
+        new(
+            Success: true,
+            MovuOrderId: movuOrder.Id,
+            OrderLineCount: movuOrder.OrderLines?.Count ?? 0,
+            RequestPayload: requestBody,
+            ResponsePayload: upsertResponse.ResponseBody,
+            ExecutedAtUtc: requestedAt);
+
+    private static void TraceInputReceived(FlowExecutionContext context)
+    {
+        context.AddTrace("Received SAP IDOC input", data: new Dictionary<string, string> { ["rootElement"] = "ZWMTOID01_EWMS" });
+    }
+
+    private void TraceOrderMapped(FlowExecutionContext context, MovuOrder movuOrder, string requestBody)
+    {
+        logger.LogInformation("Mapped to Movu order JSON with {LineCount} order lines", movuOrder.OrderLines?.Count ?? 0);
+        context.AddTrace("Mapping SAP IDOC to Movu order format");
+        context.AddTrace("Serialized Movu order to JSON", data: new Dictionary<string, string> { ["jsonLength"] = requestBody.Length.ToString() });
+    }
+
+    private static IReadOnlyDictionary<string, string> ExtractTrackedPropertiesFromIdoc(Zwmtoid01EwmsIdoc idoc)
+    {
+        var controlRecord = idoc.ControlRecord;
+        var messageType = MovuFlowHelper.Normalize(controlRecord?.MessageType) ?? string.Empty;
+        var receiverPort = MovuFlowHelper.Normalize(controlRecord?.ReceiverPort) ?? string.Empty;
+        var idocType = MovuFlowHelper.Normalize(controlRecord?.IdocType) ?? string.Empty;
+        var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
+        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
+            ["BusinessProcessIdType1"] = "messageType",
+            ["BusinessProcessId1"] = messageType,
+            ["BusinessProcessIdType2"] = "idocType",
+            ["BusinessProcessId2"] = idocType,
+            ["BusinessProcessIdType3"] = "RCVPRN",
+            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
+            ["BusinessProcessIdType4"] = "sourceSystem",
+            ["BusinessProcessId5"] = "sap"
+        };
+    }
+
+    private MovuOrder MapIdocToMovuOrder(Zwmtoid01EwmsIdoc idoc, FlowExecutionContext context)
+    {
+        var hdr = idoc.Header ?? throw new InvalidOperationException("Could not find E1LTORH element in IDOC");
+        var lines = hdr.OrderLines ?? [];
+        logger.LogInformation("Found {Count} order lines in IDOC", lines.Count);
+
+        var orderId = BuildOrderId(hdr);
+        var orderType = DetermineOrderType(hdr);
+        var dueValue = ParseDueDate(hdr.PlDat, hdr.PZeit);
+        var orderLineCount = CalculateOrderLineCount(lines);
+        var terminalValue = ResolveTerminal(hdr);
+        var priority = ResolvePriority(hdr, dueValue, orderId);
+        var gateHdr = MovuFlowHelper.Normalize(hdr.LgTor);
+        var tanum = MovuFlowHelper.Normalize(hdr.TaNum);
+        var mappedLines = lines.Select((line, index) => MapOrderLine(line, tanum, orderType, gateHdr, index)).ToList();
+
+        context.AddTrace("Mapped IDOC to Movu order", data: new Dictionary<string, string>
+        {
+            ["orderId"] = orderId ?? "(null)",
+            ["orderType"] = orderType,
+            ["lineCount"] = mappedLines.Count.ToString()
+        });
+
+        return new MovuOrder
+        {
+            Terminal = terminalValue,
+            TypeId = null,
+            Released = true,
+            Priority = priority,
+            OrderLineCount = orderLineCount,
+            Open = true,
+            Barcode = null,
+            CustomProperties = new Dictionary<string, string> { ["sourceapp"] = "SAP" },
+            StorageProfile = null,
+            Id = orderId,
+            Type = orderType,
+            Due = dueValue,
+            OrderDemands = null,
+            OrderLines = mappedLines
+        };
+    }
+
+    private static string? BuildOrderId(E1Ltorh header)
+    {
+        var bety = MovuFlowHelper.Normalize(header.BeTyp);
+        var lznu = MovuFlowHelper.Normalize(header.LzNum);
+        return !string.IsNullOrEmpty(bety) && !string.IsNullOrEmpty(lznu) ? $"{bety}-{lznu}" : null;
+    }
+
+    private static string DetermineOrderType(E1Ltorh header)
+    {
+        var bety = MovuFlowHelper.Normalize(header.BeTyp);
+        return string.Equals(bety, "O", StringComparison.OrdinalIgnoreCase) ? "Out" : "In";
+    }
+
+    private static int CalculateOrderLineCount(List<E1LtorI> lines)
+    {
+        var palSum = lines.Sum(l =>
+        {
+            var palCount = l.Z1LtorI?.PalCount;
+            return !string.IsNullOrEmpty(palCount) && double.TryParse(palCount, out var pc) ? pc : 0;
+        });
+        return palSum > 0 ? (int)palSum : lines.Count;
+    }
+
+    private static string? ResolveTerminal(E1Ltorh header)
+    {
+        var refnr = MovuFlowHelper.Normalize(header.RefNr);
+        var lznu = MovuFlowHelper.Normalize(header.LzNum);
+        return !string.IsNullOrEmpty(refnr) ? refnr : lznu;
+    }
+
+    private int? ResolvePriority(E1Ltorh header, string? dueValue, string? orderId)
+    {
+        var priorityValue = header.TaPri;
+        if (string.IsNullOrEmpty(priorityValue) || !int.TryParse(priorityValue, out var p)) return null;
+        if (!string.IsNullOrEmpty(dueValue)) return p;
+
+        logger.LogWarning("Skipping priority '{Priority}' because due date is missing for order '{OrderId}'", p, orderId);
+        return null;
+    }
+
+    private MovuOrderLine MapOrderLine(E1LtorI line, string? tanum, string orderType, string? gateHdr, int index)
+    {
+        var toId = $"TO-{tanum}";
+        var len = GetAttributeValue(line, "PALLET_LENGTH_CM");
+        var wid = GetAttributeValue(line, "PALLET_WIDTH_CM");
+        var hei = GetAttributeValue(line, "PALLET_HEIGHT_CM");
+        var huId = ResolveHandlingUnitId(line, orderType);
+        var gateValue = MovuFlowHelper.FirstNonEmpty(gateHdr, MovuFlowHelper.Normalize(line.LgTor));
+        var storageProfile = ResolveStorageProfile(line, orderType, len, wid, hei);
+
+        return new MovuOrderLine
+        {
+            Id = toId,
+            Slot = null,
+            HandlingUnitId = huId,
+            Gate = gateValue,
+            CarrierId = null,
+            Carriers = new List<object>(),
+            Barcodes = new List<object>(),
+            StorageProfile = storageProfile,
+            CustomProperties = null
+        };
+    }
+
+    private static string? ResolveHandlingUnitId(E1LtorI line, string orderType)
+    {
+        if (orderType == "Out")
+        {
+            var vlenr = MovuFlowHelper.Normalize(line.VlEnr);
+            return !string.IsNullOrEmpty(vlenr) ? vlenr : null;
+        }
+        var nlenr = MovuFlowHelper.Normalize(line.NlEnr);
+        return !string.IsNullOrEmpty(nlenr) ? nlenr : null;
+    }
+
+    private MovuStorageProfile? ResolveStorageProfile(E1LtorI line, string orderType, string? len, string? wid, string? hei)
+    {
+        var vlenrForStorage = MovuFlowHelper.Normalize(line.VlEnr);
+        if (orderType == "Out" && !string.IsNullOrEmpty(vlenrForStorage)) return null;
+        return BuildStorageProfile(line, len, wid, hei);
+    }
+
+    private MovuStorageProfile BuildStorageProfile(E1LtorI line, string? len, string? wid, string? hei)
+    {
+        var matnr = RegexReplace(MovuFlowHelper.Normalize(line.MatNr) ?? "", "^0+", "");
+        var altme = MovuFlowHelper.Normalize(line.Z1LtorI?.AltMe);
+        var charg = MovuFlowHelper.Normalize(line.Charg);
+        var stockId = $"{matnr}-{altme}-{charg}";
+        var categories = (line.Z1MovuStcat ?? [])
+            .Where(z => !string.IsNullOrEmpty(MovuFlowHelper.Normalize(z.MovStcat)))
+            .Select(z => MovuFlowHelper.Normalize(z.MovStcat)!)
+            .ToList();
+        var bestq = MovuFlowHelper.Normalize(line.BestQ);
+        var quality = string.IsNullOrEmpty(bestq) ? "A" : bestq;
+        var vsola = MovuFlowHelper.Normalize(line.Z1LtorI?.Vsola);
+        var quantity = NumericParsingHelper.ParseNullableIntInvariant(vsola);
+        if (!string.IsNullOrEmpty(vsola) && quantity is null)
+            logger.LogWarning("Skipping non-integer VSOLA value '{Vsola}' for Movu storageProfile.quantity", vsola);
+        var crtyp = MovuFlowHelper.Normalize(line.Z1MovuStcat?.FirstOrDefault()?.MovCrtyp);
+        var dimensions = BuildDimensions(line, len, wid, hei);
+        var bestBefore = ParseBestBefore(line);
+        var cprop = MovuFlowHelper.Normalize(line.Z1MovuStcat?.FirstOrDefault()?.MovCprop);
+        Dictionary<string, string>? customProps = !string.IsNullOrEmpty(cprop) ? new Dictionary<string, string> { ["MOV_CPROP"] = cprop } : null;
+
+        return new MovuStorageProfile
+        {
+            StockId = stockId,
+            Categories = categories,
+            Quality = quality,
+            Quantity = quantity,
+            CarrierType = crtyp,
+            Dimensions = dimensions,
+            BestBefore = bestBefore,
+            Partial = false,
+            CustomProperties = customProps
+        };
+    }
+
+    private MovuDimensions BuildDimensions(E1LtorI line, string? len, string? wid, string? hei)
+    {
+        var dimensions = new MovuDimensions
+        {
+            Length = ParseDouble(len),
+            Width = ParseDouble(wid),
+            Height = ParseDouble(hei),
+            Weight = null
+        };
+        var brgew = MovuFlowHelper.Normalize(line.Z1LtorI?.BrGew);
+        if (!string.IsNullOrEmpty(brgew) && double.TryParse(brgew, out var weight))
+            dimensions.Weight = weight;
+        return dimensions;
+    }
+
+    private static double? ParseDouble(string? value) =>
+        !string.IsNullOrEmpty(value) && double.TryParse(value, out var parsed) ? parsed : null;
+
+    private static DateTimeOffset? ParseBestBefore(E1LtorI line)
+    {
+        var vfdat = MovuFlowHelper.Normalize(line.VfDat);
+        if (string.IsNullOrEmpty(vfdat) || vfdat == "00000000" || vfdat.Length != 8) return null;
+        if (DateTime.TryParseExact(vfdat, "yyyyMMdd", null, System.Globalization.DateTimeStyles.None, out var bd))
+            return new DateTimeOffset(bd, TimeSpan.Zero);
+        return null;
+    }
+
+    private string? GetAttributeValue(E1LtorI line, string attributeName) =>
+        line.ZmatmasClaf?.FirstOrDefault(z => MovuFlowHelper.Normalize(z.AtNam) == attributeName)?.AusP1;
+
+    private string? ParseDueDate(string? pldat, string? pzeit)
+    {
+        if (string.IsNullOrEmpty(pldat) || pldat == "00000000" || pldat.Length != 8) return null;
+        var year = pldat.Substring(0, 4); var month = pldat.Substring(4, 2); var day = pldat.Substring(6, 2);
+        var time = !string.IsNullOrEmpty(pzeit) ? pzeit.PadLeft(6, '0') : "000000";
+        var hour = time.Substring(0, 2); var minute = time.Substring(2, 2); var second = time.Substring(4, 2);
+        return $"{year}-{month}-{day}T{hour}:{minute}:{second}Z";
+    }
+
+    private static string RegexReplace(string input, string pattern, string replacement) =>
+        System.Text.RegularExpressions.Regex.Replace(input, pattern, replacement);
+}

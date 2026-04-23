@@ -1,0 +1,66 @@
+{
+  "openapi": "3.0.1",
+  "info": {
+    "title": "Movu Inbound API",
+    "description": "Movu inbound webhook and order lookup operations exposed through APIM.",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/Webhook": {
+      "post": {
+        "tags": ["Webhook"],
+        "summary": "Receive Movu notifications",
+        "operationId": "Webhook",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "notificationsType": {
+                    "type": "string"
+                  },
+                  "notificationsId": {
+                    "type": "string"
+                  },
+                  "timeStamp": {
+                    "type": "string"
+                  },
+                  "contextType": {
+                    "type": "string"
+                  },
+                  "payload": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string"
+                      },
+                      "order": {
+                        "type": "string"
+                      },
+                      "terminalId": {
+                        "type": "string"
+                      },
+                      "gateId": {
+                        "type": "string"
+                      },
+                      "handlingUnitId": {
+                        "type": "string"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Accepted"
+          }
+        }
+      }
+    }
+  }
+}

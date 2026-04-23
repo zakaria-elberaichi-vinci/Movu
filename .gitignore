@@ -1,0 +1,33 @@
+# Azure CLI
+.azure/
+
+# Visual Studio
+.vs/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Build results
+[Bb]in/
+[Oo]bj/
+[Dd]ebug/
+[Rr]elease/
+x64/
+x86/
+TestResults/
+
+# VS Code
+.vscode/*
+!.vscode/settings.json
+!.vscode/tasks.json
+!.vscode/launch.json
+!.vscode/extensions.json
+bin/
+obj/
+.DS_Store
+.vs/
+TestResults/
+
+functions/src/AppInt.LogisticsWarehousing/.idea/.idea.AppInt.LogisticsWarehousing/.idea/indexLayout.xml
+functions/src/AppInt.LogisticsWarehousing/.idea/.idea.AppInt.LogisticsWarehousing/.idea/vcs.xml

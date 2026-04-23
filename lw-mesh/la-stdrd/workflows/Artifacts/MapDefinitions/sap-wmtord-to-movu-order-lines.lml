@@ -1,0 +1,10 @@
+﻿$version: 1
+$input: XML
+$output: JSON
+$sourceSchema: sap-wmtord-orders.xsd
+$targetSchema: movu-order-lines.json
+$sourceNamespaces:
+  xs: http://www.w3.org/2001/XMLSchema
+root:
+  type: /ZWMTOID01_EWMS/IDOC/E1LTORH/BETYP
+

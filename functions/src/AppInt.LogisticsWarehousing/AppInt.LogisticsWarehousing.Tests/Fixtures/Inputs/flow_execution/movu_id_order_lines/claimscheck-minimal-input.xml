@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<ZWMTOID01_EWMS>
+  <IDOC>
+    <E1LTORH>
+      <BETYP>O</BETYP>
+      <LZNUM>12345</LZNUM>
+      <TANUM>987654321</TANUM>
+      <REFNR>REF-001</REFNR>
+      <E1LTORI>
+        <MATNR>000000000012345678</MATNR>
+      </E1LTORI>
+    </E1LTORH>
+  </IDOC>
+</ZWMTOID01_EWMS>

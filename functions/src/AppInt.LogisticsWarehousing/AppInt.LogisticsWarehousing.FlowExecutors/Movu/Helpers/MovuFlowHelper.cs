@@ -1,0 +1,77 @@
+using System.Globalization;
+using System.Xml.Linq;
+using AppInt.LogisticsWarehousing.FlowExecutors.Models;
+using AppInt.LogisticsWarehousing.Resources.Contracts;
+using Microsoft.Extensions.Configuration;
+
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
+
+public static class MovuFlowHelper
+{
+    public const string IntegrationTopicPrefix = "sbst-pubsub-app-integration-";
+    public const string ClaimCheckContainerName = "movu-flow";
+    public const string ClaimCheckFolderPathPattern = "{utcNow:yyyyMMdd}";
+    public const string ClaimCheckFileNamePattern = "{guid:N}_{sourceFileNameWithoutExtension}";
+    public const string ClaimCheckFileExtension = ".xml";
+    public const string SourceFileNameMetadataKey = "sourceFileName";
+
+    public static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
+
+    public static string NormalizeOrEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
+
+    public static XElement? GetIdocElement(XDocument inputDocument)
+    {
+        var root = inputDocument.Root;
+        if (root is null) return null;
+        if (root.Name.LocalName == "IDOC") return root;
+        return root.Element("IDOC") ?? root;
+    }
+
+    public static string BuildIntegrationTopicName(IConfiguration configuration)
+    {
+        var environment = configuration["environment"]?.Trim();
+
+        if (string.IsNullOrWhiteSpace(environment))
+        {
+            throw new InvalidOperationException("environment configuration is missing.");
+        }
+
+        return $"{IntegrationTopicPrefix}{environment}01";
+    }
+
+    public static string ResolveSourceFileName(FlowExecutionContext context)
+    {
+        foreach (var key in new[] { SourceFileNameMetadataKey, "originalFileName", "fileName" })
+            if (context.Metadata.TryGetValue(key, out var value) && !string.IsNullOrWhiteSpace(value))
+                return value.Trim();
+
+        return "mapped.xml";
+    }
+
+    public static string ResolveBusinessFlow(IConfiguration configuration, string defaultValue)
+    {
+        var businessFlow = configuration["businessFlow"]?.Trim();
+        return string.IsNullOrWhiteSpace(businessFlow) ? defaultValue : businessFlow;
+    }
+
+    public static string EnsureLeadingSlash(string? fullFilePath) => string.IsNullOrWhiteSpace(fullFilePath) ? "/" : fullFilePath.StartsWith('/') ? fullFilePath : $"/{fullFilePath}";
+
+    public static DateTimeOffset? ParseSapDate(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value) || value == "00000000") return null;
+        if (DateTime.TryParseExact(value, "yyyyMMdd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var parsed))
+            return new DateTimeOffset(parsed, TimeSpan.Zero);
+        return null;
+    }
+
+    public static string? FirstNonEmpty(params string?[] values)
+    {
+        foreach (var value in values)
+            if (!string.IsNullOrWhiteSpace(value))
+                return value.Trim();
+        return null;
+    }
+
+    public static string FormatSapDateTime(DateTimeOffset value) =>
+        value.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
+}
