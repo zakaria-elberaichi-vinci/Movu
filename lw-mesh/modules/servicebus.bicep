@@ -20,6 +20,7 @@ module serviceBusSubscriptions 'servicebus/servicebus-mesh.bicep' = {
     serviceBusResourceGroupName: serviceBusResourceGroupName
     engineTopicName: serviceBusTopics.outputs.engineTopicName
     orchestratorTopicName: serviceBusTopics.outputs.orchestratorTopicName
+    sapForwardTopicName: sapForwardTopicName
   }
 }
 
