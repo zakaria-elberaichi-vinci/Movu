@@ -5,14 +5,14 @@ resource serviceBusNamespace 'Microsoft.ServiceBus/namespaces@2022-10-01-preview
   name: serviceBusNamespaceName
 }
 
+resource orchestratorTopic 'Microsoft.ServiceBus/namespaces/topics@2022-10-01-preview' = {
+  parent: serviceBusNamespace
+  name: 'sbst-mesh-warehousing'
+}
+
 resource engineTopic 'Microsoft.ServiceBus/namespaces/topics@2022-10-01-preview' = {
   parent: serviceBusNamespace
   name: 'sbst-mesh-warehousing-engine'
-}
-
-resource orchestratorTopic 'Microsoft.ServiceBus/namespaces/topics@2022-10-01-preview' = {
-  parent: serviceBusNamespace
-  name: 'sbst-mesh-warehousing-orchestrator'
 }
 
 output engineTopicName string = engineTopic.name
