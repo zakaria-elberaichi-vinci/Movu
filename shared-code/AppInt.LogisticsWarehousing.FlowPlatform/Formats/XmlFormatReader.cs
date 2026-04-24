@@ -37,10 +37,6 @@ public sealed class XmlFormatReader : IFormatReader
 
             return Task.FromResult(typedPayload);
         }
-        catch (PayloadParsingException)
-        {
-            throw;
-        }
         catch (InvalidOperationException exception)
         {
             throw new PayloadParsingException(

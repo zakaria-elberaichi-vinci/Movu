@@ -28,10 +28,6 @@ public sealed class JsonFormatReader : IFormatReader
 
             return Task.FromResult(typedPayload);
         }
-        catch (PayloadParsingException)
-        {
-            throw;
-        }
         catch (NotSupportedException exception)
         {
             throw new PayloadParsingException(

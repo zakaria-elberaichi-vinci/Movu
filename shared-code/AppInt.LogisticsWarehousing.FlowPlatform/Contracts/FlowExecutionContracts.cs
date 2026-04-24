@@ -1,6 +1,6 @@
-using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 
 public sealed class FlowExecutionRequest
 {
@@ -46,7 +46,7 @@ public sealed class FlowSuccessResponse : IFlowApiResponse
 
     public object? Result { get; init; }
 
-    public Models.ServiceBusProperties? ServiceBusProperties { get; init; }
+    public ServiceBusProperties? ServiceBusProperties { get; init; }
 }
 
 public sealed class FlowErrorResponse : IFlowApiResponse

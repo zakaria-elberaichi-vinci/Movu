@@ -3,7 +3,7 @@ using System.Text.Json;
 using AppInt.LogisticsWarehousing.FlowPlatform.Serialization;
 using Microsoft.Azure.Functions.Worker.Http;
 
-namespace AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Infrastructure;
 
 internal static class HttpResponseDataExtensions
 {

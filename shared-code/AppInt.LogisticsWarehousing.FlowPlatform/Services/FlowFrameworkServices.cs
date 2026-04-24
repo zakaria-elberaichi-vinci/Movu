@@ -2,15 +2,11 @@ using System.Diagnostics;
 using System.Text.Json;
 using System.Xml.Linq;
 using System.Xml.Serialization;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
-using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
 using AppInt.LogisticsWarehousing.FlowPlatform.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
 using AppInt.LogisticsWarehousing.FlowPlatform.Serialization;
-using AppInt.LogisticsWarehousing.FlowPlatform.Services;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
@@ -240,7 +236,7 @@ public sealed class FlowExecutionService : IFlowExecutionService
 
         if (TryGetBase64Input(input.Value, out var base64Input))
         {
-            return ConvertBase64InputToFlowInput(base64Input, handler);
+            return ConvertBase64InputToFlowInput(base64Input);
         }
 
         if (IsXmlInputType(GetHandlerInputType(handler)))
@@ -474,7 +470,7 @@ public sealed class FlowExecutionService : IFlowExecutionService
         return true;
     }
 
-    private static JsonElement ConvertBase64InputToFlowInput(Base64Input input, IFlowExecutionHandler handler)
+    private static JsonElement ConvertBase64InputToFlowInput(Base64Input input)
     {
         if (string.IsNullOrWhiteSpace(input.Base64Content))
         {

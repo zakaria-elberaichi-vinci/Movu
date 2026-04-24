@@ -1,6 +1,6 @@
 using System.Reflection;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Validation;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Validation;
 using AppInt.LogisticsWarehousing.FlowPlatform.Services;
 using AppInt.LogisticsWarehousing.FlowPlatform.Formats;
 using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
@@ -99,7 +99,6 @@ internal static class FlowExecutorAssemblyDiscovery
         if (assemblies.Length > 0)
         {
             return assemblies
-                .Where(assembly => assembly is not null)
                 .Distinct()
                 .ToArray();
         }

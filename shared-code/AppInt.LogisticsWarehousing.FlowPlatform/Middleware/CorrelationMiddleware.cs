@@ -1,12 +1,11 @@
 using System.Diagnostics;
 using AppInt.LogisticsWarehousing.FlowPlatform.Infrastructure;
-using AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Azure.Functions.Worker.Middleware;
 using Microsoft.Extensions.Logging;
 
-namespace AppInt.LogisticsWarehousing.FunctionApp.Middleware;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Middleware;
 
 public sealed class CorrelationMiddleware : IFunctionsWorkerMiddleware
 {
@@ -26,10 +25,22 @@ public sealed class CorrelationMiddleware : IFunctionsWorkerMiddleware
     public async Task Invoke(FunctionContext context, FunctionExecutionDelegate next)
     {
         var request = await context.GetHttpRequestDataAsync();
-        var correlationId = GetCorrelationId(request) ?? context.InvocationId;
-        var traceId = Activity.Current?.TraceId.ToString()
-            ?? context.TraceContext.TraceParent
-            ?? context.InvocationId;
+        var correlationId = GetCorrelationId(request);
+        if (string.IsNullOrWhiteSpace(correlationId))
+        {
+            correlationId = context.InvocationId;
+        }
+
+        var traceId = Activity.Current?.TraceId.ToString();
+        if (string.IsNullOrWhiteSpace(traceId))
+        {
+            traceId = context.TraceContext.TraceParent;
+        }
+
+        if (string.IsNullOrWhiteSpace(traceId))
+        {
+            traceId = context.InvocationId;
+        }
 
         _executionContextAccessor.CorrelationId = correlationId;
         _executionContextAccessor.TraceId = traceId;
