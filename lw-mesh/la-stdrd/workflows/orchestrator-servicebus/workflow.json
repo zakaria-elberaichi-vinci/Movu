@@ -108,7 +108,7 @@
               "actions": {
                 "ComposeEngineDispatchMessage": {
                   "type": "Compose",
-                  "description": "Builds the standard engine message with correlationId, flowKey, and input.contentData for the engine topic.",
+                  "description": "Builds the standard engine message with correlationId, flowKey, and input.contentData for queue-based engine processing.",
                   "inputs": {
                     "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
                     "flowKey": "@body('ParseFlowLookupResponse')?['flow']?['flowKey']",
@@ -119,10 +119,11 @@
                 },
                 "ComposeEngineRoutingMetadata": {
                   "type": "Compose",
-                  "description": "Resolves target engine routing metadata; prefers explicit targetEngine and falls back to inbound/outbound action for compatibility.",
+                  "description": "Resolves queue-based engine routing metadata; prefers explicit queueName/targetEngine and falls back to legacy action metadata for compatibility.",
                   "inputs": {
                     "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']",
-                    "targetEngine": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['targetEngine']"
+                    "targetEngine": "@coalesce(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['targetEngine'], body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['targetEngine'], body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['queueName'], if(equals(toLower(string(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action'])), 'inbound'), 'movu-engine-inbound', if(equals(toLower(string(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action'])), 'outbound'), 'movu-engine-outbound', '')))",
+                    "entityName": "@coalesce(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['queueName'], body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['targetEngine'], body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['targetEngine'], if(equals(toLower(string(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action'])), 'inbound'), 'movu-engine-inbound', if(equals(toLower(string(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action'])), 'outbound'), 'movu-engine-outbound', '')))"
                   },
                   "runAfter": {
                     "ComposeEngineDispatchMessage": ["SUCCEEDED"]
@@ -130,13 +131,8 @@
                 },
                 "ValidateEngineRoutingTarget": {
                   "type": "If",
-                  "description": "Stops the run when no target engine is available for Service Bus routing.",
-                  "expression": {
-                    "equals": [
-                      "@empty(outputs('ComposeEngineRoutingMetadata')?['targetEngine'])",
-                      true
-                    ]
-                  },
+                  "description": "Stops the run when no queue target can be resolved for engine routing.",
+                  "expression": "@or(empty(outputs('ComposeEngineRoutingMetadata')?['targetEngine']), empty(outputs('ComposeEngineRoutingMetadata')?['entityName']))",
                   "actions": {
                     "TerminateEngineRoutingTargetMissing": {
                       "type": "Terminate",
@@ -144,7 +140,7 @@
                         "runStatus": "Failed",
                         "runError": {
                           "code": "ENGINE_ROUTE_NOT_FOUND",
-                          "message": "No target engine was resolved for the selected flow."
+                          "message": "No target engine queue was resolved for the selected flow."
                         }
                       }
                     }
@@ -155,7 +151,7 @@
                         "type": "ServiceProvider",
                         "inputs": {
                           "parameters": {
-                            "entityName": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['topicName']",
+                            "entityName": "@outputs('ComposeEngineRoutingMetadata')?['entityName']",
                             "message": {
                               "contentData": "@string(outputs('ComposeEngineDispatchMessage'))",
                               "contentType": "application/json",

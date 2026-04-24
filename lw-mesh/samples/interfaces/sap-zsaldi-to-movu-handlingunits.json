@@ -11,6 +11,7 @@
     "version": "1.0",
     "routing": {
       "engine": {
+        "queueName": "movu-engine-inbound",
         "topicName": "sbst-mesh-warehousing-engine",
         "label": "engine.sap-zsaldi-to-movu-handlingunits",
         "targetEngine": "movu-engine-inbound",

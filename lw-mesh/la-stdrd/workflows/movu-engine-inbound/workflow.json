@@ -7,13 +7,12 @@
         "type": "ServiceProvider",
         "inputs": {
           "parameters": {
-            "topicName": "@appsetting('engineTopicName')",
-            "subscriptionName": "@appsetting('movuEngineInboundSubscriptionName')",
+            "queueName": "@appsetting('movuEngineInboundQueueName')",
             "isSessionsEnabled": false
           },
           "serviceProviderConfiguration": {
             "connectionName": "serviceBus",
-            "operationId": "receiveTopicMessages",
+            "operationId": "receiveQueueMessages",
             "serviceProviderId": "/serviceProviders/serviceBus"
           }
         },

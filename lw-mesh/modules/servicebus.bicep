@@ -18,14 +18,12 @@ module serviceBusSubscriptions 'servicebus/servicebus-mesh.bicep' = {
   params: {
     serviceBusNamespaceName: serviceBusNamespaceName
     serviceBusResourceGroupName: serviceBusResourceGroupName
-    engineTopicName: serviceBusTopics.outputs.engineTopicName
     orchestratorTopicName: serviceBusTopics.outputs.orchestratorTopicName
     sapForwardTopicName: sapForwardTopicName
   }
 }
 
-output engineTopicName string = serviceBusTopics.outputs.engineTopicName
 output orchestratorTopicName string = serviceBusTopics.outputs.orchestratorTopicName
 output orchestratorSubscriptionName string = serviceBusSubscriptions.outputs.orchestratorSubscriptionName
-output movuEngineInboundSubscriptionName string = serviceBusSubscriptions.outputs.movuEngineInboundSubscriptionName
-output movuEngineOutboundSubscriptionName string = serviceBusSubscriptions.outputs.movuEngineOutboundSubscriptionName
+output movuEngineInboundQueueName string = serviceBusTopics.outputs.movuEngineInboundQueueName
+output movuEngineOutboundQueueName string = serviceBusTopics.outputs.movuEngineOutboundQueueName
