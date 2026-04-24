@@ -3,7 +3,7 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
 using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
 using AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
-using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Http;
 using Microsoft.Azure.WebJobs.Extensions.OpenApi.Core.Attributes;
@@ -12,7 +12,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.OpenApi.Models;
 
-namespace AppInt.LogisticsWarehousing.FunctionApp.Functions;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Functions;
 
 public sealed class ExecuteFlowFunction
 {

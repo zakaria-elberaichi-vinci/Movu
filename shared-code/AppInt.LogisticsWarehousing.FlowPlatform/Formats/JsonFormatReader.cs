@@ -1,10 +1,10 @@
 using System.Text.Json;
-using AppInt.LogisticsWarehousing.Resources.Exceptions;
-using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.Resources.Models;
-using AppInt.LogisticsWarehousing.Resources.Serialization;
+using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Serialization;
 
-namespace AppInt.LogisticsWarehousing.Resources.Formats;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Formats;
 
 public sealed class JsonFormatReader : IFormatReader
 {

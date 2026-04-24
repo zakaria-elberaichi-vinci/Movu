@@ -3,13 +3,13 @@ using Azure;
 using Azure.Identity;
 using Azure.Storage.Blobs;
 using Azure.Storage.Blobs.Models;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
-using AppInt.LogisticsWarehousing.Resources.Exceptions;
-using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using Microsoft.Extensions.Options;
 
-namespace AppInt.LogisticsWarehousing.Resources.Services;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Services;
 
 public sealed class BlobStorageGateway : IBlobStorageGateway
 {

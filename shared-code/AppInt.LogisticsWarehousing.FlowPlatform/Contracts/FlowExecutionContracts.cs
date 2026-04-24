@@ -1,4 +1,4 @@
-using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 

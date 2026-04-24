@@ -1,7 +1,7 @@
 using System.Text;
 using System.Text.RegularExpressions;
 
-namespace AppInt.LogisticsWarehousing.Resources.Transformations;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Transformations;
 
 public static partial class TextTransformationExtensions
 {

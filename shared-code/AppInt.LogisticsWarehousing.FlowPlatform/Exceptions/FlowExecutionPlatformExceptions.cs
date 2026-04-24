@@ -1,7 +1,7 @@
 using System.Net;
 using System.Linq;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
 

@@ -2,7 +2,6 @@ using System.Reflection;
 using AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
 using AppInt.LogisticsWarehousing.FunctionApp.Middleware;
 using AppInt.LogisticsWarehousing.FunctionApp.OpenApi;
-using AppInt.LogisticsWarehousing.Resources.DependencyInjection;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Extensions.OpenApi.Extensions;
 using Microsoft.Azure.WebJobs.Extensions.OpenApi.Core.Abstractions;

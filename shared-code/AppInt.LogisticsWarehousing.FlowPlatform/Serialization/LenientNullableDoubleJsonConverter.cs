@@ -2,7 +2,7 @@ using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 
-namespace AppInt.LogisticsWarehousing.Resources.Serialization;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Serialization;
 
 public sealed class LenientNullableDoubleJsonConverter : JsonConverter<double?>
 {

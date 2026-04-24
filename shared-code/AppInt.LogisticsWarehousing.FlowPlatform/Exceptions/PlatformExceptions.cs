@@ -1,7 +1,7 @@
 using System.Net;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 
-namespace AppInt.LogisticsWarehousing.Resources.Exceptions;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
 
 public abstract class PlatformException : Exception
 {

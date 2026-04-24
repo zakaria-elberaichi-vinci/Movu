@@ -1,6 +1,6 @@
-using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 
-namespace AppInt.LogisticsWarehousing.Resources.Interfaces;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
 
 public interface IFormatReader
 {
