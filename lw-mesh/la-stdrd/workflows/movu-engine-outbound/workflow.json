@@ -66,10 +66,12 @@
               }
             }
           },
-          "ExecuteFlowFunctionHttp": {
-            "type": "Http",
+          "ExecuteFlowFunction": {
+            "type": "Function",
             "inputs": {
-              "uri": "@appsetting('flowExecuteFunctionUrl')",
+              "function": {
+                "id": "@appsetting('flowExecuteFunctionId')"
+              },
               "method": "POST",
               "headers": {
                 "Content-Type": "application/json"
@@ -78,17 +80,12 @@
             },
             "runAfter": {
               "ComposeFlowExecuteRequest": ["SUCCEEDED"]
-            },
-            "runtimeConfiguration": {
-              "contentTransfer": {
-                "transferMode": "Chunked"
-              }
             }
           },
           "ParseFlowExecutionResponse": {
             "type": "ParseJson",
             "inputs": {
-              "content": "@body('ExecuteFlowFunctionHttp')",
+              "content": "@body('ExecuteFlowFunction')",
               "schema": {
                 "type": "object",
                 "properties": {
@@ -152,7 +149,7 @@
               }
             },
             "runAfter": {
-              "ExecuteFlowFunctionHttp": ["SUCCEEDED"]
+              "ExecuteFlowFunction": ["SUCCEEDED"]
             }
           },
           "CheckServiceBusDispatchRequired": {
@@ -269,10 +266,10 @@
                       "runid": "@{workflow()['run']['name']}",
                       "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
                       "workflow": "@{workflow()['name']}",
-                      "status": "@{actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['status']}",
-                      "traceId": "@{actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['traceId']}",
-                      "timestampUtc": "@{actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['timestampUtc']}",
-                      "trackedProperties": "@actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['trackedProperties']"
+                      "status": "@{actions('ExecuteFlowFunction')?['outputs']?['body']?['status']}",
+                      "traceId": "@{actions('ExecuteFlowFunction')?['outputs']?['body']?['traceId']}",
+                      "timestampUtc": "@{actions('ExecuteFlowFunction')?['outputs']?['body']?['timestampUtc']}",
+                      "trackedProperties": "@actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']"
                     },
                     "dataVersion": "1",
                     "eventType": "Trigger Error",
@@ -295,7 +292,7 @@
               "runStatus": "Failed",
               "runError": {
                 "code": "ENGINE_FAILED",
-                "message": "@{if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']), if(empty(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message']), if(empty(actions('ExecuteFlowFunctionHttp')?['error']?['message']), 'LW mesh outbound engine failed.', string(actions('ExecuteFlowFunctionHttp')?['error']?['message'])), string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['error']?['message'])), string(actions('ExecuteFlowFunctionHttp')?['outputs']?['body']?['result']?['errorMessage']))}"
+                "message": "@{if(empty(actions('ExecuteFlowFunction')?['outputs']?['body']?['result']?['errorMessage']), if(empty(actions('ExecuteFlowFunction')?['outputs']?['body']?['error']?['message']), if(empty(actions('ExecuteFlowFunction')?['error']?['message']), 'LW mesh outbound engine failed.', string(actions('ExecuteFlowFunction')?['error']?['message'])), string(actions('ExecuteFlowFunction')?['outputs']?['body']?['error']?['message'])), string(actions('ExecuteFlowFunction')?['outputs']?['body']?['result']?['errorMessage']))}"
               }
             },
             "runAfter": {

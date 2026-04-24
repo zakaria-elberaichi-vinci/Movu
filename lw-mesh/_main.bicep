@@ -89,6 +89,7 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     orchestratorTopicName: serviceBusMesh.outputs.orchestratorTopicName
     flowExecuteFunctionAppName: functionAppName
     flowExecuteFunctionResourceGroupName: functionAppResourceGroupName
+    flowExecuteFunctionName: 'ExecuteFlowFunction'
     flowExecuteFunctionRoute: 'flows/execute'
     resourceInfix: catalog.outputs.infra.naming.infix
     storageAccountName: storageAccount.outputs.name

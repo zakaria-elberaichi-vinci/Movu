@@ -106,7 +106,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             ["BusinessProcessIdType3"] = "RCVPRN",
             ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
             ["BusinessProcessIdType4"] = "sourceSystem",
-            ["BusinessProcessId5"] = "sap"
+            ["BusinessProcessId4"] = "sap"
         };
     }
 

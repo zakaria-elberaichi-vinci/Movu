@@ -1,4 +1,18 @@
 {
+  "functionConnections": {
+    "executeFlowFunctionOperation": {
+      "authentication": {
+        "name": "Code",
+        "type": "QueryString",
+        "value": "@appsetting('flowExecuteFunction_functionAppKey')"
+      },
+      "displayName": "executeFlowFunctionOperation",
+      "function": {
+        "id": "@appsetting('flowExecuteFunction_functionId')"
+      },
+      "triggerUrl": "@appsetting('flowExecuteFunction_triggerUrl')"
+    }
+  },
   "managedApiConnections": {},
   "serviceProviderConnections": {
     "eventGridPublish": {
