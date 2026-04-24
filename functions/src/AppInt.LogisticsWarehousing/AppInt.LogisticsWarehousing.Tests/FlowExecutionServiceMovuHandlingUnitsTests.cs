@@ -160,9 +160,10 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
 
         var result = outcome.Result.Should().BeOfType<MovuHandlingUnitsZsaldiFlowResult>().Subject;
         result.Success.Should().BeTrue();
-        result.MessageType.Should().Be("ZSALDI");
+        result.MessageType.Should().Be("ZSALDI01");
         result.RecordCount.Should().Be(expectedRecordCount);
         result.Content.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{result.ExecutedAtUtc:yyyyMMdd}/");
+        result.Content.BlobFileName.Should().Contain("movu_handlingunits_zsaldi_");
         result.Content.BlobFileName.Should().EndWith(".xml");
 
         outcome.ServiceBusProperties.Should().BeEquivalentTo(new ServiceBusProperties(
@@ -171,7 +172,7 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
             "IDocAsync",
             "1.0",
             "sbst-pubsub-app-integration-dev01",
-            "ZSALDI"));
+            "ZSALDI01"));
 
         requests.Select(r => r.Method).Should().Equal("GET");
         requests.Select(r => r.Url).Should().Equal($"{MovuHandlingUnitsBaseUrl}{expectedEndpointSuffix}");

@@ -6,6 +6,8 @@ param identity object
 param namedValuesConfig array
 param namedValuesLogicAppUrlsConfig array
 param backendsConfig array
+param subscriptionKeyVaultName string
+param subscriptionKeySecretName string = 'movu-inbound-apim-subscription-key'
 
 resource existingApimService 'Microsoft.ApiManagement/service@2021-04-01-preview' existing = {
   name: apimServiceName
@@ -36,6 +38,8 @@ module apiModule 'modules/api.bicep' = {
     apimServiceName: existingApimService.name
     apiDisplayName: apiDisplayName
     apiPath: apiPathName
+    subscriptionKeyVaultName: subscriptionKeyVaultName
+    subscriptionKeySecretName: subscriptionKeySecretName
   }
 }
 

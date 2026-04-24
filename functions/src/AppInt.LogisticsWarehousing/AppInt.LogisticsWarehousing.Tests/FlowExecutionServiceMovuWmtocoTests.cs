@@ -55,6 +55,7 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
         result.IdocXml.Should().Contain(expectedXmlFragment1);
         result.IdocXml.Should().Contain(expectedXmlFragment2);
         result.Content.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{result.ExecutedAtUtc:yyyyMMdd}/");
+        result.Content.BlobFileName.Should().Contain("movu_wmtoco_to_sap_wmtoco_");
         result.Content.BlobFileName.Should().EndWith(".xml");
         result.Content.BusinessFlow.Should().Be("bemovu1120");
 

@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
 using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
@@ -8,10 +9,12 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 
 public static class MovuFlowHelper
 {
+    private static readonly Regex NonAlphaNumericRegex = new("[^A-Za-z0-9]+", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
     public const string IntegrationTopicPrefix = "sbst-pubsub-app-integration-";
     public const string ClaimCheckContainerName = "movu-flow";
     public const string ClaimCheckFolderPathPattern = "{utcNow:yyyyMMdd}";
-    public const string ClaimCheckFileNamePattern = "{guid:N}_{sourceFileNameWithoutExtension}";
+    public const string ClaimCheckFileNamePattern = "{flowKey}_{guid:N}_{sourceFileNameWithoutExtension}";
     public const string ClaimCheckFileExtension = ".xml";
     public const string SourceFileNameMetadataKey = "sourceFileName";
 
@@ -52,6 +55,19 @@ public static class MovuFlowHelper
     {
         var businessFlow = configuration["businessFlow"]?.Trim();
         return string.IsNullOrWhiteSpace(businessFlow) ? defaultValue : businessFlow;
+    }
+
+    public static string GetFileFriendlyFlowKey(string flowKey)
+    {
+        if (string.IsNullOrWhiteSpace(flowKey))
+        {
+            return "flow";
+        }
+
+        var collapsed = NonAlphaNumericRegex.Replace(flowKey.Trim(), "_").Trim('_');
+        return string.IsNullOrWhiteSpace(collapsed)
+            ? "flow"
+            : collapsed.ToLowerInvariant();
     }
 
     public static string EnsureLeadingSlash(string? fullFilePath) => string.IsNullOrWhiteSpace(fullFilePath) ? "/" : fullFilePath.StartsWith('/') ? fullFilePath : $"/{fullFilePath}";
