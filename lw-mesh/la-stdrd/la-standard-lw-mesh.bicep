@@ -37,6 +37,7 @@ var cosmosGetFlowCallbackUrl = listCallbackUrl(
   ),
   '2023-01-01'
 ).value
+
 var flowExecuteFunctionId = resourceId(
   flowExecuteFunctionResourceGroupName,
   'Microsoft.Web/sites/functions',

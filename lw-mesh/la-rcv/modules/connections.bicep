@@ -19,7 +19,7 @@ resource eventGridPublishConnection 'Microsoft.Web/connections@2016-06-01' = {
     customParameterValues: {}
     parameterValues: {
       endpoint: existingEventGridTopic.properties.endpoint
-      api_key: listKeys(existingEventGridTopic.id, '2022-06-15').key1
+      api_key: existingEventGridTopic.listKeys().key1
     }
     api: {
       id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'azureeventgridpublish')
