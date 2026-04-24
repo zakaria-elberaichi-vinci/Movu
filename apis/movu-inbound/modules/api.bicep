@@ -4,7 +4,6 @@ param apiPath string
 param subscriptionKeyVaultName string = ''
 param subscriptionKeySecretName string = 'movu-inbound-apim-subscription-key'
 
-var shouldExportSubscriptionKey = !empty(subscriptionKeyVaultName)
 var apiName = toLower(replace(apiDisplayName, ' ', ''))
 
 resource apim 'Microsoft.ApiManagement/service@2024-06-01-preview' existing = {
@@ -44,7 +43,7 @@ resource apiSubscription 'Microsoft.ApiManagement/service/subscriptions@2022-08-
   }
 }
 
-module subscriptionKeySecret '../../../_modules/keyVaultSecret.bicep' = if (shouldExportSubscriptionKey) {
+module subscriptionKeySecret '../../../_modules/keyVaultSecret.bicep' = if (!empty(subscriptionKeyVaultName)) {
   name: take('${deployment().name}_subscription-key-secret', 64)
   params: {
     keyVaultName: subscriptionKeyVaultName
