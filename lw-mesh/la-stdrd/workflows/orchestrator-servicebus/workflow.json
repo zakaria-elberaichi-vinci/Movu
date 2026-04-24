@@ -122,7 +122,7 @@
                   "description": "Resolves target engine routing metadata; prefers explicit targetEngine and falls back to inbound/outbound action for compatibility.",
                   "inputs": {
                     "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']",
-                    "targetEngine": "@coalesce(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['targetEngine'], body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['targetEngine'], if(equals(toLower(string(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action'])), 'inbound'), 'movu-engine-inbound', if(equals(toLower(string(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action'])), 'outbound'), 'movu-engine-outbound', '')))"
+                    "targetEngine": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['targetEngine']"
                   },
                   "runAfter": {
                     "ComposeEngineDispatchMessage": ["SUCCEEDED"]
@@ -132,7 +132,10 @@
                   "type": "If",
                   "description": "Stops the run when no target engine is available for Service Bus routing.",
                   "expression": {
-                    "equals": ["@empty(outputs('ComposeEngineRoutingMetadata')?['targetEngine'])", true]
+                    "equals": [
+                      "@empty(outputs('ComposeEngineRoutingMetadata')?['targetEngine'])",
+                      true
+                    ]
                   },
                   "actions": {
                     "TerminateEngineRoutingTargetMissing": {
@@ -264,7 +267,11 @@
               }
             },
             "runAfter": {
-              "PublishOrchestratorErrorEvent": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
+              "PublishOrchestratorErrorEvent": [
+                "SUCCEEDED",
+                "FAILED",
+                "TIMEDOUT"
+              ]
             }
           }
         },

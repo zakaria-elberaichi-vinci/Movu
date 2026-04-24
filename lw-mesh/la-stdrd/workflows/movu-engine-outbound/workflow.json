@@ -47,22 +47,13 @@
                         "type": "string"
                       }
                     },
-                    "required": [
-                      "blob-filePath",
-                      "blob-fileName"
-                    ]
+                    "required": ["blob-filePath", "blob-fileName"]
                   }
                 },
-                "required": [
-                  "contentData"
-                ]
+                "required": ["contentData"]
               }
             },
-            "required": [
-              "correlationId",
-              "input",
-              "flowKey"
-            ]
+            "required": ["correlationId", "input", "flowKey"]
           }
         },
         "runAfter": {}
@@ -96,9 +87,7 @@
               "body": "@outputs('ComposeFlowExecuteRequest')"
             },
             "runAfter": {
-              "ComposeFlowExecuteRequest": [
-                "SUCCEEDED"
-              ]
+              "ComposeFlowExecuteRequest": ["SUCCEEDED"]
             },
             "trackedProperties": {
               "BusinessProcessIdType1": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType1'], '')",
@@ -236,15 +225,11 @@
                     }
                   }
                 },
-                "required": [
-                  "status"
-                ]
+                "required": ["status"]
               }
             },
             "runAfter": {
-              "ExecuteFlowFunction": [
-                "SUCCEEDED"
-              ]
+              "ExecuteFlowFunction": ["SUCCEEDED"]
             }
           },
           "CheckServiceBusDispatchRequired": {
@@ -291,9 +276,7 @@
                   }
                 },
                 "runAfter": {
-                  "ComposeServiceBusDispatchMessage": [
-                    "SUCCEEDED"
-                  ]
+                  "ComposeServiceBusDispatchMessage": ["SUCCEEDED"]
                 }
               }
             },
@@ -301,9 +284,7 @@
               "actions": {}
             },
             "runAfter": {
-              "ParseFlowExecutionResponse": [
-                "SUCCEEDED"
-              ]
+              "ParseFlowExecutionResponse": ["SUCCEEDED"]
             }
           },
           "PublishOutboundEngineSuccessEvent": {
@@ -340,16 +321,12 @@
               }
             },
             "runAfter": {
-              "CheckServiceBusDispatchRequired": [
-                "SUCCEEDED"
-              ]
+              "CheckServiceBusDispatchRequired": ["SUCCEEDED"]
             }
           }
         },
         "runAfter": {
-          "ParseOutboundEngineEnvelope": [
-            "SUCCEEDED"
-          ]
+          "ParseOutboundEngineEnvelope": ["SUCCEEDED"]
         }
       },
       "Catch-Scope": {
@@ -408,10 +385,7 @@
           }
         },
         "runAfter": {
-          "Try-Scope": [
-            "FAILED",
-            "TIMEDOUT"
-          ]
+          "Try-Scope": ["FAILED", "TIMEDOUT"]
         }
       }
     },
