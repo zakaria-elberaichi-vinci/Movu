@@ -113,6 +113,9 @@ module functionApp 'br/public:avm/res/web/site:0.15.1' = {
       WEBSITES_ENABLE_APP_SERVICE_STORAGE: true
       AzureWebJobsStorage__accountName: storageAccountName
       AzureWebJobsStorage__credential: 'managedidentity'
+      AzureWebJobsStorage__clientId: managedIdentityDetails.outputs.clientId
+      MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityDetails.outputs.clientId
+      MapperPlatform__Storage__DefaultAccountName: storageAccountName
       APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.outputs.connectionString
       OpenApi__AuthLevel__Document: 'Function'
       OpenApi__AuthLevel__UI: 'Function'
