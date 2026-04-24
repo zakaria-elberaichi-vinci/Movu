@@ -1,4 +1,3 @@
-using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
 using AppInt.LogisticsWarehousing.FlowPlatform.Helpers;
@@ -92,7 +91,6 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
     {
         var controlRecord = idoc.ControlRecord;
         var messageType = MovuFlowHelper.Normalize(controlRecord?.MessageType) ?? string.Empty;
-        var receiverPort = MovuFlowHelper.Normalize(controlRecord?.ReceiverPort) ?? string.Empty;
         var idocType = MovuFlowHelper.Normalize(controlRecord?.IdocType) ?? string.Empty;
         var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -123,7 +121,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         var priority = ResolvePriority(hdr, dueValue, orderId);
         var gateHdr = MovuFlowHelper.Normalize(hdr.LgTor);
         var tanum = MovuFlowHelper.Normalize(hdr.TaNum);
-        var mappedLines = lines.Select((line, index) => MapOrderLine(line, tanum, orderType, gateHdr, index)).ToList();
+        var mappedLines = lines.Select(line => MapOrderLine(line, tanum, orderType, gateHdr)).ToList();
 
         context.AddTrace("Mapped IDOC to Movu order", data: new Dictionary<string, string>
         {
@@ -191,7 +189,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         return null;
     }
 
-    private MovuOrderLine MapOrderLine(E1LtorI line, string? tanum, string orderType, string? gateHdr, int index)
+    private MovuOrderLine MapOrderLine(E1LtorI line, string? tanum, string orderType, string? gateHdr)
     {
         var toId = $"TO-{tanum}";
         var len = GetAttributeValue(line, "PALLET_LENGTH_CM");

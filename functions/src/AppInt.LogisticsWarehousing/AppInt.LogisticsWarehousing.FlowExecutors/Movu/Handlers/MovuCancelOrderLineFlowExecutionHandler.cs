@@ -1,6 +1,4 @@
-using System.Text;
 using System.Xml.Serialization;
-using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
 using AppInt.LogisticsWarehousing.FlowPlatform.Models;
@@ -166,10 +164,10 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
     private static string SerializeToXml(WmcaId01Idoc idoc)
     {
         using var stringWriter = new StringWriter();
-        using var xmlWriter = new System.Xml.XmlTextWriter(stringWriter)
+        using var xmlWriter = System.Xml.XmlWriter.Create(stringWriter, new System.Xml.XmlWriterSettings
         {
-            Formatting = System.Xml.Formatting.Indented
-        };
+            Indent = true
+        });
         var serializer = new XmlSerializer(typeof(WmcaId01Idoc));
         serializer.Serialize(xmlWriter, idoc);
         return stringWriter.ToString();

@@ -61,10 +61,10 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         TraceFetchStarted(context, queryMode);
         var queryResponse = string.IsNullOrWhiteSpace(handlingUnitId)
             ? await apiClient.GetHandlingUnitsAsync(cancellationToken)
-            : await apiClient.GetHandlingUnitByIdAsync(handlingUnitId!, cancellationToken);
+            : await apiClient.GetHandlingUnitByIdAsync(handlingUnitId, cancellationToken);
 
         TraceFetchCompleted(context, queryResponse, queryMode);
-        return ParseHandlingUnitRecords(queryResponse.ResponseBody ?? string.Empty);
+        return ParseHandlingUnitRecords(queryResponse.ResponseBody);
     }
 
     private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadResultAsync(List<HandlingUnitRecord> records, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
@@ -121,7 +121,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         {
             ["statusCode"] = ((int)response.StatusCode).ToString(),
             ["queryMode"] = queryMode,
-            ["responseLength"] = response.ResponseBody?.Length.ToString(CultureInfo.InvariantCulture) ?? "0"
+            ["responseLength"] = response.ResponseBody.Length.ToString(CultureInfo.InvariantCulture)
         });
 
     private static void TraceMappingComplete(FlowExecutionContext context, List<HandlingUnitRecord> records, string queryMode, string? handlingUnitId)

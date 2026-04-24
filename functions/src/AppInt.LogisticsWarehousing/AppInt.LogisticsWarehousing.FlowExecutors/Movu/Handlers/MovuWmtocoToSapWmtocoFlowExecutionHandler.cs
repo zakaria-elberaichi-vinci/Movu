@@ -146,7 +146,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
 
     private static IEnumerable<WebhookNotification> EnumerateNotifications(WebhookNotificationEnvelope input)
     {
-        if (input.Notifications is { Count: > 0 }) { foreach (var notification in input.Notifications) if (notification is not null) yield return notification; yield break; }
+        if (input.Notifications is { Count: > 0 }) { foreach (var notification in input.Notifications) yield return notification; yield break; }
         if (!string.IsNullOrWhiteSpace(input.NotificationsType) || !string.IsNullOrWhiteSpace(input.NotificationType) || input.Payload is not null)
             yield return new WebhookNotification { NotificationsType = input.NotificationsType ?? input.NotificationType, NotificationsId = input.NotificationsId ?? input.NotificationId, TimeStamp = input.TimeStamp, ContextType = input.ContextType, Payload = input.Payload };
     }
