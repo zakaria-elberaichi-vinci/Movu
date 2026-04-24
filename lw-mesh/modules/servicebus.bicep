@@ -1,6 +1,7 @@
 param serviceBusResourceGroupName string
 param serviceBusNamespaceName string
 param environment string
+param sapForwardTopicName string
 
 module serviceBusTopics 'servicebus/servicebus-topics.bicep' = {
   name: '${deployment().name}_sbt'
@@ -19,6 +20,7 @@ module serviceBusSubscriptions 'servicebus/servicebus-mesh.bicep' = {
     serviceBusResourceGroupName: serviceBusResourceGroupName
     engineTopicName: serviceBusTopics.outputs.engineTopicName
     orchestratorTopicName: serviceBusTopics.outputs.orchestratorTopicName
+    sapForwardTopicName: sapForwardTopicName
   }
 }
 
