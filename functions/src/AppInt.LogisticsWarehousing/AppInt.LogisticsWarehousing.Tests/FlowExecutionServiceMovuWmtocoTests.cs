@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
@@ -230,5 +231,56 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
         var result = outcome.Result.Should().BeOfType<MovuWmtocoToSapWmtocoFlowResult>().Subject;
         result.IdocXml.Should().Contain("<TANUM>4500098765</TANUM>");
         result.IdocXml.Should().NotContain("<TANUM>TO-4500098765</TANUM>");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Return_Base64_Response_When_Requested()
+    {
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        const string sourceFileName = "movu-wmtoco-orderline-processed-input.json";
+        SeedInputBlob(
+            blobStorageGateway,
+            sourceFileName,
+            FixtureResourceLoader.LoadText($"Fixtures/Inputs/movu_wmtoco/{sourceFileName}"),
+            ClaimCheckStorageAccountName,
+            IncomingWebhookContainerName,
+            IncomingWebhookFolderPath);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway);
+        var executionService = ResolveExecutionService(serviceProvider);
+        var metadata = CreateMetadata("movu-wmtoco-base64");
+
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(
+                FlowExecutionKeys.MovuWmtocoToSapWmtoco,
+                sourceFileName,
+                sourceFileName,
+                ClaimCheckStorageAccountName,
+                IncomingWebhookContainerName,
+                IncomingWebhookFolderPath,
+                responseFormat: FlowResponseFormat.Base64),
+            metadata,
+            CancellationToken.None);
+
+        outcome.Result.Should().BeAssignableTo<JsonNode>();
+
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateSuccess(outcome, metadata);
+        var serialized = JsonSerializer.Serialize(response, MapperJsonSerializer.Options);
+        using var jsonDocument = JsonDocument.Parse(serialized);
+        var resultElement = jsonDocument.RootElement.GetProperty("result");
+
+        resultElement.TryGetProperty("content", out var contentElement).Should().BeTrue();
+        contentElement.TryGetProperty("base64Content", out var base64ContentElement).Should().BeTrue();
+        contentElement.TryGetProperty("blob-filePath", out _).Should().BeFalse();
+        contentElement.TryGetProperty("contentType", out var contentTypeElement).Should().BeTrue();
+        contentTypeElement.GetString().Should().Be("application/xml");
+
+        var base64Content = base64ContentElement.GetString()!;
+        var decodedXml = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64Content));
+        decodedXml.Should().Contain("<E2LCOHU000");
+
+        resultElement.TryGetProperty("idocXml", out var idocXmlElement).Should().BeTrue();
+        idocXmlElement.GetString().Should().Be(decodedXml);
     }
 }

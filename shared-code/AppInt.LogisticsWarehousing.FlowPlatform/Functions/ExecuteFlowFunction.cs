@@ -55,7 +55,8 @@ public sealed class ExecuteFlowFunction
         contentType: "application/json",
         bodyType: typeof(FlowExecutionRequest),
         Required = true,
-        Description = "Flow request contract containing flowKey, optional input payload, and optional options and metadata dictionaries. When input is provided as a blob reference (accountName/fullFilePath/container/folderPath/fileName), the blob payload is fetched before execution. Existing XML-based flows require a blob reference input.")]
+        Description = "Flow request contract containing flowKey, optional input payload, and optional options and metadata dictionaries. When input is provided as a blob reference (accountName/fullFilePath/container/folderPath/fileName), the blob payload is fetched before execution. Existing XML-based flows require a blob reference input. Set responseFormat to 'base64' to receive the generated XML content as a base64-encoded payload in the response instead of a claim check blob reference.")]
+
     [OpenApiResponseWithBody(
         statusCode: HttpStatusCode.OK,
         contentType: "application/json",

@@ -47,22 +47,15 @@ public abstract class FlowExecutionServiceTestBase
         string? sourceFileName = null,
         string accountName = TestAccountName,
         string container = TestContainerName,
-        string folderPath = TestFolderPath)
+        string folderPath = TestFolderPath,
+        FlowResponseFormat? responseFormat = null)
     {
-        if (string.IsNullOrWhiteSpace(sourceFileName))
-        {
-            return new FlowExecutionRequest
+        var metadata = string.IsNullOrWhiteSpace(sourceFileName)
+            ? null
+            : new Dictionary<string, string>
             {
-                FlowKey = flowKey,
-                Input = JsonSerializer.SerializeToElement(new
-                {
-                    accountName,
-                    container,
-                    folderPath,
-                    fileName
-                })
+                ["sourceFileName"] = sourceFileName
             };
-        }
 
         return new FlowExecutionRequest
         {
@@ -74,10 +67,8 @@ public abstract class FlowExecutionServiceTestBase
                 folderPath,
                 fileName
             }),
-            Metadata = new Dictionary<string, string>
-            {
-                ["sourceFileName"] = sourceFileName
-            }
+            ResponseFormat = responseFormat,
+            Metadata = metadata
         };
     }
 

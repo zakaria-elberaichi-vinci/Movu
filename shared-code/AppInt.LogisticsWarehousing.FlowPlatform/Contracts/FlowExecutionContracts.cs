@@ -2,11 +2,19 @@ using AppInt.LogisticsWarehousing.Resources.Contracts;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 
+public enum FlowResponseFormat
+{
+    Default,
+    Base64
+}
+
 public sealed class FlowExecutionRequest
 {
     public string? FlowKey { get; init; }
 
     public System.Text.Json.JsonElement? Input { get; init; }
+
+    public FlowResponseFormat? ResponseFormat { get; init; }
 
     public Dictionary<string, string>? Options { get; init; }
 
