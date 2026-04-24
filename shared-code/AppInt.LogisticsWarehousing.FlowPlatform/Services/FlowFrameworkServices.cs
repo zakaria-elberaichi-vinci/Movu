@@ -1,11 +1,9 @@
 using System.Diagnostics;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using System.Xml.Linq;
 using System.Xml.Serialization;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
-using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
 using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
@@ -157,7 +155,6 @@ public sealed class FlowExecutionService : IFlowExecutionService
         try
         {
             var result = await registration.Handler.HandleAsync(context, cancellationToken);
-            var normalizedResult = NormalizeResult(result, request);
 
             stopwatch.Stop();
             context.SetExecutionWindow(startedAt, stopwatch.Elapsed.TotalMilliseconds);
@@ -169,7 +166,7 @@ public sealed class FlowExecutionService : IFlowExecutionService
                 stopwatch.Elapsed.TotalMilliseconds,
                 context.Traces,
                 context.TrackedProperties,
-                normalizedResult,
+                result,
                 context.ServiceBusProperties);
         }
         catch (FlowExecutionPlatformException flowException)
@@ -549,40 +546,6 @@ public sealed class FlowExecutionService : IFlowExecutionService
         }
 
         return JsonSerializer.SerializeToElement(payload, MapperJsonSerializer.Options);
-    }
-
-    private static object? NormalizeResult(object? result, FlowExecutionRequest request)
-    {
-        if (result is null || request.ResponseFormat != FlowResponseFormat.Base64)
-        {
-            return result;
-        }
-
-        var node = JsonSerializer.SerializeToNode(result, MapperJsonSerializer.Options);
-        if (node is not JsonObject obj)
-        {
-            return result;
-        }
-
-        if (obj["content"] is not JsonObject contentObj || contentObj["blob-filePath"] is null)
-        {
-            return result;
-        }
-
-        var idocXml = obj["idocXml"]?.GetValue<string>();
-        if (string.IsNullOrWhiteSpace(idocXml))
-        {
-            return result;
-        }
-
-        var base64Content = Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(idocXml));
-        obj["content"] = new JsonObject
-        {
-            ["base64Content"] = base64Content,
-            ["contentType"] = "application/xml"
-        };
-
-        return node;
     }
 
     private static bool ContainsPathSeparator(string? value)

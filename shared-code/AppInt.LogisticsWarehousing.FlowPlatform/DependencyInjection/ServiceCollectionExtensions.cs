@@ -1,13 +1,10 @@
 using System.Reflection;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Validation;
 using AppInt.LogisticsWarehousing.FlowPlatform.Services;
 using AppInt.LogisticsWarehousing.FlowPlatform.Formats;
-using AppInt.LogisticsWarehousing.FlowPlatform.Services;
 using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
 using AppInt.LogisticsWarehousing.FlowPlatform.Models;
-using AppInt.LogisticsWarehousing.FlowPlatform.Services;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,7 +15,7 @@ namespace AppInt.LogisticsWarehousing.FlowPlatform.DependencyInjection;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddGenericMapperPlatform(this IServiceCollection services, IConfiguration? configuration = null)
+    public static IServiceCollection AddGenericFlowPlatform(this IServiceCollection services, IConfiguration? configuration = null)
     {
         services.AddOptions<MapperStorageOptions>();
         if (configuration is not null)

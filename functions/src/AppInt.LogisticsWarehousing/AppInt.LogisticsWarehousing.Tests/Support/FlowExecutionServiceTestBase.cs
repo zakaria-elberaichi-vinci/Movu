@@ -47,8 +47,7 @@ public abstract class FlowExecutionServiceTestBase
         string? sourceFileName = null,
         string accountName = TestAccountName,
         string container = TestContainerName,
-        string folderPath = TestFolderPath,
-        FlowResponseFormat? responseFormat = null)
+        string folderPath = TestFolderPath)
     {
         var metadata = string.IsNullOrWhiteSpace(sourceFileName)
             ? null
@@ -67,7 +66,6 @@ public abstract class FlowExecutionServiceTestBase
                 folderPath,
                 fileName
             }),
-            ResponseFormat = responseFormat,
             Metadata = metadata
         };
     }

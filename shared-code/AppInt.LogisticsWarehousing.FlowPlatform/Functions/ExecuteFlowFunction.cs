@@ -1,7 +1,8 @@
 using System.Net;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
-using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Infrastructure;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
 using AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
 using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using Microsoft.Azure.Functions.Worker;
@@ -55,7 +56,7 @@ public sealed class ExecuteFlowFunction
         contentType: "application/json",
         bodyType: typeof(FlowExecutionRequest),
         Required = true,
-        Description = "Flow request contract containing flowKey, optional input payload, and optional options and metadata dictionaries. When input is provided as a blob reference (accountName/fullFilePath/container/folderPath/fileName), the blob payload is fetched before execution. Existing XML-based flows require a blob reference input. Set responseFormat to 'base64' to receive the generated XML content as a base64-encoded payload in the response instead of a claim check blob reference.")]
+        Description = "Flow request contract containing flowKey, optional input payload, and optional options and metadata dictionaries. When input is provided as a blob reference (accountName/fullFilePath/container/folderPath/fileName), the blob payload is fetched before execution. Existing XML-based flows require a blob reference input.")]
 
     [OpenApiResponseWithBody(
         statusCode: HttpStatusCode.OK,

@@ -1,4 +1,4 @@
-namespace AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Infrastructure;
 
 public interface IExecutionContextAccessor
 {

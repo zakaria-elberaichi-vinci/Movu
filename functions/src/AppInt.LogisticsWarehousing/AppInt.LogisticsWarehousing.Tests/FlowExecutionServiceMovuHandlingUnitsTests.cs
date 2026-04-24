@@ -1,6 +1,5 @@
 using System.Net;
 using System.Text.Json;
-using System.Text.Json.Nodes;
 using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
 using AppInt.LogisticsWarehousing.FlowExecutors.Models;
@@ -9,7 +8,6 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.LogisticsWarehousing.FlowExecutors.Services;
 using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.Resources.Models;
-using AppInt.LogisticsWarehousing.Resources.Serialization;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
 
@@ -205,55 +203,4 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be(expectedHandlingUnitId);
     }
 
-    [Fact]
-    public async Task ExecuteAsync_Should_Return_Base64_Response_When_Requested_For_Zsaldi()
-    {
-        var requestXml = FixtureTemplateRenderer.Render(
-            ZsaldiRequestTemplateFixture,
-            ("DOCNUM", "0000000224041619"),
-            ("EXIDV", ""));
-
-        var blobStorageGateway = new InMemoryBlobStorageGateway();
-        const string sourceFileName = "zsaldi-full.xml";
-        SeedInputBlob(blobStorageGateway, sourceFileName, requestXml);
-
-        var httpClientFactory = CreateHttpClientFactory(
-            responses: [CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/zsaldi/full-response.json", "OK")]);
-
-        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway, httpClientFactory: httpClientFactory);
-
-        var executionService = ResolveExecutionService(serviceProvider);
-        var metadata = CreateMetadata("zsaldi-base64");
-
-        var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(
-                FlowExecutionKeys.MovuHandlingUnitsZsaldi,
-                sourceFileName,
-                sourceFileName,
-                responseFormat: FlowResponseFormat.Base64),
-            metadata,
-            CancellationToken.None);
-
-        outcome.Result.Should().BeAssignableTo<JsonNode>();
-
-        var responseFactory = new FlowResponseFactory();
-        var response = responseFactory.CreateSuccess(outcome, metadata);
-        var serialized = JsonSerializer.Serialize(response, MapperJsonSerializer.Options);
-        using var jsonDocument = JsonDocument.Parse(serialized);
-        var resultElement = jsonDocument.RootElement.GetProperty("result");
-
-        resultElement.TryGetProperty("content", out var contentElement).Should().BeTrue();
-        contentElement.TryGetProperty("base64Content", out var base64ContentElement).Should().BeTrue();
-        contentElement.TryGetProperty("blob-filePath", out _).Should().BeFalse();
-        contentElement.TryGetProperty("contentType", out var contentTypeElement).Should().BeTrue();
-        contentTypeElement.GetString().Should().Be("application/xml");
-
-        var base64Content = base64ContentElement.GetString()!;
-        var decodedXml = System.Text.Encoding.UTF8.GetString(Convert.FromBase64String(base64Content));
-        decodedXml.Should().Contain("<ZSALDI>");
-        decodedXml.Should().Contain("<EXIDV>HU-20001</EXIDV>");
-
-        resultElement.TryGetProperty("idocXml", out var idocXmlElement).Should().BeTrue();
-        idocXmlElement.GetString().Should().Be(decodedXml);
-    }
 }

@@ -6,7 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <!-- //Fix this -->
     <ProjectReference Include="../../../../shared-code/AppInt.LogisticsWarehousing.FlowPlatform/AppInt.LogisticsWarehousing.FlowPlatform.csproj" />
+    <!-- //Fix this -->
+
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
   </ItemGroup>
 </Project>

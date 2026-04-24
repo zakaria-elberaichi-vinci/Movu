@@ -1,4 +1,5 @@
 using System.Reflection;
+using AppInt.LogisticsWarehousing.FlowPlatform.Infrastructure;
 using AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
 using AppInt.LogisticsWarehousing.FunctionApp.Middleware;
 using AppInt.LogisticsWarehousing.FunctionApp.OpenApi;
@@ -29,7 +30,7 @@ public static class HostBuilderExtensions
                     .ConfigureFunctionsApplicationInsights()
                     .AddSingleton<IOpenApiConfigurationOptions, OpenApiConfigurationOptions>()
                     .AddSingleton<IExecutionContextAccessor, ExecutionContextAccessor>()
-                    .AddGenericMapperPlatform(context.Configuration)
+                    .AddGenericFlowPlatform(context.Configuration)
                     .AddFlowExecutionHandlers(flowExecutorAssemblies);
             })
             .ConfigureOpenApi();
