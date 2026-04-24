@@ -1,12 +1,4 @@
-trigger:
-  branches:
-    include:
-      - feature/*
-      - qpa
-      - prd
-  paths:
-    include:
-      - shared-code/**
+trigger: none
 
 parameters:
   - name: versionBump
