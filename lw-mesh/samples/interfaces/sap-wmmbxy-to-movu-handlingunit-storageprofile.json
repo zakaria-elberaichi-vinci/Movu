@@ -13,6 +13,7 @@
       "engine": {
         "topicName": "sbst-mesh-warehousing-engine",
         "label": "engine.sap-wmmbxy-to-movu-handlingunit-storageprofile",
+        "targetEngine": "movu-engine-outbound",
         "userProperties": {
           "domain": "movu",
           "action": "outbound",

@@ -13,6 +13,7 @@
       "engine": {
         "topicName": "sbst-mesh-warehousing-engine",
         "label": "engine.sap-zsaldi-to-movu-handlingunits",
+        "targetEngine": "movu-engine-inbound",
         "userProperties": {
           "domain": "movu",
           "action": "inbound",

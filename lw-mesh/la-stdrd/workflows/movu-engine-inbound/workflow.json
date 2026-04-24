@@ -99,6 +99,28 @@
               "ComposeFlowExecuteRequest": [
                 "SUCCEEDED"
               ]
+            },
+            "trackedProperties": {
+              "BusinessProcessIdType1": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType1'], '')",
+              "BusinessProcessId1": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId1'], '')",
+              "BusinessProcessIdType2": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType2'], '')",
+              "BusinessProcessId2": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId2'], '')",
+              "BusinessProcessIdType3": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType3'], '')",
+              "BusinessProcessId3": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId3'], '')",
+              "BusinessProcessIdType4": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType4'], '')",
+              "BusinessProcessId4": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId4'], '')",
+              "BusinessProcessIdType5": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType5'], '')",
+              "BusinessProcessId5": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId5'], '')",
+              "BusinessProcessIdType6": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType6'], '')",
+              "BusinessProcessId6": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId6'], '')",
+              "BusinessProcessIdType7": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType7'], '')",
+              "BusinessProcessId7": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId7'], '')",
+              "BusinessProcessIdType8": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType8'], '')",
+              "BusinessProcessId8": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId8'], '')",
+              "BusinessProcessIdType9": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType9'], '')",
+              "BusinessProcessId9": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId9'], '')",
+              "BusinessProcessIdType10": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType10'], '')",
+              "BusinessProcessId10": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId10'], '')"
             }
           },
           "ParseFlowExecutionResponse": {
@@ -212,28 +234,6 @@
               "ExecuteFlowFunction": [
                 "SUCCEEDED"
               ]
-            },
-            "trackedProperties": {
-              "BusinessProcessIdType1": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType1'], '')",
-              "BusinessProcessId1": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId1'], '')",
-              "BusinessProcessIdType2": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType2'], '')",
-              "BusinessProcessId2": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId2'], '')",
-              "BusinessProcessIdType3": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType3'], '')",
-              "BusinessProcessId3": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId3'], '')",
-              "BusinessProcessIdType4": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType4'], '')",
-              "BusinessProcessId4": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId4'], '')",
-              "BusinessProcessIdType5": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType5'], '')",
-              "BusinessProcessId5": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId5'], '')",
-              "BusinessProcessIdType6": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType6'], '')",
-              "BusinessProcessId6": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId6'], '')",
-              "BusinessProcessIdType7": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType7'], '')",
-              "BusinessProcessId7": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId7'], '')",
-              "BusinessProcessIdType8": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType8'], '')",
-              "BusinessProcessId8": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId8'], '')",
-              "BusinessProcessIdType9": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType9'], '')",
-              "BusinessProcessId9": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId9'], '')",
-              "BusinessProcessIdType10": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType10'], '')",
-              "BusinessProcessId10": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId10'], '')"
             }
           },
           "CheckFollowUpServiceBusDispatch": {

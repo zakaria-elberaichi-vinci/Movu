@@ -26,48 +26,11 @@ var serviceBusRoutes = {
   }
   movuOutbound: {
     subscriptionName: 'movu-engine-outbound'
-    filter: {
-      domain: 'movu'
-      action: 'outbound'
-      service: 'wmtoid01'
-      version: '1.0'
-    }
-  }
-  movuOutboundCancel: {
-    subscriptionName: 'movu-engine-outbound-cancel'
-    filter: {
-      domain: 'movu'
-      action: 'outbound'
-      service: 'wmcaid01'
-      version: '1.0'
-    }
-  }
-  movuOutboundWmmbid02: {
-    subscriptionName: 'movu-engine-outbound-wmmbid02'
-    filter: {
-      domain: 'movu'
-      action: 'outbound'
-      service: 'wmmbid02'
-      version: '1.0'
-    }
-  }
-  movuOutboundZsaldi: {
-    subscriptionName: 'movu-engine-outbound-zsaldi'
-    filter: {
-      domain: 'movu'
-      action: 'outbound'
-      service: 'zsaldi01'
-      version: '1.0'
-    }
+    targetEngine: 'movu-engine-outbound'
   }
   movuInbound: {
     subscriptionName: 'movu-engine-inbound'
-    filter: {
-      domain: 'movu'
-      action: 'inbound'
-      service: 'wmtoco'
-      version: '1.0'
-    }
+    targetEngine: 'movu-engine-inbound'
   }
 }
 
@@ -124,20 +87,8 @@ module movuEngineOutboundSubscription '../../../_modules/subscriptions-existing-
       subscriptionforwardTo: ''
       rules: [
         {
-          name: 'movu-engine-order-filter'
-          sqlFilter: 'domain = \'${serviceBusRoutes.movuOutbound.filter.domain}\' AND action = \'${serviceBusRoutes.movuOutbound.filter.action}\' AND service = \'${serviceBusRoutes.movuOutbound.filter.service}\' AND version = \'${serviceBusRoutes.movuOutbound.filter.version}\''
-        }
-        {
-          name: 'movu-engine-cancel-filter'
-          sqlFilter: 'domain = \'${serviceBusRoutes.movuOutboundCancel.filter.domain}\' AND action = \'${serviceBusRoutes.movuOutboundCancel.filter.action}\' AND service = \'${serviceBusRoutes.movuOutboundCancel.filter.service}\' AND version = \'${serviceBusRoutes.movuOutboundCancel.filter.version}\''
-        }
-        {
-          name: 'movu-engine-wmmbxy-filter'
-          sqlFilter: 'domain = \'${serviceBusRoutes.movuOutboundWmmbid02.filter.domain}\' AND action = \'${serviceBusRoutes.movuOutboundWmmbid02.filter.action}\' AND service = \'${serviceBusRoutes.movuOutboundWmmbid02.filter.service}\' AND version = \'${serviceBusRoutes.movuOutboundWmmbid02.filter.version}\''
-        }
-        {
-          name: 'movu-engine-zsaldi-filter'
-          sqlFilter: 'domain = \'${serviceBusRoutes.movuOutboundZsaldi.filter.domain}\' AND action = \'${serviceBusRoutes.movuOutboundZsaldi.filter.action}\' AND service = \'${serviceBusRoutes.movuOutboundZsaldi.filter.service}\' AND version = \'${serviceBusRoutes.movuOutboundZsaldi.filter.version}\''
+          name: 'movu-engine-outbound-target-filter'
+          sqlFilter: 'targetEngine = \'${serviceBusRoutes.movuOutbound.targetEngine}\''
         }
       ]
     }
@@ -155,8 +106,8 @@ module movuEngineInboundSubscription '../../../_modules/subscriptions-existing-t
       subscriptionforwardTo: ''
       rules: [
         {
-          name: 'movu-engine-inbound-filter'
-          sqlFilter: 'domain = \'${serviceBusRoutes.movuInbound.filter.domain}\' AND action = \'${serviceBusRoutes.movuInbound.filter.action}\' AND service = \'${serviceBusRoutes.movuInbound.filter.service}\' AND version = \'${serviceBusRoutes.movuInbound.filter.version}\''
+          name: 'movu-engine-inbound-target-filter'
+          sqlFilter: 'targetEngine = \'${serviceBusRoutes.movuInbound.targetEngine}\''
         }
       ]
     }
