@@ -1,12 +1,15 @@
 # Flow Platform Context (Current Setup)
 
+Detailed developer change scenarios and production playbooks are documented in:
+- `docs/FUNCTION_DEVELOPER_GUIDE.md`
+
 ## Runtime Bootstrapping
 
 - `AppInt.LogisticsWarehousing.FunctionApp` is now a thin host bootstrap only.
 - Startup is done via `AddLogisticsWarehousingFlowPlatform()` in:
   - `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FunctionApp/Program.cs`
 - The shared runtime comes from NuGet package:
-  - `AppInt.LogisticsWarehousing.FlowPlatform` (currently `1.0.3`)
+  - `AppInt.LogisticsWarehousing.FlowPlatform` (currently `1.0.4`)
   - configured in `AppInt.LogisticsWarehousing.FlowExecutors.csproj`
 - NuGet sources are configured in:
   - `functions/src/AppInt.LogisticsWarehousing/NuGet.Config`

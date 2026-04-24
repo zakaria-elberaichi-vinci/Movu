@@ -19,6 +19,7 @@ module catalog 'br:acrappintdevwe.azurecr.io/bicep/infra-catalog/catalog:3.7-pre
 
 var movuApimGatewayUrl = catalog.outputs.apim.primary.gatewayUrl
 var movuApimSubscriptionKey = '@Microsoft.KeyVault(SecretUri=https://${catalog.outputs.keyVault.primary.name}.vault.azure.net/secrets/movu-outbound-apim-subscription-key)'
+var flowInputStorageAccountName = catalog.outputs.storage.accounts['01']
 
 resource law 'Microsoft.OperationalInsights/workspaces@2023-09-01' existing = {
   name: sharedSettings.logAnalytics.workspaceName
@@ -115,7 +116,7 @@ module functionApp 'br/public:avm/res/web/site:0.15.1' = {
       AzureWebJobsStorage__credential: 'managedidentity'
       AzureWebJobsStorage__clientId: managedIdentityDetails.outputs.clientId
       MapperPlatform__Storage__ManagedIdentityClientId: managedIdentityDetails.outputs.clientId
-      MapperPlatform__Storage__DefaultAccountName: storageAccountName
+      MapperPlatform__Storage__DefaultAccountName: flowInputStorageAccountName
       APPLICATIONINSIGHTS_CONNECTION_STRING: appInsights.outputs.connectionString
       OpenApi__AuthLevel__Document: 'Function'
       OpenApi__AuthLevel__UI: 'Function'
