@@ -9,7 +9,7 @@ resource api 'Microsoft.ApiManagement/service/apis@2024-06-01-preview' = {
     format: 'openapi+json'
     isCurrent: true
     path: apiPath
-    subscriptionRequired: false
+    subscriptionRequired: true
     value: loadTextContent('../configs/_openapi.json')
   }
 }
