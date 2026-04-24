@@ -28,24 +28,41 @@
           "schema": {
             "type": "object",
             "properties": {
-              "correlationId": { "type": "string" },
-              "flowKey": { "type": "string" },
+              "correlationId": {
+                "type": "string"
+              },
+              "flowKey": {
+                "type": "string"
+              },
               "input": {
                 "type": "object",
                 "properties": {
                   "contentData": {
                     "type": "object",
                     "properties": {
-                      "blob-filePath": { "type": "string" },
-                      "blob-fileName": { "type": "string" }
+                      "blob-filePath": {
+                        "type": "string"
+                      },
+                      "blob-fileName": {
+                        "type": "string"
+                      }
                     },
-                    "required": ["blob-filePath", "blob-fileName"]
+                    "required": [
+                      "blob-filePath",
+                      "blob-fileName"
+                    ]
                   }
                 },
-                "required": ["contentData"]
+                "required": [
+                  "contentData"
+                ]
               }
             },
-            "required": ["correlationId", "flowKey", "input"]
+            "required": [
+              "correlationId",
+              "flowKey",
+              "input"
+            ]
           }
         },
         "runAfter": {}
@@ -78,12 +95,10 @@
               },
               "body": "@outputs('ComposeFlowExecuteRequest')"
             },
-            "trackedProperties": {
-              "correlationId": "@coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'], '')",
-              "flowKey": "@coalesce(body('ParseInboundEngineEnvelope')?['flowKey'], '')"
-            },
             "runAfter": {
-              "ComposeFlowExecuteRequest": ["SUCCEEDED"]
+              "ComposeFlowExecuteRequest": [
+                "SUCCEEDED"
+              ]
             }
           },
           "ParseFlowExecutionResponse": {
@@ -93,62 +108,112 @@
               "schema": {
                 "type": "object",
                 "properties": {
-                  "status": { "type": "string" },
-                  "executedAtUtc": { "type": "string" },
-                  "error": { "type": "object" },
-                  "correlationId": { "type": "string" },
-                  "traceId": { "type": "string" },
-                  "timestampUtc": { "type": "string" },
-                  "traces": { "type": "array" },
-                  "trackedProperties": { "type": "object" },
+                  "status": {
+                    "type": "string"
+                  },
+                  "executedAtUtc": {
+                    "type": "string"
+                  },
+                  "error": {
+                    "type": "object"
+                  },
+                  "correlationId": {
+                    "type": "string"
+                  },
+                  "traceId": {
+                    "type": "string"
+                  },
+                  "timestampUtc": {
+                    "type": "string"
+                  },
+                  "traces": {
+                    "type": "array"
+                  },
+                  "trackedProperties": {
+                    "type": "object"
+                  },
                   "serviceBusProperties": {
                     "type": "object",
                     "properties": {
-                      "domain": { "type": "string" },
-                      "action": { "type": "string" },
-                      "service": { "type": "string" },
-                      "version": { "type": "string" },
-                      "messageType": { "type": "string" },
-                      "topicName": { "type": "string" }
+                      "domain": {
+                        "type": "string"
+                      },
+                      "action": {
+                        "type": "string"
+                      },
+                      "service": {
+                        "type": "string"
+                      },
+                      "version": {
+                        "type": "string"
+                      },
+                      "messageType": {
+                        "type": "string"
+                      },
+                      "topicName": {
+                        "type": "string"
+                      }
                     }
                   },
                   "result": {
                     "type": "object",
                     "properties": {
-                      "success": { "type": "boolean" },
-                      "errorCode": { "type": "string" },
-                      "errorMessage": { "type": "string" },
-                      "messageType": { "type": "string" },
-                      "basicType": { "type": "string" },
-                      "confirmationCount": { "type": "integer" },
-                      "notificationType": { "type": "string" },
-                      "idocXml": { "type": "string" },
+                      "success": {
+                        "type": "boolean"
+                      },
+                      "errorCode": {
+                        "type": "string"
+                      },
+                      "errorMessage": {
+                        "type": "string"
+                      },
+                      "messageType": {
+                        "type": "string"
+                      },
+                      "basicType": {
+                        "type": "string"
+                      },
+                      "confirmationCount": {
+                        "type": "integer"
+                      },
+                      "notificationType": {
+                        "type": "string"
+                      },
+                      "idocXml": {
+                        "type": "string"
+                      },
                       "content": {
                         "type": "object",
                         "properties": {
-                          "blob-filePath": { "type": "string" },
-                          "blob-fileName": { "type": "string" }
+                          "blob-filePath": {
+                            "type": "string"
+                          },
+                          "blob-fileName": {
+                            "type": "string"
+                          }
                         },
-                        "required": ["blob-filePath", "blob-fileName"]
+                        "required": [
+                          "blob-filePath",
+                          "blob-fileName"
+                        ]
                       },
-                      "executedAtUtc": { "type": "string" }
+                      "executedAtUtc": {
+                        "type": "string"
+                      }
                     }
                   }
                 },
-                "required": ["status"]
+                "required": [
+                  "status"
+                ]
               }
             },
             "runAfter": {
-              "ExecuteFlowFunction": ["SUCCEEDED"]
-            }
-          },
-          "ComposeInboundEngineTrackedProperties": {
-            "type": "Compose",
-            "description": "Builds a fixed tracked-properties shape for monitoring queries across all inbound flow keys.",
-            "inputs": {
-              "flowStatus": "@coalesce(body('ParseFlowExecutionResponse')?['status'], '')",
-              "traceId": "@coalesce(body('ParseFlowExecutionResponse')?['traceId'], '')",
-              "correlationId": "@coalesce(body('ParseFlowExecutionResponse')?['correlationId'], triggerBody()?['userProperties']?['correlationId'], '')",
+              "ExecuteFlowFunction": [
+                "SUCCEEDED"
+              ]
+            },
+            "trackedProperties": {
               "BusinessProcessIdType1": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType1'], '')",
               "BusinessProcessId1": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId1'], '')",
               "BusinessProcessIdType2": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType2'], '')",
@@ -169,9 +234,6 @@
               "BusinessProcessId9": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId9'], '')",
               "BusinessProcessIdType10": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessIdType10'], '')",
               "BusinessProcessId10": "@coalesce(body('ParseFlowExecutionResponse')?['trackedProperties']?['BusinessProcessId10'], '')"
-            },
-            "runAfter": {
-              "ParseFlowExecutionResponse": ["SUCCEEDED"]
             }
           },
           "CheckFollowUpServiceBusDispatch": {
@@ -185,7 +247,6 @@
                 ]
               }
             },
-            "trackedProperties": "@outputs('ComposeInboundEngineTrackedProperties')",
             "actions": {
               "DispatchFollowUpServiceBusMessage": {
                 "type": "ServiceProvider",
@@ -206,15 +267,16 @@
                     "operationId": "sendMessage",
                     "serviceProviderId": "/serviceProviders/serviceBus"
                   }
-                },
-                "trackedProperties": "@outputs('ComposeInboundEngineTrackedProperties')"
+                }
               }
             },
             "else": {
               "actions": {}
             },
             "runAfter": {
-              "ComposeInboundEngineTrackedProperties": ["SUCCEEDED"]
+              "ParseFlowExecutionResponse": [
+                "SUCCEEDED"
+              ]
             }
           },
           "PublishInboundEngineSuccessEvent": {
@@ -246,49 +308,22 @@
                 "serviceProviderId": "/serviceProviders/eventGridPublisher"
               }
             },
-            "trackedProperties": "@outputs('ComposeInboundEngineTrackedProperties')",
             "runAfter": {
-              "CheckFollowUpServiceBusDispatch": ["SUCCEEDED"]
+              "CheckFollowUpServiceBusDispatch": [
+                "SUCCEEDED"
+              ]
             }
           }
         },
         "runAfter": {
-          "ParseInboundEngineEnvelope": ["SUCCEEDED"]
+          "ParseInboundEngineEnvelope": [
+            "SUCCEEDED"
+          ]
         }
       },
       "Catch-Scope": {
         "type": "Scope",
         "actions": {
-          "ComposeInboundEngineErrorTrackedProperties": {
-            "type": "Compose",
-            "description": "Builds a fixed tracked-properties shape for inbound error-path monitoring queries.",
-            "inputs": {
-              "flowStatus": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['status'], 'Failed')",
-              "traceId": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['traceId'], '')",
-              "correlationId": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['correlationId'], triggerBody()?['userProperties']?['correlationId'], '')",
-              "BusinessProcessIdType1": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessIdType1'], '')",
-              "BusinessProcessId1": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessId1'], '')",
-              "BusinessProcessIdType2": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessIdType2'], '')",
-              "BusinessProcessId2": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessId2'], '')",
-              "BusinessProcessIdType3": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessIdType3'], '')",
-              "BusinessProcessId3": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessId3'], '')",
-              "BusinessProcessIdType4": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessIdType4'], '')",
-              "BusinessProcessId4": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessId4'], '')",
-              "BusinessProcessIdType5": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessIdType5'], '')",
-              "BusinessProcessId5": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessId5'], '')",
-              "BusinessProcessIdType6": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessIdType6'], '')",
-              "BusinessProcessId6": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessId6'], '')",
-              "BusinessProcessIdType7": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessIdType7'], '')",
-              "BusinessProcessId7": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessId7'], '')",
-              "BusinessProcessIdType8": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessIdType8'], '')",
-              "BusinessProcessId8": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessId8'], '')",
-              "BusinessProcessIdType9": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessIdType9'], '')",
-              "BusinessProcessId9": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessId9'], '')",
-              "BusinessProcessIdType10": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessIdType10'], '')",
-              "BusinessProcessId10": "@coalesce(actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']?['BusinessProcessId10'], '')"
-            },
-            "runAfter": {}
-          },
           "PublishInboundEngineErrorEvent": {
             "type": "ServiceProvider",
             "inputs": {
@@ -318,11 +353,6 @@
                 "serviceProviderId": "/serviceProviders/eventGridPublisher"
               }
             }
-            ,
-            "trackedProperties": "@outputs('ComposeInboundEngineErrorTrackedProperties')",
-            "runAfter": {
-              "ComposeInboundEngineErrorTrackedProperties": ["SUCCEEDED"]
-            }
           },
           "TerminateInboundEngineFailure": {
             "type": "Terminate",
@@ -334,12 +364,19 @@
               }
             },
             "runAfter": {
-              "PublishInboundEngineErrorEvent": ["SUCCEEDED", "FAILED", "TIMEDOUT", "SKIPPED"]
+              "PublishInboundEngineErrorEvent": [
+                "SUCCEEDED",
+                "FAILED",
+                "TIMEDOUT"
+              ]
             }
           }
         },
         "runAfter": {
-          "Try-Scope": ["FAILED", "TIMEDOUT"]
+          "Try-Scope": [
+            "FAILED",
+            "TIMEDOUT"
+          ]
         }
       }
     },
