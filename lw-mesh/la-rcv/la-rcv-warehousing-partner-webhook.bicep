@@ -45,6 +45,10 @@ resource existingServiceBusPublishConnection 'Microsoft.Web/connections@2016-06-
   name: connections.outputs.information.serviceBusPublishConnectionName
 }
 
+resource existingBlobStorageConnection 'Microsoft.Web/connections@2016-06-01' existing = {
+  name: connections.outputs.information.blobStorageConnectionName
+}
+
 resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
   name: logicAppName
   location: location
@@ -283,22 +287,25 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
               else: {
                 actions: {
                   StoreWebhookPayloadInBlob: {
-                    type: 'Http'
+                    type: 'ApiConnection'
                     description: 'Stores the original webhook payload in blob storage so downstream steps can use a claim-check reference.'
                     inputs: {
-                      uri: '@concat(\'https://${blobStorageAccountName}.blob.core.windows.net/\', outputs(\'ComposeIncomingRequestContext\')?[\'blobContainerName\'], \'/\', outputs(\'ComposeIncomingRequestContext\')?[\'blobName\'])'
-                      method: 'PUT'
+                      host: {
+                        connection: {
+                          name: '@parameters(\'$connections\')[\'azureblob\'][\'connectionId\']'
+                        }
+                      }
+                      method: 'post'
+                      path: '/v2/datasets/@{encodeURIComponent(encodeURIComponent(\'${blobStorageAccountName}\'))}/files'
+                      queries: {
+                        folderPath: '@concat(\'/\', outputs(\'ComposeIncomingRequestContext\')?[\'blobContainerName\'], \'/\', outputs(\'ComposeIncomingRequestContext\')?[\'partnerKey\'], \'/\', outputs(\'ComposeIncomingRequestContext\')?[\'webhookType\'], \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'))'
+                        name: '@outputs(\'ComposeIncomingRequestContext\')?[\'blobFileName\']'
+                        queryParametersSingleEncoded: true
+                      }
                       headers: {
                         'Content-Type': 'application/json'
-                        'x-ms-blob-type': 'BlockBlob'
-                        'x-ms-version': '2023-11-03'
                       }
                       body: '@string(outputs(\'ComposeIncomingRequestContext\')?[\'blobContent\'])'
-                      authentication: {
-                        type: 'ManagedServiceIdentity'
-                        audience: 'https://storage.azure.com/'
-                        identity: userAssignedIdentity.id
-                      }
                     }
                   }
                   SendWebhookRouteMessageToOrchestrator: {
@@ -490,6 +497,17 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
             connectionId: existingServiceBusPublishConnection.id
             connectionName: existingServiceBusPublishConnection.name
             id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'servicebus')
+            connectionProperties: {
+              authentication: {
+                type: 'ManagedServiceIdentity'
+                identity: userAssignedIdentity.id
+              }
+            }
+          }
+          azureblob: {
+            connectionId: existingBlobStorageConnection.id
+            connectionName: existingBlobStorageConnection.name
+            id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'azureblob')
             connectionProperties: {
               authentication: {
                 type: 'ManagedServiceIdentity'

@@ -5,6 +5,7 @@ param location string = resourceGroup().location
 
 var eventGridPublishConnectionName = '${logicAppName}-con-eg-publish'
 var serviceBusPublishConnectionName = '${logicAppName}-con-sb-publish'
+var blobStorageConnectionName = '${logicAppName}-con-blob'
 
 resource existingEventGridTopic 'Microsoft.EventGrid/topics@2022-06-15' existing = {
   name: eventGrid.information.name
@@ -50,7 +51,25 @@ resource serviceBusPublishConnection 'Microsoft.Web/connections@2016-06-01' = {
   }
 }
 
+resource blobStorageConnection 'Microsoft.Web/connections@2016-06-01' = {
+  name: blobStorageConnectionName
+  location: location
+  properties: {
+    displayName: blobStorageConnectionName
+    customParameterValues: {}
+    parameterValueSet: {
+      name: 'managedIdentityAuth'
+      values: {}
+    }
+    api: {
+      id: subscriptionResourceId('Microsoft.Web/locations/managedApis', location, 'azureblob')
+    }
+    testLinks: []
+  }
+}
+
 output information object = {
   eventGridPublishConnectionName: eventGridPublishConnection.name
   serviceBusPublishConnectionName: serviceBusPublishConnection.name
+  blobStorageConnectionName: blobStorageConnection.name
 }

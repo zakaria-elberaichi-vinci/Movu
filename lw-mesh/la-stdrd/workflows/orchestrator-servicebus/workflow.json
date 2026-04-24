@@ -122,8 +122,8 @@
                   "description": "Resolves queue-based engine routing metadata; prefers explicit queueName/targetEngine and falls back to legacy action metadata for compatibility.",
                   "inputs": {
                     "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']",
-                    "targetEngine": "@coalesce(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['targetEngine'], body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['targetEngine'], body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['queueName'], if(equals(toLower(string(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action'])), 'inbound'), 'movu-engine-inbound', if(equals(toLower(string(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action'])), 'outbound'), 'movu-engine-outbound', '')))",
-                    "entityName": "@coalesce(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['queueName'], body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['targetEngine'], body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['targetEngine'], if(equals(toLower(string(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action'])), 'inbound'), 'movu-engine-inbound', if(equals(toLower(string(body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action'])), 'outbound'), 'movu-engine-outbound', '')))"
+                    "targetEngine": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['targetEngine']",
+                    "entityName": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['queueName']"
                   },
                   "runAfter": {
                     "ComposeEngineDispatchMessage": ["SUCCEEDED"]
