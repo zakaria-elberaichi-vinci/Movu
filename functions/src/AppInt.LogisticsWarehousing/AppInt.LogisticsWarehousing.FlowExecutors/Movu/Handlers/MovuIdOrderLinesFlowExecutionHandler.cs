@@ -39,8 +39,9 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
 
         var movuOrder = MapIdocToMovuOrder(idoc, context);
         var requestBody = MovuJsonSerializer.Serialize(movuOrder);
+        var singleOrderLinePayloadForDebug = BuildSingleOrderLinePayloadForDebug(movuOrder, context);
         TraceOrderMapped(context, movuOrder, requestBody);
-        await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
+        var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
             blobStorageGateway,
             _storageOptions,
             context,
@@ -52,13 +53,28 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             "Sending mapped Movu order payload to blob storage",
             "Mapped Movu order payload written to blob storage",
             cancellationToken);
+        TraceClaimCheckReference(context, claimCheckReference.FileName, claimCheckFullFilePath);
 
-        var upsertResponse = await SendToMovuAsync(movuOrder, requestBody, context, cancellationToken);
+        var upsertResponse = await SendToMovuAsync(
+            movuOrder,
+            requestBody,
+            singleOrderLinePayloadForDebug,
+            claimCheckReference.FileName,
+            claimCheckFullFilePath,
+            context,
+            cancellationToken);
 
         return BuildResult(requestedAt, movuOrder, requestBody, upsertResponse);
     }
 
-    private async Task<MovuApiResponse> SendToMovuAsync(MovuOrder movuOrder, string requestBody, FlowExecutionContext context, CancellationToken cancellationToken)
+    private async Task<MovuApiResponse> SendToMovuAsync(
+        MovuOrder movuOrder,
+        string requestBody,
+        string firstOrderLinePayload,
+        string? claimCheckFileName,
+        string claimCheckFullFilePath,
+        FlowExecutionContext context,
+        CancellationToken cancellationToken)
     {
         context.AddTrace("Sending request to Movu outbound API via APIM");
         try
@@ -80,6 +96,16 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
                 ["orderId"] = movuOrder.Id ?? string.Empty,
                 ["error"] = exception.Message
             });
+            context.AddTrace("Mapped payload claim-check is available for troubleshooting", level: "Error", data: new Dictionary<string, string>
+            {
+                ["blobFilePath"] = claimCheckFullFilePath,
+                ["blobFileName"] = claimCheckFileName ?? string.Empty,
+                ["firstOrderLinePayload"] = firstOrderLinePayload
+            });
+            logger.LogError(
+                "Mapped payload claim-check available for failed order {OrderId}: {BlobFilePath}",
+                movuOrder.Id,
+                claimCheckFullFilePath);
             throw;
         }
     }
@@ -105,6 +131,35 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         logger.LogInformation("Mapped to Movu order JSON with {LineCount} order lines", movuOrder.OrderLines?.Count ?? 0);
         context.AddTrace("Mapping SAP IDOC to Movu order format");
         context.AddTrace("Serialized Movu order to JSON", data: new Dictionary<string, string> { ["jsonLength"] = requestBody.Length.ToString() });
+    }
+
+    private string BuildSingleOrderLinePayloadForDebug(MovuOrder movuOrder, FlowExecutionContext context)
+    {
+        var orderLines = movuOrder.OrderLines ?? [];
+        if (orderLines.Count == 0)
+        {
+            return string.Empty;
+        }
+
+        if (orderLines.Count > 1)
+        {
+            context.AddTrace(
+                "Mapped order contains multiple order lines while SAP split flow is expected to send one line per order.",
+                level: "Warning",
+                data: new Dictionary<string, string> { ["orderLineCount"] = orderLines.Count.ToString() });
+        }
+
+        return MovuJsonSerializer.Serialize(orderLines[0]);
+    }
+
+    private void TraceClaimCheckReference(FlowExecutionContext context, string? claimCheckFileName, string claimCheckFullFilePath)
+    {
+        context.AddTrace("Mapped payload claim-check reference prepared", data: new Dictionary<string, string>
+        {
+            ["blobFilePath"] = claimCheckFullFilePath,
+            ["blobFileName"] = claimCheckFileName ?? string.Empty
+        });
+        logger.LogInformation("Mapped payload claim-check reference prepared at {BlobFilePath}", claimCheckFullFilePath);
     }
 
     private static IReadOnlyDictionary<string, string> ExtractTrackedPropertiesFromIdoc(Zwmtoid01EwmsIdoc idoc)

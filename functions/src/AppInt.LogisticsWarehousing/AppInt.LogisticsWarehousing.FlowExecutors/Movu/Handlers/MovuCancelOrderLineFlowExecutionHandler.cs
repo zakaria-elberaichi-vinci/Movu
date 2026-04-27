@@ -44,7 +44,8 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
 
         var requestPayload = SerializeToXml(idoc);
         TraceSerialization(context, cancellationRequest, requestPayload);
-        await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(            blobStorageGateway,
+        var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
+            blobStorageGateway,
             _storageOptions,
             context,
             FlowKey,
@@ -55,8 +56,14 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
             "Sending mapped cancellation payload to blob storage",
             "Mapped cancellation payload written to blob storage",
             cancellationToken);
+        TraceClaimCheckReference(context, claimCheckReference.FileName, claimCheckFullFilePath);
 
-        var cancellationResponse = await SendCancellationAsync(cancellationRequest, context, cancellationToken);
+        var cancellationResponse = await SendCancellationAsync(
+            cancellationRequest,
+            claimCheckReference.FileName,
+            claimCheckFullFilePath,
+            context,
+            cancellationToken);
         TraceCancellationSuccess(context, cancellationRequest, cancellationResponse);
 
         return BuildResult(cancellationRequest, requestPayload, cancellationResponse, requestedAt);
@@ -75,7 +82,12 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
             ResponsePayloadJson: MovuFlowHelper.TryParseJsonElement(cancellationResponse.ResponseBody));
     }
 
-    private async Task<MovuApiResponse> SendCancellationAsync(CancellationRequest request, FlowExecutionContext context, CancellationToken cancellationToken)
+    private async Task<MovuApiResponse> SendCancellationAsync(
+        CancellationRequest request,
+        string? claimCheckFileName,
+        string claimCheckFullFilePath,
+        FlowExecutionContext context,
+        CancellationToken cancellationToken)
     {
         TraceCancellationRequestSent(context);
         try
@@ -84,7 +96,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
         }
         catch (HttpRequestException exception)
         {
-            TraceCancellationFailure(context, request, exception);
+            TraceCancellationFailure(context, request, claimCheckFileName, claimCheckFullFilePath, exception);
             throw;
         }
     }
@@ -160,16 +172,41 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
         context.AddTrace("Sending cancellation request to Movu outbound API via APIM");
     }
 
-    private void TraceCancellationFailure(FlowExecutionContext context, CancellationRequest request, HttpRequestException exception)
+    private void TraceCancellationFailure(
+        FlowExecutionContext context,
+        CancellationRequest request,
+        string? claimCheckFileName,
+        string claimCheckFullFilePath,
+        HttpRequestException exception)
     {
         logger.LogError(exception, "Movu cancellation API call failed for order {OrderId}, orderLine {OrderLineId}", request.OrderId, request.OrderLineId);
         context.AddTrace("Movu cancellation API call failed", level: "Error", data: new Dictionary<string, string> { ["orderId"] = request.OrderId, ["orderLineId"] = request.OrderLineId, ["error"] = exception.Message });
+        context.AddTrace("Mapped payload claim-check is available for troubleshooting", level: "Error", data: new Dictionary<string, string>
+        {
+            ["blobFilePath"] = claimCheckFullFilePath,
+            ["blobFileName"] = claimCheckFileName ?? string.Empty
+        });
+        logger.LogError(
+            "Mapped cancellation payload claim-check available for failed order {OrderId}, orderLine {OrderLineId}: {BlobFilePath}",
+            request.OrderId,
+            request.OrderLineId,
+            claimCheckFullFilePath);
     }
 
     private void TraceCancellationSuccess(FlowExecutionContext context, CancellationRequest request, MovuApiResponse cancellationResponse)
     {
         context.AddTrace("Movu cancellation API call successful", data: new Dictionary<string, string> { ["statusCode"] = ((int)cancellationResponse.StatusCode).ToString() });
         logger.LogInformation("Movu cancellation API call succeeded for order {OrderId}, orderLine {OrderLineId} with status {StatusCode}", request.OrderId, request.OrderLineId, (int)cancellationResponse.StatusCode);
+    }
+
+    private void TraceClaimCheckReference(FlowExecutionContext context, string? claimCheckFileName, string claimCheckFullFilePath)
+    {
+        context.AddTrace("Mapped payload claim-check reference prepared", data: new Dictionary<string, string>
+        {
+            ["blobFilePath"] = claimCheckFullFilePath,
+            ["blobFileName"] = claimCheckFileName ?? string.Empty
+        });
+        logger.LogInformation("Mapped cancellation payload claim-check reference prepared at {BlobFilePath}", claimCheckFullFilePath);
     }
 
     private static string RequireNormalized(string? value, string errorMessage)

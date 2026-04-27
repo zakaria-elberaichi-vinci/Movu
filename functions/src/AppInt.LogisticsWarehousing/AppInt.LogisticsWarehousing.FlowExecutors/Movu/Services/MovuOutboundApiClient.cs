@@ -1,6 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;
 using Microsoft.Extensions.Configuration;
@@ -121,14 +122,54 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
             return new MovuApiResponse(HttpStatusCode.OK, "OK", "{}", "post-orderlines-skipped");
         }
 
-        var orderLinesPayload = MovuJsonSerializer.Serialize(orderLines);
         var orderLinesUrl = $"{BuildOrdersBaseUrl()}/{Uri.EscapeDataString(orderId)}/orderlines";
-        var postOrderLinesResponse = await SendAsync(httpClient, HttpMethod.Post, orderLinesUrl, orderLinesPayload, cancellationToken);
-        if (postOrderLinesResponse.StatusCode is >= HttpStatusCode.OK and < HttpStatusCode.MultipleChoices)
-            return postOrderLinesResponse with { Action = "post-orderlines" };
+        var responses = new List<MovuApiResponse>(orderLines.Count);
 
-        ThrowRequestFailure(HttpMethod.Post, orderLinesUrl, postOrderLinesResponse);
-        throw new InvalidOperationException("Unexpected flow in Movu outbound orderlines post.");
+        foreach (var orderLine in orderLines)
+        {
+            // Existing order: Movu expects one order-line request object (without order header fields) per call.
+            var orderLinePayload = MovuJsonSerializer.Serialize(MapOrderLineRequest(orderLine));
+            var postOrderLineResponse = await SendAsync(httpClient, HttpMethod.Post, orderLinesUrl, orderLinePayload, cancellationToken);
+            if (postOrderLineResponse.StatusCode is >= HttpStatusCode.OK and < HttpStatusCode.MultipleChoices)
+            {
+                responses.Add(postOrderLineResponse);
+                continue;
+            }
+
+            ThrowRequestFailure(HttpMethod.Post, orderLinesUrl, postOrderLineResponse);
+            throw new InvalidOperationException("Unexpected flow in Movu outbound orderline post.");
+        }
+
+        var combinedResponseBody = JsonSerializer.Serialize(
+            responses.Select(response => new
+            {
+                statusCode = (int)response.StatusCode,
+                responseBody = TryParseJsonOrReturnString(response.ResponseBody)
+            }));
+
+        return new MovuApiResponse(HttpStatusCode.OK, "OK", combinedResponseBody, "post-orderlines");
+    }
+
+    private static PostOrderLineRequest MapOrderLineRequest(MovuOrderLine orderLine) =>
+        new(
+            Id: orderLine.Id,
+            HandlingUnitId: orderLine.HandlingUnitId,
+            Gate: orderLine.Gate,
+            Carriers: orderLine.Carriers ?? [],
+            Barcodes: orderLine.Barcodes ?? [],
+            StorageProfile: orderLine.StorageProfile);
+
+    private static object TryParseJsonOrReturnString(string value)
+    {
+        try
+        {
+            using var document = JsonDocument.Parse(value);
+            return document.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            return value;
+        }
     }
 
     private static MovuOrder DeserializeOrderPayload(string requestBody)
@@ -201,4 +242,12 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
     {
         throw new HttpRequestException($"Movu outbound {method.Method} {url} failed with status {(int)response.StatusCode} ({response.ReasonPhrase ?? "n/a"}). Response: {response.ResponseBody}");
     }
+
+    private sealed record PostOrderLineRequest(
+        [property: JsonPropertyName("id")] string? Id,
+        [property: JsonPropertyName("handlingUnitId")] string? HandlingUnitId,
+        [property: JsonPropertyName("gate")] string? Gate,
+        [property: JsonPropertyName("carriers")] List<object> Carriers,
+        [property: JsonPropertyName("barcodes")] List<object> Barcodes,
+        [property: JsonPropertyName("storageProfile")] MovuStorageProfile? StorageProfile);
 }

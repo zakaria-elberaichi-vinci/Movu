@@ -160,9 +160,12 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         requests.Should().OnlyContain(r => r.SubscriptionKey == "test-subscription-key");
 
         using var orderLinesPayload = JsonDocument.Parse(requests[1].Body!);
-        orderLinesPayload.RootElement.ValueKind.Should().Be(JsonValueKind.Array);
-        orderLinesPayload.RootElement[0].GetProperty("barcodes").ValueKind.Should().Be(JsonValueKind.Array);
-        orderLinesPayload.RootElement[0].GetProperty("barcodes")[0].GetString().Should().Be("HU-IN-001");
+        orderLinesPayload.RootElement.ValueKind.Should().Be(JsonValueKind.Object);
+        orderLinesPayload.RootElement.TryGetProperty("terminal", out _).Should().BeFalse();
+        orderLinesPayload.RootElement.TryGetProperty("type", out _).Should().BeFalse();
+        orderLinesPayload.RootElement.TryGetProperty("orderLineCount", out _).Should().BeFalse();
+        orderLinesPayload.RootElement.GetProperty("barcodes").ValueKind.Should().Be(JsonValueKind.Array);
+        orderLinesPayload.RootElement.GetProperty("barcodes")[0].GetString().Should().Be("HU-IN-001");
     }
 
     [Fact]
@@ -431,6 +434,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         response.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("sourceSystem");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("sap");
         response.Traces.Select(trace => trace.Message).Should().Contain("Mapped Movu order payload written to blob storage");
+        response.Traces.Select(trace => trace.Message).Should().Contain("Mapped payload claim-check is available for troubleshooting");
 
         var serialized = JsonSerializer.Serialize(response, MapperJsonSerializer.Options);
         using var jsonDocument = JsonDocument.Parse(serialized);

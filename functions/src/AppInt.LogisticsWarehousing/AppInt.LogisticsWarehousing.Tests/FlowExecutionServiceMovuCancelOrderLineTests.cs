@@ -144,5 +144,6 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         response.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("I-TO-0002242283");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("TO-4500098765");
         response.Traces.Select(trace => trace.Message).Should().Contain("Mapped cancellation payload written to blob storage");
+        response.Traces.Select(trace => trace.Message).Should().Contain("Mapped payload claim-check is available for troubleshooting");
     }
 }

@@ -40,7 +40,7 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
         TraceMappingComplete(context, updates);
 
         var requestPayload = MovuJsonSerializer.Serialize(updates);
-        await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
+        var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
             blobStorageGateway,
             _storageOptions,
             context,
@@ -52,7 +52,8 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
             "Sending mapped handling unit storage profile payload to blob storage",
             "Mapped handling unit storage profile payload written to blob storage",
             cancellationToken);
-        var responses = await ExecutePatchesAsync(updates, requestPayload, context, cancellationToken);
+        TraceClaimCheckReference(context, claimCheckReference.FileName, claimCheckFullFilePath);
+        var responses = await ExecutePatchesAsync(updates, requestPayload, claimCheckReference.FileName, claimCheckFullFilePath, context, cancellationToken);
 
         return BuildResult(updates, requestPayload, responses, requestedAt);
     }
@@ -73,6 +74,8 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
     private async Task<List<HandlingUnitStorageProfilePatchResponse>> ExecutePatchesAsync(
         List<HandlingUnitStorageProfilePatchRequest> updates,
         string requestPayload,
+        string? claimCheckFileName,
+        string claimCheckFullFilePath,
         FlowExecutionContext context,
         CancellationToken cancellationToken)
     {
@@ -81,7 +84,7 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
         var responses = new List<HandlingUnitStorageProfilePatchResponse>();
         foreach (var update in updates)
         {
-            var patchResponse = await ExecuteSinglePatchAsync(update, context, cancellationToken);
+            var patchResponse = await ExecuteSinglePatchAsync(update, claimCheckFileName, claimCheckFullFilePath, context, cancellationToken);
             responses.Add(patchResponse);
         }
         return responses;
@@ -89,6 +92,8 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
 
     private async Task<HandlingUnitStorageProfilePatchResponse> ExecuteSinglePatchAsync(
         HandlingUnitStorageProfilePatchRequest update,
+        string? claimCheckFileName,
+        string claimCheckFullFilePath,
         FlowExecutionContext context,
         CancellationToken cancellationToken)
     {
@@ -113,8 +118,27 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
                 ["handlingUnitId"] = update.HandlingUnitId,
                 ["error"] = exception.Message
             });
+            context.AddTrace("Mapped payload claim-check is available for troubleshooting", level: "Error", data: new Dictionary<string, string>
+            {
+                ["blobFilePath"] = claimCheckFullFilePath,
+                ["blobFileName"] = claimCheckFileName ?? string.Empty
+            });
+            logger.LogError(
+                "Mapped handling unit payload claim-check available for failed patch {HandlingUnitId}: {BlobFilePath}",
+                update.HandlingUnitId,
+                claimCheckFullFilePath);
             throw;
         }
+    }
+
+    private void TraceClaimCheckReference(FlowExecutionContext context, string? claimCheckFileName, string claimCheckFullFilePath)
+    {
+        context.AddTrace("Mapped payload claim-check reference prepared", data: new Dictionary<string, string>
+        {
+            ["blobFilePath"] = claimCheckFullFilePath,
+            ["blobFileName"] = claimCheckFileName ?? string.Empty
+        });
+        logger.LogInformation("Mapped handling unit payload claim-check reference prepared at {BlobFilePath}", claimCheckFullFilePath);
     }
 
     private static void TraceInputReceived(FlowExecutionContext context) =>
