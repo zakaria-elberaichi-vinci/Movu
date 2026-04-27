@@ -339,8 +339,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         var crtyp = MovuFlowHelper.Normalize(line.Z1MovuStcat?.FirstOrDefault()?.MovCrtyp);
         var dimensions = BuildDimensions(line, len, wid, hei);
         var bestBefore = ParseBestBefore(line);
-        var cprop = MovuFlowHelper.Normalize(line.Z1MovuStcat?.FirstOrDefault()?.MovCprop);
-        Dictionary<string, string>? customProps = !string.IsNullOrEmpty(cprop) ? new Dictionary<string, string> { ["MOV_CPROP"] = cprop } : null;
+        var customProps = BuildStorageCustomProperties(line);
 
         return new MovuStorageProfile
         {
@@ -354,6 +353,53 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             Partial = false,
             CustomProperties = customProps
         };
+    }
+
+    private Dictionary<string, object>? BuildStorageCustomProperties(E1LtorI line)
+    {
+        var customProperties = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        foreach (var movCprop in (line.Z1MovuStcat ?? [])
+                     .Select(entry => MovuFlowHelper.Normalize(entry.MovCprop))
+                     .Where(value => !string.IsNullOrWhiteSpace(value)))
+        {
+            AddParsedCustomProperties(customProperties, movCprop!);
+        }
+
+        return customProperties.Count == 0 ? null : customProperties;
+    }
+
+    private void AddParsedCustomProperties(Dictionary<string, object> customProperties, string movCprop)
+    {
+        var entries = movCprop.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var entry in entries)
+        {
+            var separatorIndex = entry.IndexOf(':');
+            if (separatorIndex <= 0 || separatorIndex == entry.Length - 1)
+            {
+                logger.LogWarning("Skipping MOV_CPROP entry '{MovCprop}' because it is not in 'key:value' format.", entry);
+                continue;
+            }
+
+            var key = entry[..separatorIndex].Trim();
+            var rawValue = entry[(separatorIndex + 1)..].Trim();
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                logger.LogWarning("Skipping MOV_CPROP entry '{MovCprop}' because key is empty.", entry);
+                continue;
+            }
+
+            customProperties[key] = ParseCustomPropertyValue(rawValue);
+        }
+    }
+
+    private static object ParseCustomPropertyValue(string rawValue)
+    {
+        if (bool.TryParse(rawValue, out var boolValue))
+        {
+            return boolValue;
+        }
+
+        return rawValue;
     }
 
     private MovuDimensions BuildDimensions(E1LtorI line, string? len, string? wid, string? hei)

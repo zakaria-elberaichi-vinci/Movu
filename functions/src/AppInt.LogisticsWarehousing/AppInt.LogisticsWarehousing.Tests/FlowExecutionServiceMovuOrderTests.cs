@@ -166,6 +166,9 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         orderLinesPayload.RootElement.TryGetProperty("orderLineCount", out _).Should().BeFalse();
         orderLinesPayload.RootElement.GetProperty("barcodes").ValueKind.Should().Be(JsonValueKind.Array);
         orderLinesPayload.RootElement.GetProperty("barcodes")[0].GetString().Should().Be("HU-IN-001");
+        var customProperties = orderLinesPayload.RootElement.GetProperty("storageProfile").GetProperty("customProperties");
+        customProperties.GetProperty("Slaving").GetBoolean().Should().BeTrue();
+        customProperties.GetProperty("MaxLevel").GetString().Should().Be("3");
     }
 
     [Fact]
