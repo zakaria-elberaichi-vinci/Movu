@@ -1,5 +1,5 @@
-using AppInt.LogisticsWarehousing.FlowPlatform.DependencyInjection;
-using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.Common.FlowPlatform.DependencyInjection;
+using AppInt.Common.FlowPlatform.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Configuration;

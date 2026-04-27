@@ -1,8 +1,8 @@
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
-using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
-using AppInt.LogisticsWarehousing.FlowPlatform.Helpers;
-using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
-using AppInt.LogisticsWarehousing.FlowPlatform.Models;
+using AppInt.Common.FlowPlatform.Abstractions;
+using AppInt.Common.FlowPlatform.Helpers;
+using AppInt.Common.FlowPlatform.Interfaces;
+using AppInt.Common.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;

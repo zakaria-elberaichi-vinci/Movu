@@ -1,10 +1,10 @@
 using System.Text.Json;
-using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
-using AppInt.LogisticsWarehousing.FlowPlatform.Models;
+using AppInt.Common.FlowPlatform.Contracts;
+using AppInt.Common.FlowPlatform.Models;
+using AppInt.Common.FlowPlatform.Services;
+using AppInt.Common.FlowPlatform.Serialization;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
-using AppInt.LogisticsWarehousing.FlowPlatform.Services;
-using AppInt.LogisticsWarehousing.FlowPlatform.Serialization;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
 
