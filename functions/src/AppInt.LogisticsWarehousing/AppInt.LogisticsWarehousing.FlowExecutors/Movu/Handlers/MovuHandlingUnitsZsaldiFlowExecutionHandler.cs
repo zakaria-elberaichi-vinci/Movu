@@ -59,12 +59,25 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
     private async Task<List<HandlingUnitRecord>> FetchAndMapHandlingUnitsAsync(string? handlingUnitId, string queryMode, FlowExecutionContext context, CancellationToken cancellationToken)
     {
         TraceFetchStarted(context, queryMode);
-        var queryResponse = string.IsNullOrWhiteSpace(handlingUnitId)
-            ? await apiClient.GetHandlingUnitsAsync(cancellationToken)
-            : await apiClient.GetHandlingUnitByIdAsync(handlingUnitId, cancellationToken);
+        try
+        {
+            var queryResponse = string.IsNullOrWhiteSpace(handlingUnitId)
+                ? await apiClient.GetHandlingUnitsAsync(cancellationToken)
+                : await apiClient.GetHandlingUnitByIdAsync(handlingUnitId, cancellationToken);
 
-        TraceFetchCompleted(context, queryResponse, queryMode);
-        return ParseHandlingUnitRecords(queryResponse.ResponseBody);
+            TraceFetchCompleted(context, queryResponse, queryMode);
+            return ParseHandlingUnitRecords(queryResponse.ResponseBody);
+        }
+        catch (HttpRequestException exception)
+        {
+            context.AddTrace("Failed to fetch handling units from Movu outbound API", level: "Error", data: new Dictionary<string, string>
+            {
+                ["queryMode"] = queryMode,
+                ["handlingUnitId"] = handlingUnitId ?? string.Empty,
+                ["error"] = exception.Message
+            });
+            throw;
+        }
     }
 
     private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadResultAsync(List<HandlingUnitRecord> records, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
@@ -122,7 +135,8 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         {
             ["statusCode"] = ((int)response.StatusCode).ToString(),
             ["queryMode"] = queryMode,
-            ["responseLength"] = response.ResponseBody.Length.ToString(CultureInfo.InvariantCulture)
+            ["responseLength"] = response.ResponseBody.Length.ToString(CultureInfo.InvariantCulture),
+            ["responseBody"] = response.ResponseBody
         });
 
     private static void TraceMappingComplete(FlowExecutionContext context, List<HandlingUnitRecord> records, string queryMode, string? handlingUnitId)
@@ -225,8 +239,8 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         return new XElement("ZZSALDI01",
             new XElement("WERKS", string.Empty), new XElement("LGORT", string.Empty), new XElement("MATNR", PadLeftMaterialNumber(matnr)),
             new XElement("CHARG", charg), new XElement("LICHA", string.Empty), new XElement("VFDAT", bestBefore),
-            new XElement("EXIDV", record.Id), new XElement("CLABS", clabs), new XElement("CINSM", cinsm), new XElement("SPEME", speme),
-            new XElement("ALTME", altme), new XElement("ERDAT", generatedAtUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture)),
+            new XElement("EXIDV", record.Id), new XElement("ALTME", altme), new XElement("CLABS", clabs), new XElement("CINSM", cinsm), new XElement("SPEME", speme),
+            new XElement("ERDAT", generatedAtUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture)),
             new XElement("ERZET", generatedAtUtc.ToString("HHmmss", CultureInfo.InvariantCulture)));
     }
 

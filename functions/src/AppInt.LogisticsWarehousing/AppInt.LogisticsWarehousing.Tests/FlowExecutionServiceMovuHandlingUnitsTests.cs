@@ -6,6 +6,7 @@ using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.LogisticsWarehousing.FlowPlatform.Services;
+using AppInt.LogisticsWarehousing.FlowPlatform.Serialization;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
 
@@ -189,6 +190,23 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         writtenBlob.Should().Contain("<ZZSALDI01>");
         writtenBlob.Should().Contain(expectedXmlFragment1);
         writtenBlob.Should().Contain(expectedXmlFragment2);
+        outcome.Traces.Select(trace => trace.Message).Should().Contain("Received handling units from Movu outbound API");
+        var responseFactory = new FlowResponseFactory();
+        var successResponse = responseFactory.CreateSuccess(outcome, CreateMetadata($"zsaldi-{expectedQueryMode}-response"));
+        var serializedSuccessResponse = JsonSerializer.Serialize(successResponse, MapperJsonSerializer.Options);
+        serializedSuccessResponse.Should().Contain("\"message\":\"Received handling units from Movu outbound API\"");
+        serializedSuccessResponse.Should().Contain("\"responseBody\"");
+
+        if (expectedQueryMode == "full")
+        {
+            writtenBlob.Should().Contain("<EXIDV>HU-20001</EXIDV><ALTME>EA</ALTME><CLABS>10</CLABS><CINSM></CINSM><SPEME></SPEME>");
+            writtenBlob.Should().Contain("<EXIDV>HU-20002</EXIDV><ALTME>KG</ALTME><CLABS></CLABS><CINSM>5</CINSM><SPEME></SPEME>");
+            writtenBlob.Should().Contain("<EXIDV>HU-20003</EXIDV><ALTME>PL</ALTME><CLABS></CLABS><CINSM></CINSM><SPEME>2</SPEME>");
+        }
+        else
+        {
+            writtenBlob.Should().Contain("<EXIDV>HU-30001</EXIDV><ALTME>EA</ALTME><CLABS>3</CLABS><CINSM></CINSM><SPEME></SPEME>");
+        }
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be(docNum);
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("messageType");
@@ -203,6 +221,37 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be(expectedQueryMode);
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType6").WhoseValue.Should().Be("handlingUnitId");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be(expectedHandlingUnitId);
+    }
+
+    [Fact]
+    public async Task FlowResponseFactory_Should_Include_Zsaldi_Fetch_Failure_Trace()
+    {
+        var requestXml = FixtureTemplateRenderer.Render(
+            ZsaldiRequestTemplateFixture,
+            ("DOCNUM", "0000000224041621"),
+            ("EXIDV", "HU-50001"));
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "zsaldi-fail.xml", requestXml);
+
+        var httpClientFactory = CreateHttpClientFactory(
+            responses:
+            [CreateJsonResponse(HttpStatusCode.InternalServerError, "Fixtures/Outputs/http/movu/upstream-failed.json", "Internal Server Error")]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway, httpClientFactory: httpClientFactory);
+
+        var executionService = ResolveExecutionService(serviceProvider);
+        var metadata = CreateMetadata("zsaldi-failure");
+        var action = async () => await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuHandlingUnitsZsaldi, "zsaldi-fail.xml", "zsaldi-fail.xml"),
+            metadata,
+            CancellationToken.None);
+
+        var exception = await action.Should().ThrowAsync<FlowExecutionException>();
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateError(exception.Which, metadata, includeExceptionDetails: false);
+
+        response.Traces.Select(trace => trace.Message).Should().Contain("Failed to fetch handling units from Movu outbound API");
     }
 
 }

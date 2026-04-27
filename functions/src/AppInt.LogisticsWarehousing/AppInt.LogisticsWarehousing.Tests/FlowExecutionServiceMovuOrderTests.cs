@@ -153,6 +153,12 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var result = outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
         result.ResponsePayload.Should().Contain(@"""orderLinesCreated"":true");
+        result.RequestPayloadJson.Should().NotBeNull();
+        var requestPayloadJson = result.RequestPayloadJson!.Value;
+        requestPayloadJson.ValueKind.Should().Be(JsonValueKind.Object);
+        requestPayloadJson.TryGetProperty("terminal", out _).Should().BeFalse();
+        requestPayloadJson.TryGetProperty("type", out _).Should().BeFalse();
+        requestPayloadJson.GetProperty("id").GetString().Should().Be("TO-987654321");
         requests.Select(r => r.Method).Should().Equal("GET", "POST");
         requests.Select(r => r.Url).Should().Equal(
             $"{MovuOrdersBaseUrl}/I-TO-12345",

@@ -107,16 +107,46 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         }
     }
 
-    private static MovuIdOrderLinesFlowResult BuildResult(DateTimeOffset requestedAt, MovuOrder movuOrder, string requestBody, MovuApiResponse upsertResponse) =>
-        new(
+    private static MovuIdOrderLinesFlowResult BuildResult(DateTimeOffset requestedAt, MovuOrder movuOrder, string requestBody, MovuApiResponse upsertResponse)
+    {
+        var dispatchedRequestPayload = BuildDispatchedRequestPayload(movuOrder, requestBody, upsertResponse.Action);
+
+        return new(
             Success: true,
             MovuOrderId: movuOrder.Id,
             OrderLineCount: movuOrder.OrderLines?.Count ?? 0,
-            RequestPayload: requestBody,
+            RequestPayload: dispatchedRequestPayload,
             ResponsePayload: upsertResponse.ResponseBody,
             ExecutedAtUtc: requestedAt,
-            RequestPayloadJson: MovuFlowHelper.TryParseJsonElement(requestBody),
+            RequestPayloadJson: MovuFlowHelper.TryParseJsonElement(dispatchedRequestPayload),
             ResponsePayloadJson: MovuFlowHelper.TryParseJsonElement(upsertResponse.ResponseBody));
+    }
+
+    private static string BuildDispatchedRequestPayload(MovuOrder movuOrder, string mappedOrderPayload, string? upsertAction)
+    {
+        if (string.Equals(upsertAction, "post-orderlines", StringComparison.OrdinalIgnoreCase))
+        {
+            var orderLines = movuOrder.OrderLines ?? [];
+            if (orderLines.Count == 0)
+            {
+                return "{}";
+            }
+
+            if (orderLines.Count == 1)
+            {
+                return MovuJsonSerializer.Serialize(orderLines[0]);
+            }
+
+            return MovuJsonSerializer.Serialize(orderLines);
+        }
+
+        if (string.Equals(upsertAction, "post-orderlines-skipped", StringComparison.OrdinalIgnoreCase))
+        {
+            return "{}";
+        }
+
+        return mappedOrderPayload;
+    }
 
     private static void TraceInputReceived(FlowExecutionContext context)
     {
