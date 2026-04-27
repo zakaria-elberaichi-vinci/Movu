@@ -1,8 +1,7 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using Microsoft.Extensions.Configuration;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;

@@ -1,8 +1,8 @@
 using System.Text.Json;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Models;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Models;
 
 public sealed record FlowExecutionDefinition(
     string FlowKey,

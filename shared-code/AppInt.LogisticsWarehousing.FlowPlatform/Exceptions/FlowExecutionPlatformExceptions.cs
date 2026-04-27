@@ -1,9 +1,7 @@
 using System.Net;
-using System.Linq;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
 
 public abstract class FlowExecutionPlatformException : Exception
 {
@@ -48,7 +46,7 @@ public abstract class FlowExecutionPlatformException : Exception
 
         return trackedProperties.ToDictionary(
             pair => pair.Key,
-            pair => pair.Value ?? string.Empty,
+            pair => pair.Value,
             StringComparer.OrdinalIgnoreCase);
     }
 }

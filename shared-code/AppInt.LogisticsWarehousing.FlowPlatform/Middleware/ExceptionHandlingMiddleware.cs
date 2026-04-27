@@ -1,14 +1,14 @@
 using System.Net;
-using AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
-using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
-using AppInt.LogisticsWarehousing.Resources.Exceptions;
-using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Infrastructure;
+using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Middleware;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 
-namespace AppInt.LogisticsWarehousing.FunctionApp.Middleware;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Middleware;
 
 public sealed class ExceptionHandlingMiddleware : IFunctionsWorkerMiddleware
 {

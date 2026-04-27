@@ -1,11 +1,9 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
-using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AppInt.LogisticsWarehousing.Tests.Support;
@@ -49,20 +47,12 @@ public abstract class FlowExecutionServiceTestBase
         string container = TestContainerName,
         string folderPath = TestFolderPath)
     {
-        if (string.IsNullOrWhiteSpace(sourceFileName))
-        {
-            return new FlowExecutionRequest
+        var metadata = string.IsNullOrWhiteSpace(sourceFileName)
+            ? null
+            : new Dictionary<string, string>
             {
-                FlowKey = flowKey,
-                Input = JsonSerializer.SerializeToElement(new
-                {
-                    accountName,
-                    container,
-                    folderPath,
-                    fileName
-                })
+                ["sourceFileName"] = sourceFileName
             };
-        }
 
         return new FlowExecutionRequest
         {
@@ -74,10 +64,7 @@ public abstract class FlowExecutionServiceTestBase
                 folderPath,
                 fileName
             }),
-            Metadata = new Dictionary<string, string>
-            {
-                ["sourceFileName"] = sourceFileName
-            }
+            Metadata = metadata
         };
     }
 

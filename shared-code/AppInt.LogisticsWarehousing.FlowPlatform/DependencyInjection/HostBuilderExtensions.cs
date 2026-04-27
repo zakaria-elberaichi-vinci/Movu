@@ -1,8 +1,7 @@
 using System.Reflection;
-using AppInt.LogisticsWarehousing.FunctionApp.Infrastructure;
-using AppInt.LogisticsWarehousing.FunctionApp.Middleware;
-using AppInt.LogisticsWarehousing.FunctionApp.OpenApi;
-using AppInt.LogisticsWarehousing.Resources.DependencyInjection;
+using AppInt.LogisticsWarehousing.FlowPlatform.Infrastructure;
+using AppInt.LogisticsWarehousing.FlowPlatform.Middleware;
+using AppInt.LogisticsWarehousing.FlowPlatform.OpenApi;
 using Microsoft.Azure.Functions.Worker;
 using Microsoft.Azure.Functions.Worker.Extensions.OpenApi.Extensions;
 using Microsoft.Azure.WebJobs.Extensions.OpenApi.Core.Abstractions;
@@ -30,7 +29,7 @@ public static class HostBuilderExtensions
                     .ConfigureFunctionsApplicationInsights()
                     .AddSingleton<IOpenApiConfigurationOptions, OpenApiConfigurationOptions>()
                     .AddSingleton<IExecutionContextAccessor, ExecutionContextAccessor>()
-                    .AddGenericMapperPlatform(context.Configuration)
+                    .AddGenericFlowPlatform(context.Configuration)
                     .AddFlowExecutionHandlers(flowExecutorAssemblies);
             })
             .ConfigureOpenApi();

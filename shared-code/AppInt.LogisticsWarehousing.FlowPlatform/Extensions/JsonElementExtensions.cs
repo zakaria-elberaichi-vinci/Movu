@@ -1,6 +1,6 @@
 using System.Text.Json;
 
-namespace AppInt.LogisticsWarehousing.Resources.Extensions;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Extensions;
 
 internal static class JsonElementExtensions
 {

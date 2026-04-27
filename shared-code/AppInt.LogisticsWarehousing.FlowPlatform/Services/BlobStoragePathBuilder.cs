@@ -1,9 +1,8 @@
 using System.Text.RegularExpressions;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
-using AppInt.LogisticsWarehousing.Resources.Exceptions;
-using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
 
-namespace AppInt.LogisticsWarehousing.Resources.Services;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Services;
 
 public static class BlobStoragePathBuilder
 {

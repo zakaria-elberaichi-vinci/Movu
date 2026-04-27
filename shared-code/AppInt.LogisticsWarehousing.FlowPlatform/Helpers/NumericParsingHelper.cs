@@ -1,6 +1,6 @@
 using System.Globalization;
 
-namespace AppInt.LogisticsWarehousing.Resources.Helpers;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Helpers;
 
 public static class NumericParsingHelper
 {

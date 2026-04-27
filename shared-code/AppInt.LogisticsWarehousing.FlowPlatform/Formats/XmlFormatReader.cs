@@ -1,11 +1,11 @@
 using System.Xml;
 using System.Xml.Linq;
 using System.Xml.Serialization;
-using AppInt.LogisticsWarehousing.Resources.Exceptions;
-using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 
-namespace AppInt.LogisticsWarehousing.Resources.Formats;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Formats;
 
 public sealed class XmlFormatReader : IFormatReader
 {
@@ -36,10 +36,6 @@ public sealed class XmlFormatReader : IFormatReader
             }
 
             return Task.FromResult(typedPayload);
-        }
-        catch (PayloadParsingException)
-        {
-            throw;
         }
         catch (InvalidOperationException exception)
         {

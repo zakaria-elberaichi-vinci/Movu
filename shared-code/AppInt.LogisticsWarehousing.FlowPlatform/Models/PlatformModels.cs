@@ -1,4 +1,4 @@
-namespace AppInt.LogisticsWarehousing.Resources.Models;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Models;
 
 public sealed record RequestExecutionMetadata(
     string CorrelationId,

@@ -1,6 +1,6 @@
-using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 
-namespace AppInt.LogisticsWarehousing.Resources.Services;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Services;
 
 public static class BlobStorageReferenceParser
 {

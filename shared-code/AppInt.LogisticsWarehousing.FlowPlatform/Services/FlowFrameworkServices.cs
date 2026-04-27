@@ -1,23 +1,17 @@
 using System.Diagnostics;
-using System.Reflection;
 using System.Text.Json;
 using System.Xml.Linq;
 using System.Xml.Serialization;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
-using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
-using AppInt.LogisticsWarehousing.Resources.Exceptions;
-using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.Resources.Models;
-using AppInt.LogisticsWarehousing.Resources.Serialization;
-using AppInt.LogisticsWarehousing.Resources.Services;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Serialization;
 using FluentValidation;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Services;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Services;
 
 public sealed class FlowRequestContractParser : IFlowRequestContractParser
 {
@@ -86,6 +80,20 @@ public sealed class FlowExecutionService : IFlowExecutionService
         "container",
         "folderPath",
         "fileName"
+    };
+
+    private static readonly HashSet<string> Base64InputPropertyNames = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "base64Content",
+        "contentType"
+    };
+
+    private static readonly HashSet<string> SupportedBase64ContentTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "application/json",
+        "application/xml",
+        "text/xml",
+        "text/plain"
     };
 
     private readonly string? _defaultAccountName;
@@ -224,6 +232,11 @@ public sealed class FlowExecutionService : IFlowExecutionService
             {
                 throw TranslatePlatformException(exception);
             }
+        }
+
+        if (TryGetBase64Input(input.Value, out var base64Input))
+        {
+            return ConvertBase64InputToFlowInput(base64Input);
         }
 
         if (IsXmlInputType(GetHandlerInputType(handler)))
@@ -430,6 +443,105 @@ public sealed class FlowExecutionService : IFlowExecutionService
 
         reference = candidate;
         return true;
+    }
+
+    private static bool TryGetBase64Input(JsonElement input, out Base64Input base64Input)
+    {
+        base64Input = null!;
+
+        if (input.ValueKind != JsonValueKind.Object)
+        {
+            return false;
+        }
+
+        var propertyNames = input.EnumerateObject().Select(property => property.Name).ToList();
+        if (propertyNames.Count == 0 || propertyNames.Any(propertyName => !Base64InputPropertyNames.Contains(propertyName)))
+        {
+            return false;
+        }
+
+        var candidate = input.Deserialize<Base64Input>(MapperJsonSerializer.Options);
+        if (candidate is null)
+        {
+            return false;
+        }
+
+        base64Input = candidate;
+        return true;
+    }
+
+    private static JsonElement ConvertBase64InputToFlowInput(Base64Input input)
+    {
+        if (string.IsNullOrWhiteSpace(input.Base64Content))
+        {
+            throw new FlowRequestValidationException(
+                "The flow request is invalid.",
+                [
+                    new ErrorDetail(
+                        "input.base64Content",
+                        "The input.base64Content field is required.")
+                ]);
+        }
+
+        if (string.IsNullOrWhiteSpace(input.ContentType))
+        {
+            throw new FlowRequestValidationException(
+                "The flow request is invalid.",
+                [
+                    new ErrorDetail(
+                        "input.contentType",
+                        "The input.contentType field is required.")
+                ]);
+        }
+
+        if (!SupportedBase64ContentTypes.Contains(input.ContentType))
+        {
+            throw new FlowRequestValidationException(
+                "The flow request is invalid.",
+                [
+                    new ErrorDetail(
+                        "input.contentType",
+                        $"The input.contentType field must be one of the supported values: {string.Join(", ", SupportedBase64ContentTypes)}.")
+                ]);
+        }
+
+        byte[] decodedBytes;
+        try
+        {
+            decodedBytes = Convert.FromBase64String(input.Base64Content!);
+        }
+        catch (FormatException)
+        {
+            throw new FlowRequestValidationException(
+                "The flow request is invalid.",
+                [
+                    new ErrorDetail(
+                        "input.base64Content",
+                        "The input.base64Content field must contain valid base64 data.")
+                ]);
+        }
+
+        var payload = System.Text.Encoding.UTF8.GetString(decodedBytes);
+
+        if (input.ContentType.Equals("application/json", StringComparison.OrdinalIgnoreCase))
+        {
+            try
+            {
+                return JsonSerializer.Deserialize<JsonElement>(payload, MapperJsonSerializer.Options);
+            }
+            catch (JsonException)
+            {
+                throw new FlowRequestValidationException(
+                    "The flow request is invalid.",
+                    [
+                        new ErrorDetail(
+                            "input.base64Content",
+                            "The base64-decoded content for input.base64Content must contain valid JSON when contentType is application/json.")
+                    ]);
+            }
+        }
+
+        return JsonSerializer.SerializeToElement(payload, MapperJsonSerializer.Options);
     }
 
     private static bool ContainsPathSeparator(string? value)

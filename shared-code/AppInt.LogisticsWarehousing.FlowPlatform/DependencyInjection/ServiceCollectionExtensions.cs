@@ -1,23 +1,21 @@
 using System.Reflection;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Interfaces;
-using AppInt.LogisticsWarehousing.FlowExecutors.Services;
-using AppInt.LogisticsWarehousing.FlowExecutors.Validation;
-using AppInt.LogisticsWarehousing.Resources.Formats;
-using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.Resources.Models;
-using AppInt.LogisticsWarehousing.Resources.Services;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Validation;
+using AppInt.LogisticsWarehousing.FlowPlatform.Services;
+using AppInt.LogisticsWarehousing.FlowPlatform.Formats;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.DependencyInjection.Extensions;
 using Microsoft.Extensions.DependencyModel;
 
-namespace AppInt.LogisticsWarehousing.Resources.DependencyInjection;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.DependencyInjection;
 
 public static class ServiceCollectionExtensions
 {
-    public static IServiceCollection AddGenericMapperPlatform(this IServiceCollection services, IConfiguration? configuration = null)
+    public static IServiceCollection AddGenericFlowPlatform(this IServiceCollection services, IConfiguration? configuration = null)
     {
         services.AddOptions<MapperStorageOptions>();
         if (configuration is not null)
@@ -101,7 +99,6 @@ internal static class FlowExecutorAssemblyDiscovery
         if (assemblies.Length > 0)
         {
             return assemblies
-                .Where(assembly => assembly is not null)
                 .Distinct()
                 .ToArray();
         }

@@ -1,4 +1,4 @@
-namespace AppInt.LogisticsWarehousing.Resources.Contracts;
+namespace AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 
 public sealed record ErrorDescriptor(
     string Code,

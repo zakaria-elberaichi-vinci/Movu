@@ -1,12 +1,10 @@
 using System.Globalization;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
-using AppInt.LogisticsWarehousing.Resources.Abstractions;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
 
@@ -166,6 +164,28 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
         };
     }
 
-    private sealed record HandlingUnitStorageProfilePatchRequest(string HandlingUnitId, Dictionary<string, object> StorageProfile);
-    private sealed record HandlingUnitStorageProfilePatchResponse(string HandlingUnitId, int StatusCode, string ResponsePayload);
+    private sealed class HandlingUnitStorageProfilePatchRequest
+    {
+        public HandlingUnitStorageProfilePatchRequest(string handlingUnitId, Dictionary<string, object> storageProfile)
+        {
+            HandlingUnitId = handlingUnitId;
+            StorageProfile = storageProfile;
+        }
+
+        public string HandlingUnitId { get; }
+
+        public Dictionary<string, object> StorageProfile { get; }
+    }
+
+    private sealed class HandlingUnitStorageProfilePatchResponse(
+        string handlingUnitId,
+        int statusCode,
+        string responsePayload)
+    {
+        public string HandlingUnitId { get; } = handlingUnitId;
+
+        public int StatusCode { get; } = statusCode;
+
+        public string ResponsePayload { get; } = responsePayload;
+    }
 }
