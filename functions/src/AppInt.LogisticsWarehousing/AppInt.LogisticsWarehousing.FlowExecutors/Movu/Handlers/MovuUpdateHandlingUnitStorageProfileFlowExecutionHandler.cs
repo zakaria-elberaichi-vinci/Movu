@@ -59,12 +59,15 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
 
     private static MovuUpdateHandlingUnitStorageProfileFlowResult BuildResult(List<HandlingUnitStorageProfilePatchRequest> updates, string requestPayload, List<HandlingUnitStorageProfilePatchResponse> responses, DateTimeOffset requestedAt)
     {
+        var responsePayload = MovuJsonSerializer.Serialize(responses);
         return new MovuUpdateHandlingUnitStorageProfileFlowResult(
             Success: true,
             UpdatedHandlingUnitCount: updates.Count,
             RequestPayload: requestPayload,
-            ResponsePayload: MovuJsonSerializer.Serialize(responses),
-            ExecutedAtUtc: requestedAt);
+            ResponsePayload: responsePayload,
+            ExecutedAtUtc: requestedAt,
+            RequestPayloadJson: MovuFlowHelper.TryParseJsonElement(requestPayload),
+            ResponsePayloadJson: MovuFlowHelper.TryParseJsonElement(responsePayload));
     }
 
     private async Task<List<HandlingUnitStorageProfilePatchResponse>> ExecutePatchesAsync(

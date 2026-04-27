@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
+using System.Text.Json;
 using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
@@ -92,6 +93,24 @@ public static class MovuFlowHelper
 
     public static string FormatSapDateTime(DateTimeOffset value) =>
         value.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
+
+    public static JsonElement? TryParseJsonElement(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(value);
+            return document.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
 
     public static async Task<(BlobStorageReference Reference, string FullFilePath)> UploadMappedPayloadClaimCheckAsync(
         IBlobStorageGateway blobStorageGateway,

@@ -91,7 +91,9 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             OrderLineCount: movuOrder.OrderLines?.Count ?? 0,
             RequestPayload: requestBody,
             ResponsePayload: upsertResponse.ResponseBody,
-            ExecutedAtUtc: requestedAt);
+            ExecutedAtUtc: requestedAt,
+            RequestPayloadJson: MovuFlowHelper.TryParseJsonElement(requestBody),
+            ResponsePayloadJson: MovuFlowHelper.TryParseJsonElement(upsertResponse.ResponseBody));
 
     private static void TraceInputReceived(FlowExecutionContext context)
     {

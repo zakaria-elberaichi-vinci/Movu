@@ -44,8 +44,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
 
         var requestPayload = SerializeToXml(idoc);
         TraceSerialization(context, cancellationRequest, requestPayload);
-        await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
-            blobStorageGateway,
+        await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(            blobStorageGateway,
             _storageOptions,
             context,
             FlowKey,
@@ -71,7 +70,9 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
             OrderLineId: cancellationRequest.OrderLineId,
             RequestPayload: requestPayload,
             ResponsePayload: cancellationResponse.ResponseBody,
-            ExecutedAtUtc: requestedAt);
+            ExecutedAtUtc: requestedAt,
+            RequestPayloadJson: MovuFlowHelper.TryParseJsonElement(requestPayload),
+            ResponsePayloadJson: MovuFlowHelper.TryParseJsonElement(cancellationResponse.ResponseBody));
     }
 
     private async Task<MovuApiResponse> SendCancellationAsync(CancellationRequest request, FlowExecutionContext context, CancellationToken cancellationToken)
