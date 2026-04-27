@@ -67,6 +67,7 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
             "Serialized SAP cancellation IDOC to XML",
             "Sending cancellation request to Movu outbound API via APIM",
             "Movu cancellation API call successful");
+        outcome.Traces.Select(trace => trace.Message).Should().Contain("Mapped cancellation payload written to blob storage");
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041614");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("idocType");
@@ -142,5 +143,6 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuCancelOrderLine);
         response.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("I-TO-0002242283");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("TO-4500098765");
+        response.Traces.Select(trace => trace.Message).Should().Contain("Mapped cancellation payload written to blob storage");
     }
 }

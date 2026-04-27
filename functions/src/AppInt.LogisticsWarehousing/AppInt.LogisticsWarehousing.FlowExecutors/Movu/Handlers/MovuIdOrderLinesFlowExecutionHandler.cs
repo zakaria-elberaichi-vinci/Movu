@@ -1,6 +1,7 @@
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
 using AppInt.LogisticsWarehousing.FlowPlatform.Helpers;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
 using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
@@ -8,6 +9,7 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 
@@ -17,9 +19,13 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 /// </summary>
 public sealed class MovuIdOrderLinesFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
+    IBlobStorageGateway blobStorageGateway,
+    IOptions<MapperStorageOptions> storageOptions,
     ILogger<MovuIdOrderLinesFlowExecutionHandler> logger)
     : FlowInputHandlerBase<Zwmtoid01EwmsIdoc, MovuIdOrderLinesFlowResult>
 {
+    private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
+
     public override string FlowKey => FlowExecutionKeys.MovuIdOrderLines;
     public override string DisplayName => "Map SAP IDOC to Movu Order";
     public override string Version => "1.0.0";
@@ -34,6 +40,18 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         var movuOrder = MapIdocToMovuOrder(idoc, context);
         var requestBody = MovuJsonSerializer.Serialize(movuOrder);
         TraceOrderMapped(context, movuOrder, requestBody);
+        await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
+            blobStorageGateway,
+            _storageOptions,
+            context,
+            FlowKey,
+            requestedAt,
+            requestBody,
+            ".json",
+            "application/json",
+            "Sending mapped Movu order payload to blob storage",
+            "Mapped Movu order payload written to blob storage",
+            cancellationToken);
 
         var upsertResponse = await SendToMovuAsync(movuOrder, requestBody, context, cancellationToken);
 

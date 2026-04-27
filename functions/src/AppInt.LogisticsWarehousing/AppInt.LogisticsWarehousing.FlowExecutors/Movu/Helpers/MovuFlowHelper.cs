@@ -1,7 +1,10 @@
 using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
 using AppInt.LogisticsWarehousing.FlowPlatform.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Services;
 using Microsoft.Extensions.Configuration;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
@@ -89,4 +92,51 @@ public static class MovuFlowHelper
 
     public static string FormatSapDateTime(DateTimeOffset value) =>
         value.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
+
+    public static async Task<(BlobStorageReference Reference, string FullFilePath)> UploadMappedPayloadClaimCheckAsync(
+        IBlobStorageGateway blobStorageGateway,
+        MapperStorageOptions storageOptions,
+        FlowExecutionContext context,
+        string flowKey,
+        DateTimeOffset executedAtUtc,
+        string payload,
+        string fileExtension,
+        string contentType,
+        string startedTraceMessage,
+        string completedTraceMessage,
+        CancellationToken cancellationToken)
+    {
+        var sourceFileName = ResolveSourceFileName(context);
+        var fileFriendlyFlowKey = GetFileFriendlyFlowKey(flowKey);
+        var storageAccount = storageOptions.DefaultAccountName ?? throw new InvalidOperationException("Claim check storage account must be configured.");
+
+        var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(
+            storageAccount,
+            ClaimCheckContainerName,
+            fileFriendlyFlowKey,
+            executedAtUtc,
+            sourceFileName,
+            ClaimCheckFolderPathPattern,
+            ClaimCheckFileNamePattern,
+            fileExtension);
+
+        context.AddTrace(startedTraceMessage, data: new Dictionary<string, string>
+        {
+            ["accountName"] = claimCheckTarget.AccountName ?? string.Empty,
+            ["container"] = claimCheckTarget.Container ?? string.Empty,
+            ["folderPath"] = claimCheckTarget.FolderPath ?? string.Empty,
+            ["fileName"] = claimCheckTarget.FileName ?? string.Empty
+        });
+
+        var claimCheckReference = await blobStorageGateway.WriteTextAsync(claimCheckTarget, fileExtension, payload, contentType, cancellationToken);
+        var claimCheckFullFilePath = EnsureLeadingSlash(claimCheckReference.FullFilePath);
+
+        context.AddTrace(completedTraceMessage, data: new Dictionary<string, string>
+        {
+            ["blobFilePath"] = claimCheckFullFilePath,
+            ["blobFileName"] = claimCheckReference.FileName ?? string.Empty
+        });
+
+        return (claimCheckReference, claimCheckFullFilePath);
+    }
 }

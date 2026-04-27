@@ -5,8 +5,10 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 
@@ -15,9 +17,13 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 /// </summary>
 public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
+    IBlobStorageGateway blobStorageGateway,
+    IOptions<MapperStorageOptions> storageOptions,
     ILogger<MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler> logger)
     : FlowInputHandlerBase<Zwmmbxy01EwmsIdoc, MovuUpdateHandlingUnitStorageProfileFlowResult>
 {
+    private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
+
     public override string FlowKey => FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile;
     public override string DisplayName => "Update Movu Handling Unit Storage Profile";
     public override string Version => "1.0.0";
@@ -34,6 +40,18 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
         TraceMappingComplete(context, updates);
 
         var requestPayload = MovuJsonSerializer.Serialize(updates);
+        await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
+            blobStorageGateway,
+            _storageOptions,
+            context,
+            FlowKey,
+            requestedAt,
+            requestPayload,
+            ".json",
+            "application/json",
+            "Sending mapped handling unit storage profile payload to blob storage",
+            "Mapped handling unit storage profile payload written to blob storage",
+            cancellationToken);
         var responses = await ExecutePatchesAsync(updates, requestPayload, context, cancellationToken);
 
         return BuildResult(updates, requestPayload, responses, requestedAt);

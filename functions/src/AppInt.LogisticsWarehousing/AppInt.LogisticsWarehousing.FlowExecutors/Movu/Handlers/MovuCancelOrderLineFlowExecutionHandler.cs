@@ -1,12 +1,14 @@
 using System.Xml.Serialization;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
 using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 
@@ -15,10 +17,13 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 /// </summary>
 public sealed class MovuCancelOrderLineFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
+    IBlobStorageGateway blobStorageGateway,
+    IOptions<MapperStorageOptions> storageOptions,
     ILogger<MovuCancelOrderLineFlowExecutionHandler> logger)
     : FlowInputHandlerBase<WmcaId01Idoc, MovuCancelOrderLineFlowResult>
 {
     private const string SourceRootElementName = "WMCAID01";
+    private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
 
     public override string FlowKey => FlowExecutionKeys.MovuCancelOrderLine;
     public override string DisplayName => "Cancel Movu Order Line";
@@ -39,6 +44,18 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
 
         var requestPayload = SerializeToXml(idoc);
         TraceSerialization(context, cancellationRequest, requestPayload);
+        await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
+            blobStorageGateway,
+            _storageOptions,
+            context,
+            FlowKey,
+            requestedAt,
+            requestPayload,
+            MovuFlowHelper.ClaimCheckFileExtension,
+            "application/xml",
+            "Sending mapped cancellation payload to blob storage",
+            "Mapped cancellation payload written to blob storage",
+            cancellationToken);
 
         var cancellationResponse = await SendCancellationAsync(cancellationRequest, context, cancellationToken);
         TraceCancellationSuccess(context, cancellationRequest, cancellationResponse);

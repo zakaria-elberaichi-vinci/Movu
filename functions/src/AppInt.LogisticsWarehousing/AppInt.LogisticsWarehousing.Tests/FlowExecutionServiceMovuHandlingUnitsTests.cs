@@ -73,6 +73,7 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
             "Received SAP IDOC input",
             "Mapping SAP WMMBXY IDOC to Movu handling unit storage profile updates",
             "Mapped SAP WMMBXY IDOC to Movu handling unit storage profile updates");
+        outcome.Traces.Select(trace => trace.Message).Should().Contain("Mapped handling unit storage profile payload written to blob storage");
         outcome.Traces.Should().Contain(trace => trace.Level == "Warning" && trace.Message.Contains("Skipped WMMBXY segment"));
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041617");
@@ -112,6 +113,7 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMMBID02");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile);
+        response.Traces.Select(trace => trace.Message).Should().Contain("Mapped handling unit storage profile payload written to blob storage");
     }
 
     [Theory]
