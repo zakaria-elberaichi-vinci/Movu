@@ -38,8 +38,8 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         TraceInputReceived(context);
 
         var movuOrder = MapIdocToMovuOrder(idoc, context);
+        WarnIfMultipleOrderLines(movuOrder, context);
         var requestBody = MovuJsonSerializer.Serialize(movuOrder);
-        var singleOrderLinePayloadForDebug = BuildSingleOrderLinePayloadForDebug(movuOrder, context);
         TraceOrderMapped(context, movuOrder, requestBody);
         var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
             blobStorageGateway,
@@ -58,7 +58,6 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         var upsertResponse = await SendToMovuAsync(
             movuOrder,
             requestBody,
-            singleOrderLinePayloadForDebug,
             claimCheckReference.FileName,
             claimCheckFullFilePath,
             context,
@@ -70,7 +69,6 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
     private async Task<MovuApiResponse> SendToMovuAsync(
         MovuOrder movuOrder,
         string requestBody,
-        string firstOrderLinePayload,
         string? claimCheckFileName,
         string claimCheckFullFilePath,
         FlowExecutionContext context,
@@ -99,8 +97,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             context.AddTrace("Mapped payload claim-check is available for troubleshooting", level: "Error", data: new Dictionary<string, string>
             {
                 ["blobFilePath"] = claimCheckFullFilePath,
-                ["blobFileName"] = claimCheckFileName ?? string.Empty,
-                ["firstOrderLinePayload"] = firstOrderLinePayload
+                ["blobFileName"] = claimCheckFileName ?? string.Empty
             });
             logger.LogError(
                 "Mapped payload claim-check available for failed order {OrderId}: {BlobFilePath}",
@@ -133,14 +130,9 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         context.AddTrace("Serialized Movu order to JSON", data: new Dictionary<string, string> { ["jsonLength"] = requestBody.Length.ToString() });
     }
 
-    private string BuildSingleOrderLinePayloadForDebug(MovuOrder movuOrder, FlowExecutionContext context)
+    private static void WarnIfMultipleOrderLines(MovuOrder movuOrder, FlowExecutionContext context)
     {
         var orderLines = movuOrder.OrderLines ?? [];
-        if (orderLines.Count == 0)
-        {
-            return string.Empty;
-        }
-
         if (orderLines.Count > 1)
         {
             context.AddTrace(
@@ -148,8 +140,6 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
                 level: "Warning",
                 data: new Dictionary<string, string> { ["orderLineCount"] = orderLines.Count.ToString() });
         }
-
-        return MovuJsonSerializer.Serialize(orderLines[0]);
     }
 
     private void TraceClaimCheckReference(FlowExecutionContext context, string? claimCheckFileName, string claimCheckFullFilePath)
