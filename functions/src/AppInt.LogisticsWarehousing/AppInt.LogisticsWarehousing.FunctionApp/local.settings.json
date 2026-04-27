@@ -5,6 +5,9 @@
     "FUNCTIONS_WORKER_RUNTIME": "dotnet-isolated",
     "APPLICATIONINSIGHTS_CONNECTION_STRING": "",
     "environment": "dev",
-    "businessFlow": "bemovu1120"
+    "businessFlow": "bemovu1120",
+    "MapperPlatform:Storage:DefaultAccountName": "devstoreaccount1",
+    "MovuApimGatewayUrl": "https://api-dev.puratos.com",
+    "MovuApimSubscriptionKey": "7356aa1d8b574c349c449dd9ccbba01a"
   }
 }

@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 
 public sealed record MovuUpdateHandlingUnitStorageProfileFlowResult(
@@ -5,4 +7,6 @@ public sealed record MovuUpdateHandlingUnitStorageProfileFlowResult(
     int UpdatedHandlingUnitCount,
     string RequestPayload,
     string? ResponsePayload,
-    DateTimeOffset ExecutedAtUtc);
+    DateTimeOffset ExecutedAtUtc,
+    JsonElement? RequestPayloadJson = null,
+    JsonElement? ResponsePayloadJson = null);

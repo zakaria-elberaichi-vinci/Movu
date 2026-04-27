@@ -30,6 +30,8 @@ The new flow must:
 - Handlers are auto-discovered by assembly scan, no manual registration is needed.
 - Existing flow keys are in:
   `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Contracts/FlowExecutionKeys.cs`
+- Broader production change scenarios for existing flows are documented in:
+  `docs/FUNCTION_DEVELOPER_GUIDE.md`
 
 Important:
 

@@ -18,10 +18,16 @@ resource orchestratorTopic 'Microsoft.ServiceBus/namespaces/topics@2022-10-01-pr
   name: 'sbst-mesh-warehousing'
 }
 
-resource engineTopic 'Microsoft.ServiceBus/namespaces/topics@2022-10-01-preview' = {
+resource movuEngineInboundQueue 'Microsoft.ServiceBus/namespaces/queues@2022-10-01-preview' = {
   parent: serviceBusNamespace
-  name: 'sbst-mesh-warehousing-engine'
+  name: 'movu-engine-inbound'
 }
 
-output engineTopicName string = engineTopic.name
+resource movuEngineOutboundQueue 'Microsoft.ServiceBus/namespaces/queues@2022-10-01-preview' = {
+  parent: serviceBusNamespace
+  name: 'movu-engine-outbound'
+}
+
 output orchestratorTopicName string = orchestratorTopic.name
+output movuEngineInboundQueueName string = movuEngineInboundQueue.name
+output movuEngineOutboundQueueName string = movuEngineOutboundQueue.name

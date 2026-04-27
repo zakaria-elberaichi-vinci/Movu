@@ -2,16 +2,17 @@ param apimServiceName string
 param apiDisplayName string
 param apiPath string
 param subscriptionKeyVaultName string = ''
-param subscriptionKeySecretName string = 'movu-apim-subscription-key'
+param subscriptionKeySecretName string = 'movu-outbound-apim-subscription-key'
 
-var shouldExportSubscriptionKey = !empty(subscriptionKeyVaultName)
+var apiName = toLower(replace(apiDisplayName, ' ', ''))
 
 resource apim 'Microsoft.ApiManagement/service@2024-06-01-preview' existing = {
   name: apimServiceName
 }
 
 resource api 'Microsoft.ApiManagement/service/apis@2024-06-01-preview' = {
-  name: '${apimServiceName}/${toLower(replace(apiDisplayName, ' ', ''))}'
+  parent: apim
+  name: apiName
   properties: {
     displayName: apiDisplayName
     format: 'openapi+json'
@@ -36,13 +37,13 @@ resource apiSubscription 'Microsoft.ApiManagement/service/subscriptions@2022-08-
   name: 'movu-subscription'
   properties: {
     allowTracing: false
-    displayName: 'Movu Subscription'
-    scope: '/apis'
+    displayName: 'Movu Outbound API Subscription'
+    scope: '/apis/${apiName}'
     state: 'active'
   }
 }
 
-module subscriptionKeySecret '../../../_modules/keyVaultSecret.bicep' = if (shouldExportSubscriptionKey) {
+module subscriptionKeySecret '../../../_modules/keyVaultSecret.bicep' = {
   name: take('${deployment().name}_subscription-key-secret', 64)
   params: {
     keyVaultName: subscriptionKeyVaultName
@@ -51,4 +52,4 @@ module subscriptionKeySecret '../../../_modules/keyVaultSecret.bicep' = if (shou
   }
 }
 
-output apiName string = toLower(replace(apiDisplayName, ' ', ''))
+output apiName string = apiName

@@ -104,7 +104,7 @@ public sealed class MovuStorageProfile
     public bool Partial { get; set; }
 
     [JsonPropertyName("customProperties")]
-    public Dictionary<string, string>? CustomProperties { get; set; }
+    public Dictionary<string, object>? CustomProperties { get; set; }
 }
 
 public sealed class MovuDimensions

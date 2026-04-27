@@ -33,6 +33,12 @@
           <MOV_STCAT>CAT1</MOV_STCAT>
           <MOV_CRTYP>EURO</MOV_CRTYP>
         </Z1MOVU_STCAT>
+        <Z1MOVU_STCAT>
+          <MOV_CPROP>Slaving:true</MOV_CPROP>
+        </Z1MOVU_STCAT>
+        <Z1MOVU_STCAT>
+          <MOV_CPROP>MaxLevel:3</MOV_CPROP>
+        </Z1MOVU_STCAT>
       </E1LTORI>
     </E1LTORH>
   </IDOC>

@@ -1,6 +1,6 @@
 using System.Net;
+using System.Net.Http.Headers;
 using System.Text;
-using Microsoft.Extensions.Http;
 
 namespace AppInt.LogisticsWarehousing.Tests.Support;
 
@@ -61,9 +61,7 @@ public sealed class StubHttpClientFactory : IHttpClientFactory
         {
             public static ResponseTemplate From(HttpResponseMessage response)
             {
-                var body = response.Content is null
-                    ? null
-                    : response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                var body = response.Content.ReadAsStringAsync().GetAwaiter().GetResult();
 
                 return new ResponseTemplate(response.StatusCode, response.ReasonPhrase, body);
             }
@@ -77,7 +75,7 @@ public sealed class StubHttpClientFactory : IHttpClientFactory
 
                 if (Body is not null)
                 {
-                    response.Content = new StringContent(Body, Encoding.UTF8, "application/json");
+                    response.Content = new StringContent(Body, Encoding.UTF8, new MediaTypeHeaderValue("application/json"));
                 }
 
                 return response;

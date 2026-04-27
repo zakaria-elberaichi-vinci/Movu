@@ -10,14 +10,14 @@ param cosmosLogicAppName string
 param cosmosLogicAppResourceGroupName string
 param flowExecuteFunctionAppName string
 param flowExecuteFunctionResourceGroupName string
+param flowExecuteFunctionName string
 param flowExecuteFunctionRoute string
 param flowInputStorageAccountName string
 param businessFlow string
 param orchestratorTopicName string
 param orchestratorSubscriptionName string
-param engineTopicName string
-param movuEngineOutboundSubscriptionName string
-param movuEngineInboundSubscriptionName string
+param movuEngineOutboundQueueName string
+param movuEngineInboundQueueName string
 param location string = resourceGroup().location
 param appServicePlanName string
 param appServicePlanResourceGroupName string
@@ -36,11 +36,15 @@ var cosmosGetFlowCallbackUrl = listCallbackUrl(
   ),
   '2023-01-01'
 ).value
-var flowExecuteFunctionHostDefaultKey = listKeys(
-  resourceId(flowExecuteFunctionResourceGroupName, 'Microsoft.Web/sites/host', flowExecuteFunctionAppName, 'default'),
-  '2022-09-01'
-).functionKeys.default
-var flowExecuteFunctionUrl = 'https://${flowExecuteFunctionAppName}.azurewebsites.net/api/${flowExecuteFunctionRoute}?code=${flowExecuteFunctionHostDefaultKey}'
+
+var flowExecuteFunctionId = resourceId(
+  flowExecuteFunctionResourceGroupName,
+  'Microsoft.Web/sites/functions',
+  flowExecuteFunctionAppName,
+  flowExecuteFunctionName
+)
+var flowExecuteFunctionKey = listKeys(flowExecuteFunctionId, '2022-03-01').default
+var flowExecuteFunctionTriggerUrl = 'https://${flowExecuteFunctionAppName}.azurewebsites.net/api/${flowExecuteFunctionRoute}'
 
 resource userAssignedIdentity 'Microsoft.ManagedIdentity/userAssignedIdentities@2023-01-31' existing = {
   name: userAssignedIdentityName
@@ -133,14 +137,15 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     businessFlow: businessFlow
     orchestratorTopicName: orchestratorTopicName
     orchestratorSubscriptionName: orchestratorSubscriptionName
-    engineTopicName: engineTopicName
-    movuEngineOutboundSubscriptionName: movuEngineOutboundSubscriptionName
-    movuEngineInboundSubscriptionName: movuEngineInboundSubscriptionName
+    movuEngineOutboundQueueName: movuEngineOutboundQueueName
+    movuEngineInboundQueueName: movuEngineInboundQueueName
     serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'
     eventGridPublish_topicEndpoint: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-topicendpoint)'
     eventGridPublish_accessKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-accesskey)'
     cosmos_getFlowCallbackUrl: cosmosGetFlowCallbackUrl
-    flowExecuteFunctionUrl: flowExecuteFunctionUrl
+    flowExecuteFunction_functionId: flowExecuteFunctionId
+    flowExecuteFunction_triggerUrl: flowExecuteFunctionTriggerUrl
+    flowExecuteFunction_functionAppKey: flowExecuteFunctionKey
     flowInputStorageAccountName: flowInputStorageAccountName
   }
 }

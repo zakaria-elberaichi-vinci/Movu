@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 
 public sealed record MovuIdOrderLinesFlowResult(
@@ -6,4 +8,6 @@ public sealed record MovuIdOrderLinesFlowResult(
     int OrderLineCount,
     string RequestPayload,
     string? ResponsePayload,
-    DateTimeOffset ExecutedAtUtc);
+    DateTimeOffset ExecutedAtUtc,
+    JsonElement? RequestPayloadJson = null,
+    JsonElement? ResponsePayloadJson = null);

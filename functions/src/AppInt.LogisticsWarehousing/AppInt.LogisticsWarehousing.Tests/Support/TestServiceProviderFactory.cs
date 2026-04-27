@@ -1,10 +1,9 @@
-using AppInt.LogisticsWarehousing.Resources.DependencyInjection;
-using AppInt.LogisticsWarehousing.Resources.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.DependencyInjection;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Http;
 using Microsoft.Extensions.Logging;
 
 namespace AppInt.LogisticsWarehousing.Tests.Support;
@@ -34,7 +33,7 @@ internal static class TestServiceProviderFactory
         services.AddLogging(builder => builder.SetMinimumLevel(LogLevel.Debug));
         services.AddSingleton<IConfiguration>(configuration);
         services.AddSingleton<IMovuOutboundApiClient, MovuOutboundApiClient>();
-        services.AddGenericMapperPlatform(configuration);
+        services.AddGenericFlowPlatform(configuration);
         services.AddFlowExecutionHandlers(typeof(MovuIdOrderLinesFlowExecutionHandler).Assembly);
 
         if (blobStorageGateway is not null)

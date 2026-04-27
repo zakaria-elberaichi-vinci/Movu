@@ -4,6 +4,8 @@ param apimServiceName = 'apim-appint-dev-we'
 param keyVaultName = 'kv-appint-dev-we'
 param apiPathName = 'movu-inbound'
 param apiDisplayName = 'Movu-Inbound'
+param subscriptionKeyVaultName = 'kv-appint-dev-we'
+param subscriptionKeySecretName = 'movu-inbound-apim-subscription-key'
 
 param identity = {
   userassigned: {
