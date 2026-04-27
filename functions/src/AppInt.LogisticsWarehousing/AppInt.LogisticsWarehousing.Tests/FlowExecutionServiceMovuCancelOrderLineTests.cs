@@ -52,7 +52,7 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         result.OrderId.Should().Be(expectedResult.GetProperty("orderId").GetString());
         result.OrderLineId.Should().Be(expectedResult.GetProperty("orderLineId").GetString());
         result.RequestPayload.Should().Contain("<E1LTCAH>");
-        result.RequestPayload.Should().Contain("<CNAME>I-TO-0002242283</CNAME>");
+        result.RequestPayload.Should().Contain("<SOLEX>I-TO-0002242283</SOLEX>");
         result.RequestPayload.Should().Contain("<TANUM>4500098765</TANUM>");
         result.ResponsePayload.Should().Contain(@"""cancelled"":true");
 
@@ -88,7 +88,8 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         var idocXml = FixtureTemplateRenderer.Render(
             CancelTemplateFixture,
             ("DOCNUM", "0000000224041615"),
-            ("ORDER_ID", string.Empty),
+            ("ORDER_ID_CNAME", "TO-2242283"),
+            ("ORDER_ID_SOLEX", string.Empty),
             ("TRANSFER_ORDER_NUMBER", "4500098765"));
 
         var blobStorageGateway = new InMemoryBlobStorageGateway();
@@ -114,7 +115,8 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         var idocXml = FixtureTemplateRenderer.Render(
             CancelTemplateFixture,
             ("DOCNUM", "0000000224041616"),
-            ("ORDER_ID", "I-TO-0002242283"),
+            ("ORDER_ID_CNAME", "TO-2242283"),
+            ("ORDER_ID_SOLEX", "I-TO-0002242283"),
             ("TRANSFER_ORDER_NUMBER", "4500098765"));
 
         var blobStorageGateway = new InMemoryBlobStorageGateway();

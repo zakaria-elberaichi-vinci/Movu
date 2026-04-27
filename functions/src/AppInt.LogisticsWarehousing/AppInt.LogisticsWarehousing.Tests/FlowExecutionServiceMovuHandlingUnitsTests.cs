@@ -1,5 +1,6 @@
 using System.Net;
 using System.Text.Json;
+using System.Xml.Linq;
 using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
 using AppInt.LogisticsWarehousing.FlowPlatform.Models;
@@ -119,8 +120,8 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
     }
 
     [Theory]
-    [InlineData("0000000224041619", "", "zsaldi-full.xml", "Fixtures/Outputs/http/zsaldi/full-response.json", "", "full", "", 3, "<EXIDV>HU-20001</EXIDV>", "<CLABS>10</CLABS>")]
-    [InlineData("0000000224041620", "HU-30001", "zsaldi-single.xml", "Fixtures/Outputs/http/zsaldi/single-response.json", "/HU-30001", "single", "HU-30001", 1, "<EXIDV>HU-30001</EXIDV>", "<CLABS>3</CLABS>")]
+    [InlineData("0000000224041619", "", "zsaldi-full.xml", "Fixtures/Outputs/http/zsaldi/full-response.json", "", "full", "", 3, "HU-20001", "10")]
+    [InlineData("0000000224041620", "HU-30001", "zsaldi-single.xml", "Fixtures/Outputs/http/zsaldi/single-response.json", "/HU-30001", "single", "HU-30001", 1, "HU-30001", "3")]
     public async Task ExecuteAsync_Should_Map_Zsaldi_From_Template_Input(
         string docNum,
         string exidv,
@@ -130,8 +131,8 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         string expectedQueryMode,
         string expectedHandlingUnitId,
         int expectedRecordCount,
-        string expectedXmlFragment1,
-        string expectedXmlFragment2)
+        string expectedFirstExidv,
+        string expectedFirstClabs)
     {
         var requestXml = FixtureTemplateRenderer.Render(
             ZsaldiRequestTemplateFixture,
@@ -186,10 +187,30 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
             FullFilePath = result.Content.BlobFilePath
         });
 
-        writtenBlob.Should().Contain("<ZSALDI>");
-        writtenBlob.Should().Contain("<ZZSALDI01>");
-        writtenBlob.Should().Contain(expectedXmlFragment1);
-        writtenBlob.Should().Contain(expectedXmlFragment2);
+        var sendNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Idoc/3/ZSALDI01//750/Send");
+        var typesNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/ZSALDI01//750");
+        var commonNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/");
+        var xmlDocument = XDocument.Parse(writtenBlob);
+
+        var root = xmlDocument.Root;
+        root.Should().NotBeNull();
+        root!.Name.Should().Be(sendNs + "Send");
+
+        var idocData = root.Element(sendNs + "idocData");
+        idocData.Should().NotBeNull();
+
+        var controlRecord = idocData!.Element(typesNs + "EDI_DC40");
+        controlRecord.Should().NotBeNull();
+        var controlRecordElement = controlRecord!;
+        controlRecordElement.Attribute("SEGMENT")?.Value.Should().Be("1");
+        controlRecordElement.Element(commonNs + "TABNAM")?.Value.Should().Be("EDI_DC40");
+        controlRecordElement.Element(commonNs + "STDMES")?.Value.Should().Be("ZSALDI");
+
+        var zsaldiSegments = idocData.Elements(typesNs + "ZZSALDI01").ToList();
+        zsaldiSegments.Should().HaveCount(expectedRecordCount);
+        zsaldiSegments[0].Attribute("SEGMENT")?.Value.Should().Be("1");
+        zsaldiSegments[0].Element(typesNs + "EXIDV")?.Value.Should().Be(expectedFirstExidv);
+        zsaldiSegments[0].Element(typesNs + "CLABS")?.Value.Should().Be(expectedFirstClabs);
         outcome.Traces.Select(trace => trace.Message).Should().Contain("Received handling units from Movu outbound API");
         var responseFactory = new FlowResponseFactory();
         var successResponse = responseFactory.CreateSuccess(outcome, CreateMetadata($"zsaldi-{expectedQueryMode}-response"));
@@ -199,13 +220,25 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
 
         if (expectedQueryMode == "full")
         {
-            writtenBlob.Should().Contain("<EXIDV>HU-20001</EXIDV><ALTME>EA</ALTME><CLABS>10</CLABS><CINSM></CINSM><SPEME></SPEME>");
-            writtenBlob.Should().Contain("<EXIDV>HU-20002</EXIDV><ALTME>KG</ALTME><CLABS></CLABS><CINSM>5</CINSM><SPEME></SPEME>");
-            writtenBlob.Should().Contain("<EXIDV>HU-20003</EXIDV><ALTME>PL</ALTME><CLABS></CLABS><CINSM></CINSM><SPEME>2</SPEME>");
+            zsaldiSegments.Single(segment => segment.Element(typesNs + "EXIDV")?.Value == "HU-20001")
+                .Element(typesNs + "ALTME")?.Value.Should().Be("EA");
+            zsaldiSegments.Single(segment => segment.Element(typesNs + "EXIDV")?.Value == "HU-20001")
+                .Element(typesNs + "CLABS")?.Value.Should().Be("10");
+            zsaldiSegments.Single(segment => segment.Element(typesNs + "EXIDV")?.Value == "HU-20002")
+                .Element(typesNs + "ALTME")?.Value.Should().Be("KG");
+            zsaldiSegments.Single(segment => segment.Element(typesNs + "EXIDV")?.Value == "HU-20002")
+                .Element(typesNs + "CINSM")?.Value.Should().Be("5");
+            zsaldiSegments.Single(segment => segment.Element(typesNs + "EXIDV")?.Value == "HU-20003")
+                .Element(typesNs + "ALTME")?.Value.Should().Be("PL");
+            zsaldiSegments.Single(segment => segment.Element(typesNs + "EXIDV")?.Value == "HU-20003")
+                .Element(typesNs + "SPEME")?.Value.Should().Be("2");
         }
         else
         {
-            writtenBlob.Should().Contain("<EXIDV>HU-30001</EXIDV><ALTME>EA</ALTME><CLABS>3</CLABS><CINSM></CINSM><SPEME></SPEME>");
+            var onlySegment = zsaldiSegments.Single();
+            onlySegment.Element(typesNs + "EXIDV")?.Value.Should().Be("HU-30001");
+            onlySegment.Element(typesNs + "ALTME")?.Value.Should().Be("EA");
+            onlySegment.Element(typesNs + "CLABS")?.Value.Should().Be("3");
         }
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be(docNum);

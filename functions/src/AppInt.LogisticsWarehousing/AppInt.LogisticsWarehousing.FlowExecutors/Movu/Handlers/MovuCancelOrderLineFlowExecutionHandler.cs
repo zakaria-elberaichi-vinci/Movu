@@ -136,7 +136,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
         var header = idoc.Header
             ?? throw new InvalidOperationException("Could not find E1LTCAH element in IDOC");
 
-        var orderId = RequireNormalized(header.CName, "Could not map cancellation order id from E1LTCAH/CNAME.");
+        var orderId = RequireNormalized(header.Solex, "Could not map cancellation order id from E1LTCAH/SOLEX.");
         var transferOrderNumber = RequireNormalized(header.TaNum, "Could not map cancellation order line id from E1LTCAH/TANUM.");
 
         // Movu expects transfer orders prefixed with `TO-`, so we normalize that here.

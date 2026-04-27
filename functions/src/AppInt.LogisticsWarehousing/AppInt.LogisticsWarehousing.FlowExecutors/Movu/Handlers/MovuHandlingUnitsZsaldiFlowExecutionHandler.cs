@@ -1,12 +1,15 @@
 using System.Globalization;
+using System.IO;
 using System.Text.Json;
-using System.Xml.Linq;
+using System.Xml;
+using System.Xml.Serialization;
 using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Common;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
 using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
@@ -26,8 +29,13 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
     : FlowInputHandlerBase<ZsaldiRequestIdoc, MovuHandlingUnitsZsaldiFlowResult>
 {
     private const string MessageType = "ZSALDI01", BasicType = "ZSALDI", DefaultBusinessFlow = "bemovu1120";
+    private const string SenderPartnerType = "LS", SenderPartnerName = "BEMOVU1120";
 
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
+    private static readonly JsonSerializerOptions MovuResponseJsonOptions = new()
+    {
+        PropertyNameCaseInsensitive = true
+    };
 
     public override string FlowKey => FlowExecutionKeys.MovuHandlingUnitsZsaldi;
     public override string DisplayName => "Map Movu handling units to SAP ZSALDI01 inventory record";
@@ -82,8 +90,8 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
 
     private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadResultAsync(List<HandlingUnitRecord> records, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
     {
-        var xmlDocument = BuildZsaldiXml(records, executedAtUtc);
-        var serializedXml = xmlDocument.ToString(SaveOptions.DisableFormatting);
+        var zsaldiIdoc = BuildZsaldiIdoc(records, executedAtUtc);
+        var serializedXml = SerializeZsaldiIdoc(zsaldiIdoc);
 
         var sourceFileName = MovuFlowHelper.ResolveSourceFileName(context);
         var fileFriendlyFlowKey = MovuFlowHelper.GetFileFriendlyFlowKey(FlowKey);
@@ -100,8 +108,8 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
 
     private MovuHandlingUnitsZsaldiFlowResult BuildResult(FlowExecutionContext context, List<HandlingUnitRecord> records, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
     {
-        var xmlDocument = BuildZsaldiXml(records, executedAtUtc);
-        var serializedXml = xmlDocument.ToString(SaveOptions.DisableFormatting);
+        var zsaldiIdoc = BuildZsaldiIdoc(records, executedAtUtc);
+        var serializedXml = SerializeZsaldiIdoc(zsaldiIdoc);
 
         context.SetServiceBusReturnProperties(new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: MessageType));
 
@@ -200,17 +208,34 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         var records = new List<HandlingUnitRecord>();
         foreach (var entry in entries)
         {
-            if (entry.ValueKind != JsonValueKind.Object) continue;
-            var id = GetString(entry, "id");
+            var handlingUnit = DeserializeHandlingUnit(entry);
+            var id = MovuFlowHelper.Normalize(handlingUnit?.Id);
             if (string.IsNullOrWhiteSpace(id)) continue;
-            var storageProfile = entry.TryGetProperty("storageProfile", out var storageProfileElement) && storageProfileElement.ValueKind == JsonValueKind.Object ? storageProfileElement : default;
-            var stockId = storageProfile.ValueKind == JsonValueKind.Object ? GetString(storageProfile, "stockId") : null;
-            var quality = storageProfile.ValueKind == JsonValueKind.Object ? NormalizeQuality(GetString(storageProfile, "quality")) : null;
-            var quantity = storageProfile.ValueKind == JsonValueKind.Object ? GetDecimal(storageProfile, "quantity") : null;
-            var bestBefore = storageProfile.ValueKind == JsonValueKind.Object ? ParseBestBefore(GetString(storageProfile, "bestBefore")) : null;
+            var storageProfile = handlingUnit!.StorageProfile;
+            var stockId = MovuFlowHelper.Normalize(storageProfile?.StockId);
+            var quality = NormalizeQuality(storageProfile?.Quality);
+            var quantity = storageProfile?.Quantity;
+            var bestBefore = ParseBestBefore(storageProfile?.BestBefore);
             records.Add(new HandlingUnitRecord(id.Trim(), stockId, quality, quantity, bestBefore));
         }
         return records;
+    }
+
+    private static MovuHandlingUnitResponse? DeserializeHandlingUnit(JsonElement entry)
+    {
+        if (entry.ValueKind != JsonValueKind.Object)
+        {
+            return null;
+        }
+
+        try
+        {
+            return JsonSerializer.Deserialize<MovuHandlingUnitResponse>(entry.GetRawText(), MovuResponseJsonOptions);
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     private static IEnumerable<JsonElement> EnumerateHandlingUnitEntries(JsonElement root)
@@ -224,10 +249,19 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         if (root.TryGetProperty("id", out _)) yield return root;
     }
 
-    private static XDocument BuildZsaldiXml(IReadOnlyCollection<HandlingUnitRecord> records, DateTimeOffset generatedAtUtc) =>
-        new(new XElement("ZSALDI", records.Select(record => BuildZsaldiSegment(record, generatedAtUtc))));
+    private static ZsaldiSendIdoc BuildZsaldiIdoc(IReadOnlyCollection<HandlingUnitRecord> records, DateTimeOffset generatedAtUtc)
+    {
+        return new ZsaldiSendIdoc
+        {
+            IdocData = new ZsaldiSendIdocData
+            {
+                ControlRecord = CreateControlRecord(generatedAtUtc),
+                Segments = records.Select(record => BuildZsaldiSegment(record, generatedAtUtc)).ToList()
+            }
+        };
+    }
 
-    private static XElement BuildZsaldiSegment(HandlingUnitRecord record, DateTimeOffset generatedAtUtc)
+    private static ZsaldiSendInventorySegment BuildZsaldiSegment(HandlingUnitRecord record, DateTimeOffset generatedAtUtc)
     {
         var (matnr, altme, charg) = ParseStockId(record.StockId);
         var quantityText = record.Quantity.HasValue ? record.Quantity.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
@@ -236,12 +270,60 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         var cinsm = quality == "Q" ? quantityText : string.Empty;
         var speme = quality == "S" ? quantityText : string.Empty;
         var bestBefore = record.BestBefore.HasValue ? record.BestBefore.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) : string.Empty;
-        return new XElement("ZZSALDI01",
-            new XElement("WERKS", string.Empty), new XElement("LGORT", string.Empty), new XElement("MATNR", PadLeftMaterialNumber(matnr)),
-            new XElement("CHARG", charg), new XElement("LICHA", string.Empty), new XElement("VFDAT", bestBefore),
-            new XElement("EXIDV", record.Id), new XElement("ALTME", altme), new XElement("CLABS", clabs), new XElement("CINSM", cinsm), new XElement("SPEME", speme),
-            new XElement("ERDAT", generatedAtUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture)),
-            new XElement("ERZET", generatedAtUtc.ToString("HHmmss", CultureInfo.InvariantCulture)));
+        return new ZsaldiSendInventorySegment
+        {
+            Segment = "1",
+            Werks = string.Empty,
+            Lgort = string.Empty,
+            Matnr = PadLeftMaterialNumber(matnr),
+            Charg = charg,
+            Licha = string.Empty,
+            Vfdat = bestBefore,
+            ExIdv = record.Id,
+            Altme = altme,
+            Clabs = clabs,
+            Cinsm = cinsm,
+            Speme = speme,
+            Erdat = generatedAtUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
+            Erzet = generatedAtUtc.ToString("HHmmss", CultureInfo.InvariantCulture)
+        };
+    }
+
+    private static ZsaldiSendControlRecord CreateControlRecord(DateTimeOffset generatedAtUtc)
+    {
+        return new ZsaldiSendControlRecord
+        {
+            Segment = "1",
+            TabNam = "EDI_DC40",
+            Mandt = "100",
+            DocNum = string.Empty,
+            Direct = "2",
+            IdocType = MessageType,
+            MessageType = MessageType,
+            StandardMessageType = BasicType,
+            SenderPartnerType = SenderPartnerType,
+            SenderPartner = SenderPartnerName,
+            CreatedOn = generatedAtUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
+            CreatedAt = generatedAtUtc.ToString("HHmmss", CultureInfo.InvariantCulture)
+        };
+    }
+
+    private static string SerializeZsaldiIdoc(ZsaldiSendIdoc idoc)
+    {
+        var serializer = new XmlSerializer(typeof(ZsaldiSendIdoc));
+        var namespaces = new XmlSerializerNamespaces();
+        namespaces.Add(string.Empty, ZsaldiSendIdoc.SendNamespace);
+        namespaces.Add("idoc", ZsaldiSendIdoc.TypesNamespace);
+        namespaces.Add("common", ZsaldiSendIdoc.CommonNamespace);
+
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var xmlWriter = XmlWriter.Create(writer, new XmlWriterSettings
+        {
+            OmitXmlDeclaration = true,
+            Indent = false
+        });
+        serializer.Serialize(xmlWriter, idoc, namespaces);
+        return writer.ToString();
     }
 
     private static (string Matnr, string Altme, string Charg) ParseStockId(string? stockId)
@@ -263,20 +345,6 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
 
     private static DateTimeOffset? ParseBestBefore(string? value) =>
         string.IsNullOrWhiteSpace(value) ? null : DateTimeOffset.TryParse(value, CultureInfo.InvariantCulture, DateTimeStyles.AssumeUniversal, out var parsed) ? parsed.ToUniversalTime() : null;
-
-    private static decimal? GetDecimal(JsonElement element, string propertyName)
-    {
-        if (!element.TryGetProperty(propertyName, out var property)) return null;
-        if (property.ValueKind == JsonValueKind.Number && property.TryGetDecimal(out var number)) return number;
-        if (property.ValueKind == JsonValueKind.String && decimal.TryParse(property.GetString(), NumberStyles.Any, CultureInfo.InvariantCulture, out var parsed)) return parsed;
-        return null;
-    }
-
-    private static string? GetString(JsonElement element, string propertyName)
-    {
-        if (!element.TryGetProperty(propertyName, out var property)) return null;
-        return property.ValueKind switch { JsonValueKind.String => MovuFlowHelper.Normalize(property.GetString()), JsonValueKind.Number => MovuFlowHelper.Normalize(property.GetRawText()), JsonValueKind.True => "true", JsonValueKind.False => "false", _ => null };
-    }
 
     private static string NormalizeQuality(string? quality)
     {
