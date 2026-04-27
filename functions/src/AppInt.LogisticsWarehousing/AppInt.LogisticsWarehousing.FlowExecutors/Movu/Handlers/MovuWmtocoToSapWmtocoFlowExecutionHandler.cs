@@ -1,4 +1,7 @@
-using System.Xml.Linq;
+using System.Globalization;
+using System.IO;
+using System.Xml;
+using System.Xml.Serialization;
 using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
@@ -8,6 +11,7 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Common;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Inbound;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowPlatform.Services;
 using AppInt.LogisticsWarehousing.FlowPlatform.Transformations;
 using Microsoft.Extensions.Configuration;
@@ -21,13 +25,8 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
     IOptions<MapperStorageOptions> storageOptions)
     : FlowInputHandlerBase<WebhookNotificationEnvelope, MovuWmtocoToSapWmtocoFlowResult>
 {
-    private const string InboundStorageUnitSegment = "E2LTCOX002", OutboundHuSegment = "E2LCOHU000", OutboundHeaderSegment = "E2LTCOH003", OutboundItemSegment = "E2LTCOI004";
     private const string WarehouseNumber = "112", TransferOrderItem = "0001", YesFlag = "X", RejectDestinationBin = "MOVUREJECT", PendingCorrelation = "PENDING_CORRELATION";
     private const string SenderPartnerType = "LS", SenderPartnerName = "BEMOVU1120", MessageType = "WMTOCO", BasicType = "WMTCID03";
-
-    private static readonly XNamespace SendNamespace = "http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send";
-    private static readonly XNamespace TypesNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750";
-    private static readonly XNamespace CommonNamespace = "http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/";
     private static readonly HashSet<string> SupportedNotificationTypes = new(StringComparer.OrdinalIgnoreCase) { "OrderLineFinished", "OrderLineProcessed", "OrderLineRejected" };
 
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
@@ -58,9 +57,9 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         return BuildResult(context, idocDocuments.Count, notificationTypes, serializedIdocXml, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
     }
 
-    private List<XElement> TransformNotifications(WebhookNotificationEnvelope input, FlowExecutionContext context)
+    private List<WmtocoSendIdocData> TransformNotifications(WebhookNotificationEnvelope input, FlowExecutionContext context)
     {
-        var idocDocuments = new List<XElement>();
+        var idocDocuments = new List<WmtocoSendIdocData>();
         foreach (var notification in EnumerateNotifications(input))
         {
             if (TryMapNotification(notification, context, out var idocData))
@@ -71,10 +70,13 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         return idocDocuments;
     }
 
-    private async Task<(string SerializedXml, BlobStorageReference Reference, string FullFilePath)> UploadIdocAsync(List<XElement> idocDocuments, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
+    private async Task<(string SerializedXml, BlobStorageReference Reference, string FullFilePath)> UploadIdocAsync(List<WmtocoSendIdocData> idocDocuments, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
     {
-        var idocDocument = new XDocument(new XElement(SendNamespace + "Send", idocDocuments));
-        var serializedIdocXml = idocDocument.ToString(SaveOptions.DisableFormatting);
+        var idocDocument = new WmtocoSendIdoc
+        {
+            IdocData = idocDocuments
+        };
+        var serializedIdocXml = SerializeWmtocoIdoc(idocDocument);
 
         var sourceFileName = MovuFlowHelper.ResolveSourceFileName(context);
         var fileFriendlyFlowKey = MovuFlowHelper.GetFileFriendlyFlowKey(FlowKey);
@@ -176,7 +178,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
             ["BusinessProcessId4"] = "movu"
         };
 
-    private static bool TryMapNotification(WebhookNotification notification, FlowExecutionContext context, out XElement idocData)
+    private static bool TryMapNotification(WebhookNotification notification, FlowExecutionContext context, out WmtocoSendIdocData idocData)
     {
         idocData = default!;
         var notificationType = (notification.NotificationsType ?? notification.NotificationType).NormalizeWhitespace();
@@ -198,32 +200,37 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         var handlingUnitId = notification.Payload.HandlingUnitId.NormalizeWhitespace();
         var referenceMessage = MovuFlowHelper.FirstNonEmpty((notification.NotificationsId ?? notification.NotificationId).NormalizeWhitespace(), transferOrderNumber, handlingUnitId) ?? string.Empty;
         var messageTimestamp = ParseTimestampOrUtcNow(notification.TimeStamp.NormalizeWhitespace());
-        var segments = new List<object> { CreateControlRecord(messageTimestamp, referenceMessage) };
-
         if (order.StartsWith("I-", StringComparison.OrdinalIgnoreCase))
-            return TryMapInboundNotification(notificationType, handlingUnitId, segments, context, out idocData);
+            return TryMapInboundNotification(notificationType, handlingUnitId, messageTimestamp, referenceMessage, context, out idocData);
 
         if (order.StartsWith("O-", StringComparison.OrdinalIgnoreCase))
-            return TryMapOutboundNotification(notificationType, transferOrderNumber, handlingUnitId, segments, context, out idocData);
+            return TryMapOutboundNotification(notificationType, transferOrderNumber, handlingUnitId, messageTimestamp, referenceMessage, context, out idocData);
 
         context.AddTrace($"Skipped webhook notification '{notificationType}' because payload.order '{order}' did not start with 'I-' or 'O-'.", level: "Warning");
         return false;
     }
 
-    private static bool TryMapInboundNotification(string notificationType, string? handlingUnitId, List<object> segments, FlowExecutionContext context, out XElement idocData)
+    private static bool TryMapInboundNotification(string notificationType, string? handlingUnitId, DateTimeOffset timestamp, string referenceMessage, FlowExecutionContext context, out WmtocoSendIdocData idocData)
     {
         idocData = default!;
         if (string.IsNullOrWhiteSpace(handlingUnitId)) { context.AddTrace($"Skipped inbound webhook notification '{notificationType}' because payload.handlingUnitId was missing.", level: "Warning"); return false; }
-        segments.Add(CreateDefinitionSegment(InboundStorageUnitSegment,
-            CreateTypesElement("LGNUM", WarehouseNumber),
-            CreateTypesElement("LENUM", handlingUnitId),
-            CreateTypesElement("SQUIT", YesFlag),
-            CreateOptionalTypesElement("NLPLA", string.Equals(notificationType, "OrderLineRejected", StringComparison.OrdinalIgnoreCase) ? RejectDestinationBin : null)));
-        idocData = new XElement(SendNamespace + "idocData", segments);
+
+        idocData = new WmtocoSendIdocData
+        {
+            ControlRecord = CreateControlRecord(timestamp, referenceMessage),
+            InboundStorageUnit = new WmtocoSendInboundStorageUnitSegment
+            {
+                Segment = "1",
+                WarehouseNumber = WarehouseNumber,
+                HandlingUnitId = handlingUnitId,
+                StorageUnitConfirmed = YesFlag,
+                DestinationBin = string.Equals(notificationType, "OrderLineRejected", StringComparison.OrdinalIgnoreCase) ? RejectDestinationBin : null
+            }
+        };
         return true;
     }
 
-    private static bool TryMapOutboundNotification(string notificationType, string? transferOrderNumber, string? handlingUnitId, List<object> segments, FlowExecutionContext context, out XElement idocData)
+    private static bool TryMapOutboundNotification(string notificationType, string? transferOrderNumber, string? handlingUnitId, DateTimeOffset timestamp, string referenceMessage, FlowExecutionContext context, out WmtocoSendIdocData idocData)
     {
         idocData = default!;
         if (string.IsNullOrWhiteSpace(transferOrderNumber)) { context.AddTrace($"Skipped outbound webhook notification '{notificationType}' because payload.id was missing.", level: "Warning"); return false; }
@@ -232,43 +239,72 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         var outboundTransferOrderNumber = NormalizeOutboundTransferOrderNumber(transferOrderNumber);
         if (string.IsNullOrWhiteSpace(outboundTransferOrderNumber)) { context.AddTrace($"Skipped outbound webhook notification '{notificationType}' because payload.id did not contain a valid transfer order number.", level: "Warning"); return false; }
 
-        segments.Add(CreateDefinitionSegment(OutboundHuSegment,
-            CreateTypesElement("TANUM", outboundTransferOrderNumber),
-            CreateTypesElement("TAPOS", TransferOrderItem),
-            CreateTypesElement("VONHU", handlingUnitId),
-            CreateTypesElement("NACHU", handlingUnitId),
-            CreateTypesElement("HUENT", YesFlag)));
-        segments.Add(CreateDefinitionSegment(OutboundHeaderSegment,
-            CreateTypesElement("LGNUM", WarehouseNumber),
-            CreateTypesElement("TANUM", outboundTransferOrderNumber),
-            CreateDefinitionSegment(OutboundItemSegment,
-                CreateTypesElement("TAPOS", TransferOrderItem),
-                CreateTypesElement("LENUM", handlingUnitId),
-                CreateTypesElement("VQUIT", YesFlag))));
-        idocData = new XElement(SendNamespace + "idocData", segments);
+        idocData = new WmtocoSendIdocData
+        {
+            ControlRecord = CreateControlRecord(timestamp, referenceMessage),
+            OutboundHu = new WmtocoSendOutboundHuSegment
+            {
+                Segment = "1",
+                TransferOrderNumber = outboundTransferOrderNumber,
+                TransferOrderItem = TransferOrderItem,
+                SourceHandlingUnitId = handlingUnitId,
+                DestinationHandlingUnitId = handlingUnitId,
+                HandlingUnitConfirmed = YesFlag
+            },
+            OutboundHeader = new WmtocoSendOutboundHeaderSegment
+            {
+                Segment = "1",
+                WarehouseNumber = WarehouseNumber,
+                TransferOrderNumber = outboundTransferOrderNumber,
+                Item = new WmtocoSendOutboundItemSegment
+                {
+                    TransferOrderItem = TransferOrderItem,
+                    HandlingUnitId = handlingUnitId,
+                    TransferOrderConfirmed = YesFlag
+                }
+            }
+        };
         return true;
     }
 
     private static string FormatNotificationType(string? notificationType) => string.IsNullOrWhiteSpace(notificationType) ? "<empty>" : notificationType;
 
-    private static XElement CreateControlRecord(DateTimeOffset timestamp, string referenceMessage)
+    private static WmtocoSendControlRecord CreateControlRecord(DateTimeOffset timestamp, string referenceMessage)
     {
-        var controlRecord = new XElement(TypesNamespace + "EDI_DC40",
-            CreateCommonElement("TABNAM", "EDI_DC40"), CreateCommonElement("MANDT", "100"), CreateCommonElement("DOCNUM", string.Empty), CreateCommonElement("DIRECT", "2"),
-            CreateCommonElement("IDOCTYP", BasicType), CreateCommonElement("MESTYP", MessageType), CreateCommonElement("STDMES", MessageType), CreateCommonElement("SNDPRT", SenderPartnerType),
-            CreateCommonElement("SNDPRN", SenderPartnerName), CreateCommonElement("CREDAT", timestamp.ToString("yyyyMMdd")), CreateCommonElement("CRETIM", timestamp.ToString("HHmmss")),
-            CreateCommonElement("REFMES", referenceMessage), CreateCommonElement("ARCKEY", PendingCorrelation));
-        controlRecord.SetAttributeValue("SEGMENT", "1");
-        return controlRecord;
+        return new WmtocoSendControlRecord
+        {
+            Segment = "1",
+            TabNam = "EDI_DC40",
+            Mandt = "100",
+            DocNum = string.Empty,
+            Direct = "2",
+            IdocType = BasicType,
+            MessageType = MessageType,
+            StandardMessageType = MessageType,
+            SenderPartnerType = SenderPartnerType,
+            SenderPartner = SenderPartnerName,
+            CreatedOn = timestamp.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
+            CreatedAt = timestamp.ToString("HHmmss", CultureInfo.InvariantCulture),
+            ReferenceMessage = referenceMessage,
+            ArchiveKey = PendingCorrelation
+        };
     }
 
-    private static XElement CreateDefinitionSegment(string name, params object?[] content) => new(TypesNamespace + name, content.Where(static item => item is not null));
+    private static string SerializeWmtocoIdoc(WmtocoSendIdoc idoc)
+    {
+        var serializer = new XmlSerializer(typeof(WmtocoSendIdoc));
+        var namespaces = new XmlSerializerNamespaces();
+        namespaces.Add(string.Empty, WmtocoSendIdoc.SendNamespace);
 
-    private static XElement CreateTypesElement(string name, string value) => new(TypesNamespace + name, value);
-
-    private static XElement? CreateOptionalTypesElement(string name, string? value) => string.IsNullOrWhiteSpace(value) ? null : CreateTypesElement(name, value);
-
-    private static XElement CreateCommonElement(string name, string value) => new(CommonNamespace + name, value);
+        using var writer = new StringWriter(CultureInfo.InvariantCulture);
+        using var xmlWriter = XmlWriter.Create(writer, new XmlWriterSettings
+        {
+            OmitXmlDeclaration = true,
+            Indent = false
+        });
+        serializer.Serialize(xmlWriter, idoc, namespaces);
+        return writer.ToString();
+    }
 
     private string BuildIntegrationTopicName() => MovuFlowHelper.BuildIntegrationTopicName(configuration);
 

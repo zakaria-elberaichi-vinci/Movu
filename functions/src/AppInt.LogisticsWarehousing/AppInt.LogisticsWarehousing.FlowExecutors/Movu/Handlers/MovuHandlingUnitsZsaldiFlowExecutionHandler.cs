@@ -313,8 +313,6 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         var serializer = new XmlSerializer(typeof(ZsaldiSendIdoc));
         var namespaces = new XmlSerializerNamespaces();
         namespaces.Add(string.Empty, ZsaldiSendIdoc.SendNamespace);
-        namespaces.Add("idoc", ZsaldiSendIdoc.TypesNamespace);
-        namespaces.Add("common", ZsaldiSendIdoc.CommonNamespace);
 
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
         using var xmlWriter = XmlWriter.Create(writer, new XmlWriterSettings
