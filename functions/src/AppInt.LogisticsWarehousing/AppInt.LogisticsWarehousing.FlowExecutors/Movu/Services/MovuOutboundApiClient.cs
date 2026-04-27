@@ -1,5 +1,8 @@
 using System.Net;
 using System.Text;
+using System.Text.Json;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 
@@ -79,31 +82,27 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
     {
         if (string.IsNullOrWhiteSpace(orderId))
             throw new InvalidOperationException("Movu order id is required for outbound upsert.");
+        if (string.IsNullOrWhiteSpace(requestBody))
+            throw new InvalidOperationException("Movu order payload is required for outbound upsert.");
 
         var ordersBaseUrl = BuildOrdersBaseUrl();
-        var orderByIdUrl = $"{ordersBaseUrl}/{orderId}";
+        var orderByIdUrl = $"{ordersBaseUrl}/{Uri.EscapeDataString(orderId)}";
 
         using var httpClient = CreateClient();
 
         var getResponse = await SendAsync(httpClient, HttpMethod.Get, orderByIdUrl, body: null, cancellationToken);
         if (getResponse.StatusCode == HttpStatusCode.OK)
         {
-            _logger.LogInformation("Movu order {OrderId} exists, patching existing order.", orderId);
-            return await PatchOrderAsync(httpClient, orderByIdUrl, requestBody, "patch", cancellationToken);
+            _logger.LogInformation("Movu order {OrderId} exists, creating/updating order lines through POST /orders/{{id}}/orderlines.", orderId);
+            return await PostOrderLinesAsync(httpClient, orderId, requestBody, cancellationToken);
         }
 
         if (getResponse.StatusCode == HttpStatusCode.NotFound)
         {
-            _logger.LogInformation("Movu order {OrderId} not found, creating new order.", orderId);
+            _logger.LogInformation("Movu order {OrderId} not found, creating order with mapped order lines.", orderId);
             var postResponse = await SendAsync(httpClient, HttpMethod.Post, ordersBaseUrl, requestBody, cancellationToken);
             if (postResponse.StatusCode is >= HttpStatusCode.OK and < HttpStatusCode.MultipleChoices)
-                return postResponse with { Action = "post" };
-
-            if (postResponse.StatusCode == HttpStatusCode.Conflict)
-            {
-                _logger.LogInformation("Movu POST for order {OrderId} returned 409, retrying with PATCH.", orderId);
-                return await PatchOrderAsync(httpClient, orderByIdUrl, requestBody, "patch-after-409", cancellationToken);
-            }
+                return postResponse with { Action = "post-order" };
 
             ThrowRequestFailure(HttpMethod.Post, ordersBaseUrl, postResponse);
         }
@@ -112,14 +111,36 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
         throw new InvalidOperationException("Unexpected flow in Movu outbound order upsert.");
     }
 
-    private async Task<MovuApiResponse> PatchOrderAsync(HttpClient httpClient, string url, string requestBody, string action, CancellationToken cancellationToken)
+    private async Task<MovuApiResponse> PostOrderLinesAsync(HttpClient httpClient, string orderId, string requestBody, CancellationToken cancellationToken)
     {
-        var patchResponse = await SendAsync(httpClient, HttpMethod.Patch, url, requestBody, cancellationToken);
-        if (patchResponse.StatusCode is >= HttpStatusCode.OK and < HttpStatusCode.MultipleChoices)
-            return patchResponse with { Action = action };
+        var order = DeserializeOrderPayload(requestBody);
+        var orderLines = order.OrderLines ?? [];
+        if (orderLines.Count == 0)
+        {
+            _logger.LogInformation("No mapped order lines were present for existing order {OrderId}; skipping POST /orders/{{id}}/orderlines.", orderId);
+            return new MovuApiResponse(HttpStatusCode.OK, "OK", "{}", "post-orderlines-skipped");
+        }
 
-        ThrowRequestFailure(HttpMethod.Patch, url, patchResponse);
-        throw new InvalidOperationException("Unexpected flow in Movu outbound order patch.");
+        var orderLinesPayload = MovuJsonSerializer.Serialize(orderLines);
+        var orderLinesUrl = $"{BuildOrdersBaseUrl()}/{Uri.EscapeDataString(orderId)}/orderlines";
+        var postOrderLinesResponse = await SendAsync(httpClient, HttpMethod.Post, orderLinesUrl, orderLinesPayload, cancellationToken);
+        if (postOrderLinesResponse.StatusCode is >= HttpStatusCode.OK and < HttpStatusCode.MultipleChoices)
+            return postOrderLinesResponse with { Action = "post-orderlines" };
+
+        ThrowRequestFailure(HttpMethod.Post, orderLinesUrl, postOrderLinesResponse);
+        throw new InvalidOperationException("Unexpected flow in Movu outbound orderlines post.");
+    }
+
+    private static MovuOrder DeserializeOrderPayload(string requestBody)
+    {
+        try
+        {
+            return JsonSerializer.Deserialize<MovuOrder>(requestBody) ?? throw new InvalidOperationException("Movu outbound order payload could not be deserialized.");
+        }
+        catch (JsonException exception)
+        {
+            throw new InvalidOperationException("Movu outbound order payload is not valid JSON.", exception);
+        }
     }
 
     private async Task<MovuApiResponse> SendAsync(HttpMethod method, string url, string? body, CancellationToken cancellationToken)

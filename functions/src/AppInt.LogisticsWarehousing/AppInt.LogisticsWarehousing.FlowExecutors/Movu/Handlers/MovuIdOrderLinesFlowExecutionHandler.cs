@@ -215,9 +215,11 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         var len = GetAttributeValue(line, "PALLET_LENGTH_CM");
         var wid = GetAttributeValue(line, "PALLET_WIDTH_CM");
         var hei = GetAttributeValue(line, "PALLET_HEIGHT_CM");
+        var destinationStorageUnitNumber = MovuFlowHelper.Normalize(line.NlEnr);
         var huId = ResolveHandlingUnitId(line, orderType);
         var gateValue = MovuFlowHelper.FirstNonEmpty(gateHdr, MovuFlowHelper.Normalize(line.LgTor));
         var storageProfile = ResolveStorageProfile(line, orderType, len, wid, hei);
+        var barcodes = ResolveBarcodes(orderType, destinationStorageUnitNumber);
 
         return new MovuOrderLine
         {
@@ -227,10 +229,22 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             Gate = gateValue,
             CarrierId = null,
             Carriers = new List<object>(),
-            Barcodes = new List<object>(),
+            Barcodes = barcodes,
             StorageProfile = storageProfile,
             CustomProperties = null
         };
+    }
+
+    private static List<object> ResolveBarcodes(string orderType, string? destinationStorageUnitNumber)
+    {
+        if (!string.Equals(orderType, "In", StringComparison.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        return string.IsNullOrWhiteSpace(destinationStorageUnitNumber)
+            ? []
+            : [destinationStorageUnitNumber];
     }
 
     private static string? ResolveHandlingUnitId(E1LtorI line, string orderType)

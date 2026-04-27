@@ -119,25 +119,26 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
     }
 
     [Fact]
-    public async Task ExecuteAsync_Should_Patch_When_Movu_Order_Already_Exists()
+    public async Task ExecuteAsync_Should_Post_OrderLines_When_Movu_Order_Already_Exists()
     {
         var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"));
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         SeedInputBlob(blobStorageGateway, "idoc.xml", idocXml);
 
-        var requests = new List<(string Method, string Url, string? SubscriptionKey)>();
+        var requests = new List<(string Method, string Url, string? Body, string? SubscriptionKey)>();
         var httpClientFactory = CreateHttpClientFactory(
-            onRequest: (request, _) =>
+            onRequest: (request, requestBody) =>
             {
                 requests.Add((
                     request.Method.Method,
                     request.RequestUri?.ToString() ?? string.Empty,
+                    requestBody,
                     request.Headers.TryGetValues("Ocp-Apim-Subscription-Key", out var values) ? values.SingleOrDefault() : null));
             },
             responses:
             [
                 CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/order-exists.json", "OK"),
-                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/patched.json", "OK")
+                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/orderlines-created.json", "OK")
             ]);
 
         await using var serviceProvider = TestServiceProviderFactory.Create(
@@ -147,16 +148,21 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
             CreateClaimCheckRequest(FlowExecutionKeys.MovuIdOrderLines, "idoc.xml"),
-            CreateMetadata("movu-patch"),
+            CreateMetadata("movu-post-orderlines"),
             CancellationToken.None);
 
         var result = outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
-        result.ResponsePayload.Should().Contain(@"""patched"":true");
-        requests.Select(r => r.Method).Should().Equal("GET", "PATCH");
+        result.ResponsePayload.Should().Contain(@"""orderLinesCreated"":true");
+        requests.Select(r => r.Method).Should().Equal("GET", "POST");
         requests.Select(r => r.Url).Should().Equal(
             $"{MovuOrdersBaseUrl}/I-TO-12345",
-            $"{MovuOrdersBaseUrl}/I-TO-12345");
+            $"{MovuOrdersBaseUrl}/I-TO-12345/orderlines");
         requests.Should().OnlyContain(r => r.SubscriptionKey == "test-subscription-key");
+
+        using var orderLinesPayload = JsonDocument.Parse(requests[1].Body!);
+        orderLinesPayload.RootElement.ValueKind.Should().Be(JsonValueKind.Array);
+        orderLinesPayload.RootElement[0].GetProperty("barcodes").ValueKind.Should().Be(JsonValueKind.Array);
+        orderLinesPayload.RootElement[0].GetProperty("barcodes")[0].GetString().Should().Be("HU-IN-001");
     }
 
     [Fact]
@@ -194,7 +200,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
     }
 
     [Fact]
-    public async Task ExecuteAsync_Should_Patch_After_Post_Conflict_When_Order_Was_Created_In_Parallel()
+    public async Task ExecuteAsync_Should_Fail_When_Create_Order_Returns_Conflict()
     {
         var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"));
         var blobStorageGateway = new InMemoryBlobStorageGateway();
@@ -206,8 +212,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
             responses:
             [
                 CreateJsonResponse(HttpStatusCode.NotFound, "Fixtures/Outputs/http/movu/not-found.json", "Not Found"),
-                CreateJsonResponse(HttpStatusCode.Conflict, "Fixtures/Outputs/http/movu/already-exists.json", "Conflict"),
-                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/patched-after-conflict.json", "OK")
+                CreateJsonResponse(HttpStatusCode.Conflict, "Fixtures/Outputs/http/movu/already-exists.json", "Conflict")
             ]);
 
         await using var serviceProvider = TestServiceProviderFactory.Create(
@@ -215,18 +220,18 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
             httpClientFactory: httpClientFactory);
 
         var executionService = ResolveExecutionService(serviceProvider);
-        var outcome = await executionService.ExecuteAsync(
+        var action = async () => await executionService.ExecuteAsync(
             CreateClaimCheckRequest(FlowExecutionKeys.MovuIdOrderLines, "idoc.xml"),
-            CreateMetadata("movu-patch-after-conflict"),
+            CreateMetadata("movu-create-conflict"),
             CancellationToken.None);
 
-        var result = outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
-        result.ResponsePayload.Should().Contain(@"""patchedAfterConflict"":true");
-        requests.Select(r => r.Method).Should().Equal("GET", "POST", "PATCH");
+        var exception = await action.Should().ThrowAsync<FlowExecutionException>();
+        exception.Which.Message.Should().Contain("409");
+
+        requests.Select(r => r.Method).Should().Equal("GET", "POST");
         requests.Select(r => r.Url).Should().Equal(
             $"{MovuOrdersBaseUrl}/I-TO-12345",
-            MovuOrdersBaseUrl,
-            $"{MovuOrdersBaseUrl}/I-TO-12345");
+            MovuOrdersBaseUrl);
     }
 
     [Theory]
@@ -244,7 +249,11 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         string? capturedRequestBody = null;
         var httpClientFactory = CreateHttpClientFactory(
             onRequest: (_, requestBody) => capturedRequestBody = requestBody,
-            responses: [CreateResponse(HttpStatusCode.OK, "Created")]);
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.NotFound, "Fixtures/Outputs/http/movu/not-found.json", "Not Found"),
+                CreateResponse(HttpStatusCode.Created, "Created")
+            ]);
 
         await using var serviceProvider = TestServiceProviderFactory.Create(
             blobStorageGateway,
@@ -263,6 +272,11 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         var storageProfile = payloadDocument.RootElement
             .GetProperty("orderLines")[0]
             .GetProperty("storageProfile");
+        payloadDocument.RootElement
+            .GetProperty("orderLines")[0]
+            .GetProperty("barcodes")[0]
+            .GetString()
+            .Should().Be("HU-IN-001");
 
         if (expectQuantity)
         {
@@ -283,7 +297,11 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         string? capturedRequestBody = null;
         var httpClientFactory = CreateHttpClientFactory(
             onRequest: (_, requestBody) => capturedRequestBody = requestBody,
-            responses: [CreateResponse(HttpStatusCode.OK, "Created")]);
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.NotFound, "Fixtures/Outputs/http/movu/not-found.json", "Not Found"),
+                CreateResponse(HttpStatusCode.Created, "Created")
+            ]);
 
         await using var serviceProvider = TestServiceProviderFactory.Create(
             blobStorageGateway,
