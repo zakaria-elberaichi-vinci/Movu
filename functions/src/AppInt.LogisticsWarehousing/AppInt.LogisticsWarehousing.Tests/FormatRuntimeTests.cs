@@ -1,5 +1,4 @@
-using AppInt.LogisticsWarehousing.Resources.Formats;
-using AppInt.LogisticsWarehousing.Resources.Services;
+using AppInt.LogisticsWarehousing.FlowPlatform.Formats;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
 using System.Xml.Linq;

@@ -1,18 +1,16 @@
 using System.Globalization;
 using System.Text.Json;
 using System.Xml.Linq;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Common;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
-using AppInt.LogisticsWarehousing.Resources.Abstractions;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
-using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.Resources.Models;
-using AppInt.LogisticsWarehousing.Resources.Services;
+using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
@@ -27,12 +25,12 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
     IOptions<MapperStorageOptions> storageOptions)
     : FlowInputHandlerBase<ZsaldiRequestIdoc, MovuHandlingUnitsZsaldiFlowResult>
 {
-    private const string MessageType = "ZSALDI", BasicType = "ZSALDI", DefaultBusinessFlow = "bemovu1120";
+    private const string MessageType = "ZSALDI01", BasicType = "ZSALDI", DefaultBusinessFlow = "bemovu1120";
 
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
 
     public override string FlowKey => FlowExecutionKeys.MovuHandlingUnitsZsaldi;
-    public override string DisplayName => "Map Movu handling units to SAP ZSALDI inventory record";
+    public override string DisplayName => "Map Movu handling units to SAP ZSALDI01 inventory record";
     public override string Version => "1.0.0";
 
     public override async Task<MovuHandlingUnitsZsaldiFlowResult> HandleAsync(ZsaldiRequestIdoc idoc, FlowExecutionContext context, CancellationToken cancellationToken)
@@ -44,7 +42,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         TraceInputReceived(context, requestedHandlingUnitId, queryMode);
 
         var records = await FetchAndMapHandlingUnitsAsync(requestedHandlingUnitId, queryMode, context, cancellationToken);
-        context.AddTrace("Mapping Movu handling units to SAP ZSALDI XML");
+        context.AddTrace("Mapping Movu handling units to SAP ZSALDI01 XML");
         TraceMappingComplete(context, records, queryMode, requestedHandlingUnitId);
 
         var (claimCheckReference, claimCheckFullFilePath) = await UploadResultAsync(records, executedAtUtc, context, cancellationToken);
@@ -63,10 +61,10 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         TraceFetchStarted(context, queryMode);
         var queryResponse = string.IsNullOrWhiteSpace(handlingUnitId)
             ? await apiClient.GetHandlingUnitsAsync(cancellationToken)
-            : await apiClient.GetHandlingUnitByIdAsync(handlingUnitId!, cancellationToken);
+            : await apiClient.GetHandlingUnitByIdAsync(handlingUnitId, cancellationToken);
 
         TraceFetchCompleted(context, queryResponse, queryMode);
-        return ParseHandlingUnitRecords(queryResponse.ResponseBody ?? string.Empty);
+        return ParseHandlingUnitRecords(queryResponse.ResponseBody);
     }
 
     private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadResultAsync(List<HandlingUnitRecord> records, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
@@ -75,8 +73,9 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         var serializedXml = xmlDocument.ToString(SaveOptions.DisableFormatting);
 
         var sourceFileName = MovuFlowHelper.ResolveSourceFileName(context);
+        var fileFriendlyFlowKey = MovuFlowHelper.GetFileFriendlyFlowKey(FlowKey);
         var storageAccount = _storageOptions.DefaultAccountName ?? throw new InvalidOperationException("Claim check storage account must be configured.");
-        var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(storageAccount, MovuFlowHelper.ClaimCheckContainerName, FlowKey, executedAtUtc, sourceFileName, MovuFlowHelper.ClaimCheckFolderPathPattern, MovuFlowHelper.ClaimCheckFileNamePattern, MovuFlowHelper.ClaimCheckFileExtension);
+        var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(storageAccount, MovuFlowHelper.ClaimCheckContainerName, fileFriendlyFlowKey, executedAtUtc, sourceFileName, MovuFlowHelper.ClaimCheckFolderPathPattern, MovuFlowHelper.ClaimCheckFileNamePattern, MovuFlowHelper.ClaimCheckFileExtension);
 
         TraceUploadStarted(context, claimCheckTarget);
         var claimCheckReference = await blobStorageGateway.WriteTextAsync(claimCheckTarget, MovuFlowHelper.ClaimCheckFileExtension, serializedXml, "application/xml", cancellationToken);
@@ -123,7 +122,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         {
             ["statusCode"] = ((int)response.StatusCode).ToString(),
             ["queryMode"] = queryMode,
-            ["responseLength"] = response.ResponseBody?.Length.ToString(CultureInfo.InvariantCulture) ?? "0"
+            ["responseLength"] = response.ResponseBody.Length.ToString(CultureInfo.InvariantCulture)
         });
 
     private static void TraceMappingComplete(FlowExecutionContext context, List<HandlingUnitRecord> records, string queryMode, string? handlingUnitId)

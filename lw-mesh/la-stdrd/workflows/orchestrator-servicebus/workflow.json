@@ -108,7 +108,7 @@
               "actions": {
                 "ComposeEngineDispatchMessage": {
                   "type": "Compose",
-                  "description": "Builds the standard engine message with correlationId, flowKey, and input.contentData for the engine topic.",
+                  "description": "Builds the standard engine message with correlationId, flowKey, and input.contentData for queue-based engine processing.",
                   "inputs": {
                     "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
                     "flowKey": "@body('ParseFlowLookupResponse')?['flow']?['flowKey']",
@@ -117,67 +117,98 @@
                     }
                   }
                 },
-                "DispatchEngineServiceBusMessage": {
-                  "type": "ServiceProvider",
+                "ComposeEngineRoutingMetadata": {
+                  "type": "Compose",
+                  "description": "Resolves queue-based engine routing metadata; prefers explicit queueName/targetEngine and falls back to legacy action metadata for compatibility.",
                   "inputs": {
-                    "parameters": {
-                      "entityName": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['topicName']",
-                      "message": {
-                        "contentData": "@string(outputs('ComposeEngineDispatchMessage'))",
-                        "contentType": "application/json",
-                        "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']",
-                        "messageId": "@guid()",
-                        "label": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['label']",
-                        "userProperties": {
-                          "domain": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['domain']",
-                          "action": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['action']",
-                          "service": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['service']",
-                          "version": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['userProperties']?['version']",
-                          "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']"
-                        }
-                      }
-                    },
-                    "serviceProviderConfiguration": {
-                      "connectionName": "serviceBus",
-                      "operationId": "sendMessage",
-                      "serviceProviderId": "/serviceProviders/serviceBus"
-                    }
+                    "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']",
+                    "targetEngine": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['targetEngine']",
+                    "entityName": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['queueName']"
                   },
                   "runAfter": {
                     "ComposeEngineDispatchMessage": ["SUCCEEDED"]
                   }
                 },
-                "PublishOrchestratorSuccessEvent": {
-                  "type": "ServiceProvider",
-                  "inputs": {
-                    "parameters": {
-                      "events": [
-                        {
-                          "data": {
-                            "businessFlow": "@{appsetting('businessFlow')}",
-                            "correlationId": "@{outputs('ComposeEngineDispatchMessage')?['correlationId']}",
-                            "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
-                            "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
-                            "runid": "@{workflow()['run']['name']}",
-                            "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
-                            "workflow": "@{workflow()['name']}"
-                          },
-                          "dataVersion": "1",
-                          "eventType": "Trigger Successful",
-                          "id": "@{guid()}",
-                          "metadataVersion": "1",
-                          "subject": "eventgridtrigger"
+                "ValidateEngineRoutingTarget": {
+                  "type": "If",
+                  "description": "Stops the run when no queue target can be resolved for engine routing.",
+                  "expression": "@or(empty(outputs('ComposeEngineRoutingMetadata')?['targetEngine']), empty(outputs('ComposeEngineRoutingMetadata')?['entityName']))",
+                  "actions": {
+                    "TerminateEngineRoutingTargetMissing": {
+                      "type": "Terminate",
+                      "inputs": {
+                        "runStatus": "Failed",
+                        "runError": {
+                          "code": "ENGINE_ROUTE_NOT_FOUND",
+                          "message": "No target engine queue was resolved for the selected flow."
                         }
-                      ]
-                    },
-                    "serviceProviderConfiguration": {
-                      "connectionName": "eventGridPublish",
-                      "operationId": "publishEvents",
-                      "serviceProviderId": "/serviceProviders/eventGridPublisher"
+                      }
+                    }
+                  },
+                  "else": {
+                    "actions": {
+                      "DispatchEngineServiceBusMessage": {
+                        "type": "ServiceProvider",
+                        "inputs": {
+                          "parameters": {
+                            "entityName": "@outputs('ComposeEngineRoutingMetadata')?['entityName']",
+                            "message": {
+                              "contentData": "@string(outputs('ComposeEngineDispatchMessage'))",
+                              "contentType": "application/json",
+                              "correlationId": "@outputs('ComposeEngineRoutingMetadata')?['correlationId']",
+                              "messageId": "@guid()",
+                              "label": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['label']",
+                              "userProperties": {
+                                "targetEngine": "@outputs('ComposeEngineRoutingMetadata')?['targetEngine']",
+                                "correlationId": "@outputs('ComposeEngineRoutingMetadata')?['correlationId']",
+                                "flowKey": "@outputs('ComposeEngineDispatchMessage')?['flowKey']"
+                              }
+                            }
+                          },
+                          "serviceProviderConfiguration": {
+                            "connectionName": "serviceBus",
+                            "operationId": "sendMessage",
+                            "serviceProviderId": "/serviceProviders/serviceBus"
+                          }
+                        }
+                      },
+                      "PublishOrchestratorSuccessEvent": {
+                        "type": "ServiceProvider",
+                        "inputs": {
+                          "parameters": {
+                            "events": [
+                              {
+                                "data": {
+                                  "businessFlow": "@{appsetting('businessFlow')}",
+                                  "correlationId": "@{outputs('ComposeEngineDispatchMessage')?['correlationId']}",
+                                  "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
+                                  "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
+                                  "runid": "@{workflow()['run']['name']}",
+                                  "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
+                                  "workflow": "@{workflow()['name']}"
+                                },
+                                "dataVersion": "1",
+                                "eventType": "Trigger Successful",
+                                "id": "@{guid()}",
+                                "metadataVersion": "1",
+                                "subject": "eventgridtrigger"
+                              }
+                            ]
+                          },
+                          "serviceProviderConfiguration": {
+                            "connectionName": "eventGridPublish",
+                            "operationId": "publishEvents",
+                            "serviceProviderId": "/serviceProviders/eventGridPublisher"
+                          }
+                        },
+                        "runAfter": {
+                          "DispatchEngineServiceBusMessage": ["SUCCEEDED"]
+                        }
+                      }
                     }
                   },
                   "runAfter": {
-                    "DispatchEngineServiceBusMessage": ["SUCCEEDED"]
+                    "ComposeEngineRoutingMetadata": ["SUCCEEDED"]
                   }
                 }
               }
@@ -232,7 +263,11 @@
               }
             },
             "runAfter": {
-              "PublishOrchestratorErrorEvent": ["SUCCEEDED", "FAILED", "TIMEDOUT"]
+              "PublishOrchestratorErrorEvent": [
+                "SUCCEEDED",
+                "FAILED",
+                "TIMEDOUT"
+              ]
             }
           }
         },

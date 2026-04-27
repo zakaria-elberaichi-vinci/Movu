@@ -77,18 +77,18 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     businessFlow: businessFlow
     cosmosLogicAppName: catalog.outputs.cosmosDb.cosmosLogicApp.name
     cosmosLogicAppResourceGroupName: catalog.outputs.cosmosDb.cosmosLogicApp.resourceGroupName
-    engineTopicName: serviceBusMesh.outputs.engineTopicName
     flowInputStorageAccountName: flowInputStorageAccountName
     keyVaultName: catalog.outputs.keyVault.primary.name
     legacyKeyVaultName: catalog.outputs.keyVault.legacy.name
     location: location
     logicAppNameSuffix: logicAppResources.nameSuffix
-    movuEngineInboundSubscriptionName: serviceBusMesh.outputs.movuEngineInboundSubscriptionName
-    movuEngineOutboundSubscriptionName: serviceBusMesh.outputs.movuEngineOutboundSubscriptionName
+    movuEngineInboundQueueName: serviceBusMesh.outputs.movuEngineInboundQueueName
+    movuEngineOutboundQueueName: serviceBusMesh.outputs.movuEngineOutboundQueueName
     orchestratorSubscriptionName: serviceBusMesh.outputs.orchestratorSubscriptionName
     orchestratorTopicName: serviceBusMesh.outputs.orchestratorTopicName
     flowExecuteFunctionAppName: functionAppName
     flowExecuteFunctionResourceGroupName: functionAppResourceGroupName
+    flowExecuteFunctionName: 'ExecuteFlowFunction'
     flowExecuteFunctionRoute: 'flows/execute'
     resourceInfix: catalog.outputs.infra.naming.infix
     storageAccountName: storageAccount.outputs.name

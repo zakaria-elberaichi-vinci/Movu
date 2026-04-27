@@ -1,17 +1,15 @@
 using System.Xml.Linq;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
-using AppInt.LogisticsWarehousing.Resources.Abstractions;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
-using AppInt.LogisticsWarehousing.Resources.Interfaces;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Common;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Inbound;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
-using AppInt.LogisticsWarehousing.Resources.Models;
-using AppInt.LogisticsWarehousing.Resources.Services;
-using AppInt.LogisticsWarehousing.Resources.Transformations;
+using AppInt.LogisticsWarehousing.FlowPlatform.Services;
+using AppInt.LogisticsWarehousing.FlowPlatform.Transformations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
@@ -79,8 +77,9 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         var serializedIdocXml = idocDocument.ToString(SaveOptions.DisableFormatting);
 
         var sourceFileName = MovuFlowHelper.ResolveSourceFileName(context);
+        var fileFriendlyFlowKey = MovuFlowHelper.GetFileFriendlyFlowKey(FlowKey);
         var storageAccount = _storageOptions.DefaultAccountName ?? throw new InvalidOperationException("Claim check storage account must be configured.");
-        var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(storageAccount, MovuFlowHelper.ClaimCheckContainerName, FlowKey, executedAtUtc, sourceFileName, MovuFlowHelper.ClaimCheckFolderPathPattern, MovuFlowHelper.ClaimCheckFileNamePattern, MovuFlowHelper.ClaimCheckFileExtension);
+        var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(storageAccount, MovuFlowHelper.ClaimCheckContainerName, fileFriendlyFlowKey, executedAtUtc, sourceFileName, MovuFlowHelper.ClaimCheckFolderPathPattern, MovuFlowHelper.ClaimCheckFileNamePattern, MovuFlowHelper.ClaimCheckFileExtension);
 
         TraceUploadStarted(context, claimCheckTarget);
         var claimCheckReference = await blobStorageGateway.WriteTextAsync(claimCheckTarget, MovuFlowHelper.ClaimCheckFileExtension, serializedIdocXml, "application/xml", cancellationToken);
@@ -148,7 +147,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
 
     private static IEnumerable<WebhookNotification> EnumerateNotifications(WebhookNotificationEnvelope input)
     {
-        if (input.Notifications is { Count: > 0 }) { foreach (var notification in input.Notifications) if (notification is not null) yield return notification; yield break; }
+        if (input.Notifications is { Count: > 0 }) { foreach (var notification in input.Notifications) yield return notification; yield break; }
         if (!string.IsNullOrWhiteSpace(input.NotificationsType) || !string.IsNullOrWhiteSpace(input.NotificationType) || input.Payload is not null)
             yield return new WebhookNotification { NotificationsType = input.NotificationsType ?? input.NotificationType, NotificationsId = input.NotificationsId ?? input.NotificationId, TimeStamp = input.TimeStamp, ContextType = input.ContextType, Payload = input.Payload };
     }

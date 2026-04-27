@@ -1,11 +1,9 @@
 using System.Text.Json;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
-using AppInt.LogisticsWarehousing.FlowExecutors.Services;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
-using AppInt.LogisticsWarehousing.Resources.Models;
-using AppInt.LogisticsWarehousing.Resources.Serialization;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Services;
+using AppInt.LogisticsWarehousing.FlowPlatform.Serialization;
 using FluentAssertions;
 
 namespace AppInt.LogisticsWarehousing.Tests;

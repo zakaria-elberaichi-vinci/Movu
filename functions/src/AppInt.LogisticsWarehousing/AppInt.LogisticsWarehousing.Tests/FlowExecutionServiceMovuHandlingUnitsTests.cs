@@ -1,13 +1,11 @@
 using System.Net;
 using System.Text.Json;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Exceptions;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
-using AppInt.LogisticsWarehousing.FlowExecutors.Services;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
-using AppInt.LogisticsWarehousing.Resources.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Services;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
 
@@ -75,6 +73,7 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
             "Received SAP IDOC input",
             "Mapping SAP WMMBXY IDOC to Movu handling unit storage profile updates",
             "Mapped SAP WMMBXY IDOC to Movu handling unit storage profile updates");
+        outcome.Traces.Select(trace => trace.Message).Should().Contain("Mapped handling unit storage profile payload written to blob storage");
         outcome.Traces.Should().Contain(trace => trace.Level == "Warning" && trace.Message.Contains("Skipped WMMBXY segment"));
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041617");
@@ -114,6 +113,8 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMMBID02");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile);
+        response.Traces.Select(trace => trace.Message).Should().Contain("Mapped handling unit storage profile payload written to blob storage");
+        response.Traces.Select(trace => trace.Message).Should().Contain("Mapped payload claim-check is available for troubleshooting");
     }
 
     [Theory]
@@ -160,9 +161,10 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
 
         var result = outcome.Result.Should().BeOfType<MovuHandlingUnitsZsaldiFlowResult>().Subject;
         result.Success.Should().BeTrue();
-        result.MessageType.Should().Be("ZSALDI");
+        result.MessageType.Should().Be("ZSALDI01");
         result.RecordCount.Should().Be(expectedRecordCount);
         result.Content.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{result.ExecutedAtUtc:yyyyMMdd}/");
+        result.Content.BlobFileName.Should().Contain("movu_handlingunits_zsaldi_");
         result.Content.BlobFileName.Should().EndWith(".xml");
 
         outcome.ServiceBusProperties.Should().BeEquivalentTo(new ServiceBusProperties(
@@ -171,7 +173,7 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
             "IDocAsync",
             "1.0",
             "sbst-pubsub-app-integration-dev01",
-            "ZSALDI"));
+            "ZSALDI01"));
 
         requests.Select(r => r.Method).Should().Equal("GET");
         requests.Select(r => r.Url).Should().Equal($"{MovuHandlingUnitsBaseUrl}{expectedEndpointSuffix}");
@@ -202,4 +204,5 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType6").WhoseValue.Should().Be("handlingUnitId");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be(expectedHandlingUnitId);
     }
+
 }

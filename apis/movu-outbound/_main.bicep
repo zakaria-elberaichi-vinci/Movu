@@ -5,8 +5,8 @@ param keyVaultName string
 param identity object
 param backendsConfig array
 param namedValuesConfig array
-param subscriptionKeyVaultName string = ''
-param subscriptionKeySecretName string = 'movu-apim-subscription-key'
+param subscriptionKeyVaultName string
+param subscriptionKeySecretName string = 'movu-outbound-apim-subscription-key'
 
 resource existingApimService 'Microsoft.ApiManagement/service@2021-04-01-preview' existing = {
   name: apimServiceName

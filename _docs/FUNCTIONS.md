@@ -137,5 +137,6 @@ When the Function App is running locally, the API is available through:
 
 - The platform is flow-oriented and no longer contains a separate mapping execution path.
 - The function reads input from Blob Storage when a blob reference is supplied and writes transformed output back to Blob Storage for the executing flow.
+- Detailed production change playbooks (mapping updates, service bus return changes, tracked properties, logic app contract alignment, troubleshooting) are documented in `docs/FUNCTION_DEVELOPER_GUIDE.md`.
 - Runtime/setup context and handler typing status are documented in `docs/FLOW_PLATFORM_CONTEXT.md`.
 - Intern onboarding guide for creating a base64 XML -> typed PIM flow is documented in `docs/PIM_FLOW_EXECUTION_GUIDE.md`.

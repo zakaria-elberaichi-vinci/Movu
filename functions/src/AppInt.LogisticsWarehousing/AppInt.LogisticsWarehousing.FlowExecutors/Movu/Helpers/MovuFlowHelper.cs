@@ -1,17 +1,23 @@
 using System.Globalization;
+using System.Text.RegularExpressions;
+using System.Text.Json;
 using System.Xml.Linq;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Services;
 using Microsoft.Extensions.Configuration;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 
 public static class MovuFlowHelper
 {
+    private static readonly Regex NonAlphaNumericRegex = new("[^A-Za-z0-9]+", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
     public const string IntegrationTopicPrefix = "sbst-pubsub-app-integration-";
     public const string ClaimCheckContainerName = "movu-flow";
     public const string ClaimCheckFolderPathPattern = "{utcNow:yyyyMMdd}";
-    public const string ClaimCheckFileNamePattern = "{guid:N}_{sourceFileNameWithoutExtension}";
+    public const string ClaimCheckFileNamePattern = "{flowKey}_{guid:N}_{sourceFileNameWithoutExtension}";
     public const string ClaimCheckFileExtension = ".xml";
     public const string SourceFileNameMetadataKey = "sourceFileName";
 
@@ -54,6 +60,19 @@ public static class MovuFlowHelper
         return string.IsNullOrWhiteSpace(businessFlow) ? defaultValue : businessFlow;
     }
 
+    public static string GetFileFriendlyFlowKey(string flowKey)
+    {
+        if (string.IsNullOrWhiteSpace(flowKey))
+        {
+            return "flow";
+        }
+
+        var collapsed = NonAlphaNumericRegex.Replace(flowKey.Trim(), "_").Trim('_');
+        return string.IsNullOrWhiteSpace(collapsed)
+            ? "flow"
+            : collapsed.ToLowerInvariant();
+    }
+
     public static string EnsureLeadingSlash(string? fullFilePath) => string.IsNullOrWhiteSpace(fullFilePath) ? "/" : fullFilePath.StartsWith('/') ? fullFilePath : $"/{fullFilePath}";
 
     public static DateTimeOffset? ParseSapDate(string? value)
@@ -74,4 +93,69 @@ public static class MovuFlowHelper
 
     public static string FormatSapDateTime(DateTimeOffset value) =>
         value.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
+
+    public static JsonElement? TryParseJsonElement(string? value)
+    {
+        if (string.IsNullOrWhiteSpace(value))
+        {
+            return null;
+        }
+
+        try
+        {
+            using var document = JsonDocument.Parse(value);
+            return document.RootElement.Clone();
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
+    }
+
+    public static async Task<(BlobStorageReference Reference, string FullFilePath)> UploadMappedPayloadClaimCheckAsync(
+        IBlobStorageGateway blobStorageGateway,
+        MapperStorageOptions storageOptions,
+        FlowExecutionContext context,
+        string flowKey,
+        DateTimeOffset executedAtUtc,
+        string payload,
+        string fileExtension,
+        string contentType,
+        string startedTraceMessage,
+        string completedTraceMessage,
+        CancellationToken cancellationToken)
+    {
+        var sourceFileName = ResolveSourceFileName(context);
+        var fileFriendlyFlowKey = GetFileFriendlyFlowKey(flowKey);
+        var storageAccount = storageOptions.DefaultAccountName ?? throw new InvalidOperationException("Claim check storage account must be configured.");
+
+        var claimCheckTarget = BlobStoragePathBuilder.BuildClaimCheckReference(
+            storageAccount,
+            ClaimCheckContainerName,
+            fileFriendlyFlowKey,
+            executedAtUtc,
+            sourceFileName,
+            ClaimCheckFolderPathPattern,
+            ClaimCheckFileNamePattern,
+            fileExtension);
+
+        context.AddTrace(startedTraceMessage, data: new Dictionary<string, string>
+        {
+            ["accountName"] = claimCheckTarget.AccountName ?? string.Empty,
+            ["container"] = claimCheckTarget.Container ?? string.Empty,
+            ["folderPath"] = claimCheckTarget.FolderPath ?? string.Empty,
+            ["fileName"] = claimCheckTarget.FileName ?? string.Empty
+        });
+
+        var claimCheckReference = await blobStorageGateway.WriteTextAsync(claimCheckTarget, fileExtension, payload, contentType, cancellationToken);
+        var claimCheckFullFilePath = EnsureLeadingSlash(claimCheckReference.FullFilePath);
+
+        context.AddTrace(completedTraceMessage, data: new Dictionary<string, string>
+        {
+            ["blobFilePath"] = claimCheckFullFilePath,
+            ["blobFileName"] = claimCheckReference.FileName ?? string.Empty
+        });
+
+        return (claimCheckReference, claimCheckFullFilePath);
+    }
 }

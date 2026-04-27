@@ -1,12 +1,10 @@
 using System.Text.Json;
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
-using AppInt.LogisticsWarehousing.FlowExecutors.Services;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
-using AppInt.LogisticsWarehousing.Resources.Models;
-using AppInt.LogisticsWarehousing.Resources.Serialization;
+using AppInt.LogisticsWarehousing.FlowPlatform.Services;
+using AppInt.LogisticsWarehousing.FlowPlatform.Serialization;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
 
@@ -55,6 +53,7 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
         result.IdocXml.Should().Contain(expectedXmlFragment1);
         result.IdocXml.Should().Contain(expectedXmlFragment2);
         result.Content.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{result.ExecutedAtUtc:yyyyMMdd}/");
+        result.Content.BlobFileName.Should().Contain("movu_wmtoco_to_sap_wmtoco_");
         result.Content.BlobFileName.Should().EndWith(".xml");
         result.Content.BusinessFlow.Should().Be("bemovu1120");
 
@@ -231,4 +230,5 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
         result.IdocXml.Should().Contain("<TANUM>4500098765</TANUM>");
         result.IdocXml.Should().NotContain("<TANUM>TO-4500098765</TANUM>");
     }
+
 }

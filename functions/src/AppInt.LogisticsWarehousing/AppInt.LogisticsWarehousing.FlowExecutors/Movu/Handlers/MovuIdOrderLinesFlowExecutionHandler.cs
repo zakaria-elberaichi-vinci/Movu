@@ -1,15 +1,15 @@
-using AppInt.LogisticsWarehousing.FlowExecutors.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
-using AppInt.LogisticsWarehousing.Resources.Abstractions;
-using AppInt.LogisticsWarehousing.Resources.Helpers;
-using AppInt.LogisticsWarehousing.FlowExecutors.Models;
+using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
+using AppInt.LogisticsWarehousing.FlowPlatform.Helpers;
+using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
+using AppInt.LogisticsWarehousing.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
-using AppInt.LogisticsWarehousing.Resources.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
+using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 
@@ -19,9 +19,13 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
 /// </summary>
 public sealed class MovuIdOrderLinesFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
+    IBlobStorageGateway blobStorageGateway,
+    IOptions<MapperStorageOptions> storageOptions,
     ILogger<MovuIdOrderLinesFlowExecutionHandler> logger)
     : FlowInputHandlerBase<Zwmtoid01EwmsIdoc, MovuIdOrderLinesFlowResult>
 {
+    private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
+
     public override string FlowKey => FlowExecutionKeys.MovuIdOrderLines;
     public override string DisplayName => "Map SAP IDOC to Movu Order";
     public override string Version => "1.0.0";
@@ -34,15 +38,41 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         TraceInputReceived(context);
 
         var movuOrder = MapIdocToMovuOrder(idoc, context);
+        WarnIfMultipleOrderLines(movuOrder, context);
         var requestBody = MovuJsonSerializer.Serialize(movuOrder);
         TraceOrderMapped(context, movuOrder, requestBody);
+        var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
+            blobStorageGateway,
+            _storageOptions,
+            context,
+            FlowKey,
+            requestedAt,
+            requestBody,
+            ".json",
+            "application/json",
+            "Sending mapped Movu order payload to blob storage",
+            "Mapped Movu order payload written to blob storage",
+            cancellationToken);
+        TraceClaimCheckReference(context, claimCheckReference.FileName, claimCheckFullFilePath);
 
-        var upsertResponse = await SendToMovuAsync(movuOrder, requestBody, context, cancellationToken);
+        var upsertResponse = await SendToMovuAsync(
+            movuOrder,
+            requestBody,
+            claimCheckReference.FileName,
+            claimCheckFullFilePath,
+            context,
+            cancellationToken);
 
         return BuildResult(requestedAt, movuOrder, requestBody, upsertResponse);
     }
 
-    private async Task<MovuApiResponse> SendToMovuAsync(MovuOrder movuOrder, string requestBody, FlowExecutionContext context, CancellationToken cancellationToken)
+    private async Task<MovuApiResponse> SendToMovuAsync(
+        MovuOrder movuOrder,
+        string requestBody,
+        string? claimCheckFileName,
+        string claimCheckFullFilePath,
+        FlowExecutionContext context,
+        CancellationToken cancellationToken)
     {
         context.AddTrace("Sending request to Movu outbound API via APIM");
         try
@@ -64,6 +94,15 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
                 ["orderId"] = movuOrder.Id ?? string.Empty,
                 ["error"] = exception.Message
             });
+            context.AddTrace("Mapped payload claim-check is available for troubleshooting", level: "Error", data: new Dictionary<string, string>
+            {
+                ["blobFilePath"] = claimCheckFullFilePath,
+                ["blobFileName"] = claimCheckFileName ?? string.Empty
+            });
+            logger.LogError(
+                "Mapped payload claim-check available for failed order {OrderId}: {BlobFilePath}",
+                movuOrder.Id,
+                claimCheckFullFilePath);
             throw;
         }
     }
@@ -75,7 +114,9 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             OrderLineCount: movuOrder.OrderLines?.Count ?? 0,
             RequestPayload: requestBody,
             ResponsePayload: upsertResponse.ResponseBody,
-            ExecutedAtUtc: requestedAt);
+            ExecutedAtUtc: requestedAt,
+            RequestPayloadJson: MovuFlowHelper.TryParseJsonElement(requestBody),
+            ResponsePayloadJson: MovuFlowHelper.TryParseJsonElement(upsertResponse.ResponseBody));
 
     private static void TraceInputReceived(FlowExecutionContext context)
     {
@@ -89,11 +130,32 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         context.AddTrace("Serialized Movu order to JSON", data: new Dictionary<string, string> { ["jsonLength"] = requestBody.Length.ToString() });
     }
 
+    private static void WarnIfMultipleOrderLines(MovuOrder movuOrder, FlowExecutionContext context)
+    {
+        var orderLines = movuOrder.OrderLines ?? [];
+        if (orderLines.Count > 1)
+        {
+            context.AddTrace(
+                "Mapped order contains multiple order lines while SAP split flow is expected to send one line per order.",
+                level: "Warning",
+                data: new Dictionary<string, string> { ["orderLineCount"] = orderLines.Count.ToString() });
+        }
+    }
+
+    private void TraceClaimCheckReference(FlowExecutionContext context, string? claimCheckFileName, string claimCheckFullFilePath)
+    {
+        context.AddTrace("Mapped payload claim-check reference prepared", data: new Dictionary<string, string>
+        {
+            ["blobFilePath"] = claimCheckFullFilePath,
+            ["blobFileName"] = claimCheckFileName ?? string.Empty
+        });
+        logger.LogInformation("Mapped payload claim-check reference prepared at {BlobFilePath}", claimCheckFullFilePath);
+    }
+
     private static IReadOnlyDictionary<string, string> ExtractTrackedPropertiesFromIdoc(Zwmtoid01EwmsIdoc idoc)
     {
         var controlRecord = idoc.ControlRecord;
         var messageType = MovuFlowHelper.Normalize(controlRecord?.MessageType) ?? string.Empty;
-        var receiverPort = MovuFlowHelper.Normalize(controlRecord?.ReceiverPort) ?? string.Empty;
         var idocType = MovuFlowHelper.Normalize(controlRecord?.IdocType) ?? string.Empty;
         var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
@@ -106,7 +168,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             ["BusinessProcessIdType3"] = "RCVPRN",
             ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
             ["BusinessProcessIdType4"] = "sourceSystem",
-            ["BusinessProcessId5"] = "sap"
+            ["BusinessProcessId4"] = "sap"
         };
     }
 
@@ -124,7 +186,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         var priority = ResolvePriority(hdr, dueValue, orderId);
         var gateHdr = MovuFlowHelper.Normalize(hdr.LgTor);
         var tanum = MovuFlowHelper.Normalize(hdr.TaNum);
-        var mappedLines = lines.Select((line, index) => MapOrderLine(line, tanum, orderType, gateHdr, index)).ToList();
+        var mappedLines = lines.Select(line => MapOrderLine(line, tanum, orderType, gateHdr)).ToList();
 
         context.AddTrace("Mapped IDOC to Movu order", data: new Dictionary<string, string>
         {
@@ -192,15 +254,17 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         return null;
     }
 
-    private MovuOrderLine MapOrderLine(E1LtorI line, string? tanum, string orderType, string? gateHdr, int index)
+    private MovuOrderLine MapOrderLine(E1LtorI line, string? tanum, string orderType, string? gateHdr)
     {
         var toId = $"TO-{tanum}";
         var len = GetAttributeValue(line, "PALLET_LENGTH_CM");
         var wid = GetAttributeValue(line, "PALLET_WIDTH_CM");
         var hei = GetAttributeValue(line, "PALLET_HEIGHT_CM");
+        var destinationStorageUnitNumber = MovuFlowHelper.Normalize(line.NlEnr);
         var huId = ResolveHandlingUnitId(line, orderType);
         var gateValue = MovuFlowHelper.FirstNonEmpty(gateHdr, MovuFlowHelper.Normalize(line.LgTor));
         var storageProfile = ResolveStorageProfile(line, orderType, len, wid, hei);
+        var barcodes = ResolveBarcodes(orderType, destinationStorageUnitNumber);
 
         return new MovuOrderLine
         {
@@ -210,10 +274,22 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             Gate = gateValue,
             CarrierId = null,
             Carriers = new List<object>(),
-            Barcodes = new List<object>(),
+            Barcodes = barcodes,
             StorageProfile = storageProfile,
             CustomProperties = null
         };
+    }
+
+    private static List<object> ResolveBarcodes(string orderType, string? destinationStorageUnitNumber)
+    {
+        if (!string.Equals(orderType, "In", StringComparison.OrdinalIgnoreCase))
+        {
+            return [];
+        }
+
+        return string.IsNullOrWhiteSpace(destinationStorageUnitNumber)
+            ? []
+            : [destinationStorageUnitNumber];
     }
 
     private static string? ResolveHandlingUnitId(E1LtorI line, string orderType)
@@ -253,8 +329,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         var crtyp = MovuFlowHelper.Normalize(line.Z1MovuStcat?.FirstOrDefault()?.MovCrtyp);
         var dimensions = BuildDimensions(line, len, wid, hei);
         var bestBefore = ParseBestBefore(line);
-        var cprop = MovuFlowHelper.Normalize(line.Z1MovuStcat?.FirstOrDefault()?.MovCprop);
-        Dictionary<string, string>? customProps = !string.IsNullOrEmpty(cprop) ? new Dictionary<string, string> { ["MOV_CPROP"] = cprop } : null;
+        var customProps = BuildStorageCustomProperties(line);
 
         return new MovuStorageProfile
         {
@@ -268,6 +343,53 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             Partial = false,
             CustomProperties = customProps
         };
+    }
+
+    private Dictionary<string, object>? BuildStorageCustomProperties(E1LtorI line)
+    {
+        var customProperties = new Dictionary<string, object>(StringComparer.OrdinalIgnoreCase);
+        foreach (var movCprop in (line.Z1MovuStcat ?? [])
+                     .Select(entry => MovuFlowHelper.Normalize(entry.MovCprop))
+                     .Where(value => !string.IsNullOrWhiteSpace(value)))
+        {
+            AddParsedCustomProperties(customProperties, movCprop!);
+        }
+
+        return customProperties.Count == 0 ? null : customProperties;
+    }
+
+    private void AddParsedCustomProperties(Dictionary<string, object> customProperties, string movCprop)
+    {
+        var entries = movCprop.Split(';', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries);
+        foreach (var entry in entries)
+        {
+            var separatorIndex = entry.IndexOf(':');
+            if (separatorIndex <= 0 || separatorIndex == entry.Length - 1)
+            {
+                logger.LogWarning("Skipping MOV_CPROP entry '{MovCprop}' because it is not in 'key:value' format.", entry);
+                continue;
+            }
+
+            var key = entry[..separatorIndex].Trim();
+            var rawValue = entry[(separatorIndex + 1)..].Trim();
+            if (string.IsNullOrWhiteSpace(key))
+            {
+                logger.LogWarning("Skipping MOV_CPROP entry '{MovCprop}' because key is empty.", entry);
+                continue;
+            }
+
+            customProperties[key] = ParseCustomPropertyValue(rawValue);
+        }
+    }
+
+    private static object ParseCustomPropertyValue(string rawValue)
+    {
+        if (bool.TryParse(rawValue, out var boolValue))
+        {
+            return boolValue;
+        }
+
+        return rawValue;
     }
 
     private MovuDimensions BuildDimensions(E1LtorI line, string? len, string? wid, string? hei)
