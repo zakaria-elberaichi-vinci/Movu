@@ -43,6 +43,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
         TraceCancellationRequestMapped(context, cancellationRequest);
 
         var requestPayload = SerializeToXml(idoc);
+        context.StoreArtifact("mappedCancelOrderLineXml", requestPayload, "application/xml");
         TraceSerialization(context, cancellationRequest, requestPayload);
         var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
             blobStorageGateway,
@@ -64,22 +65,19 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
             claimCheckFullFilePath,
             context,
             cancellationToken);
+        context.StoreArtifact("movuCancelOrderLineResponse", cancellationResponse.ResponseBody, "application/json");
         TraceCancellationSuccess(context, cancellationRequest, cancellationResponse);
 
-        return BuildResult(cancellationRequest, requestPayload, cancellationResponse, requestedAt);
+        return BuildResult(cancellationRequest, requestedAt);
     }
 
-    private static MovuCancelOrderLineFlowResult BuildResult(CancellationRequest cancellationRequest, string requestPayload, MovuApiResponse cancellationResponse, DateTimeOffset requestedAt)
+    private static MovuCancelOrderLineFlowResult BuildResult(CancellationRequest cancellationRequest, DateTimeOffset requestedAt)
     {
         return new MovuCancelOrderLineFlowResult(
             Success: true,
             OrderId: cancellationRequest.OrderId,
             OrderLineId: cancellationRequest.OrderLineId,
-            RequestPayload: requestPayload,
-            ResponsePayload: cancellationResponse.ResponseBody,
-            ExecutedAtUtc: requestedAt,
-            RequestPayloadJson: MovuFlowHelper.TryParseJsonElement(requestPayload),
-            ResponsePayloadJson: MovuFlowHelper.TryParseJsonElement(cancellationResponse.ResponseBody));
+            ExecutedAtUtc: requestedAt);
     }
 
     private async Task<MovuApiResponse> SendCancellationAsync(

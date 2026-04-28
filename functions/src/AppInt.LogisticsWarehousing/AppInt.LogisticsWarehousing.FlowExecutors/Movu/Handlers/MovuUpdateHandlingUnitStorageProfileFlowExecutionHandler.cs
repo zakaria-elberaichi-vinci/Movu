@@ -40,6 +40,7 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
         TraceMappingComplete(context, updates);
 
         var requestPayload = MovuJsonSerializer.Serialize(updates);
+        context.StoreArtifact("mappedHandlingUnitStorageProfileUpdates", requestPayload, "application/json");
         var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
             blobStorageGateway,
             _storageOptions,
@@ -54,21 +55,18 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
             cancellationToken);
         TraceClaimCheckReference(context, claimCheckReference.FileName, claimCheckFullFilePath);
         var responses = await ExecutePatchesAsync(updates, requestPayload, claimCheckReference.FileName, claimCheckFullFilePath, context, cancellationToken);
+        var responsePayload = MovuJsonSerializer.Serialize(responses);
+        context.StoreArtifact("movuStorageProfilePatchResponses", responsePayload, "application/json");
 
-        return BuildResult(updates, requestPayload, responses, requestedAt);
+        return BuildResult(updates, requestedAt);
     }
 
-    private static MovuUpdateHandlingUnitStorageProfileFlowResult BuildResult(List<HandlingUnitStorageProfilePatchRequest> updates, string requestPayload, List<HandlingUnitStorageProfilePatchResponse> responses, DateTimeOffset requestedAt)
+    private static MovuUpdateHandlingUnitStorageProfileFlowResult BuildResult(List<HandlingUnitStorageProfilePatchRequest> updates, DateTimeOffset requestedAt)
     {
-        var responsePayload = MovuJsonSerializer.Serialize(responses);
         return new MovuUpdateHandlingUnitStorageProfileFlowResult(
             Success: true,
             UpdatedHandlingUnitCount: updates.Count,
-            RequestPayload: requestPayload,
-            ResponsePayload: responsePayload,
-            ExecutedAtUtc: requestedAt,
-            RequestPayloadJson: MovuFlowHelper.TryParseJsonElement(requestPayload),
-            ResponsePayloadJson: MovuFlowHelper.TryParseJsonElement(responsePayload));
+            ExecutedAtUtc: requestedAt);
     }
 
     private async Task<List<HandlingUnitStorageProfilePatchResponse>> ExecutePatchesAsync(
@@ -98,11 +96,14 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
         CancellationToken cancellationToken)
     {
         var patchBody = MovuJsonSerializer.Serialize(update.StorageProfile);
+        var handlingUnitArtifactKey = MovuFlowHelper.GetFileFriendlyFlowKey(update.HandlingUnitId);
+        context.StoreArtifact( $"movuStorageProfilePatchRequest_{handlingUnitArtifactKey}", patchBody, "application/json");
         context.AddTrace("Sending handling unit storage profile patch to Movu outbound API via APIM", data: new Dictionary<string, string> { ["handlingUnitId"] = update.HandlingUnitId });
 
         try
         {
             var patchResponse = await apiClient.PatchHandlingUnitStorageProfileAsync(update.HandlingUnitId, patchBody, cancellationToken);
+            context.StoreArtifact( $"movuStorageProfilePatchResponse_{handlingUnitArtifactKey}", patchResponse.ResponseBody, "application/json");
             context.AddTrace("Movu handling unit storage profile patch successful", data: new Dictionary<string, string>
             {
                 ["handlingUnitId"] = update.HandlingUnitId,

@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.IO;
+using System.Text.Json;
 using System.Xml;
 using System.Xml.Serialization;
 using AppInt.Common.FlowPlatform.Contracts;
@@ -39,6 +40,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
     {
         var executedAtUtc = DateTimeOffset.UtcNow;
         var notificationTypes = GetNotificationTypes(input);
+        context.StoreArtifact("incomingWebhookPayload", JsonSerializer.Serialize(input), "application/json");
 
         context.SetTrackedProperties(BuildTrackedProperties(notificationTypes));
         
@@ -77,6 +79,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
             IdocData = idocDocuments
         };
         var serializedIdocXml = SerializeWmtocoIdoc(idocDocument);
+        context.StoreArtifact("mappedWmtocoIdocXml", serializedIdocXml, "application/xml");
 
         var sourceFileName = MovuFlowHelper.ResolveSourceFileName(context);
         var fileFriendlyFlowKey = MovuFlowHelper.GetFileFriendlyFlowKey(FlowKey);

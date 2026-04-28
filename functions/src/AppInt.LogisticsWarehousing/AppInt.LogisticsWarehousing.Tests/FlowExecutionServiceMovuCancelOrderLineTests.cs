@@ -51,10 +51,10 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         result.Success.Should().Be(expectedResult.GetProperty("success").GetBoolean());
         result.OrderId.Should().Be(expectedResult.GetProperty("orderId").GetString());
         result.OrderLineId.Should().Be(expectedResult.GetProperty("orderLineId").GetString());
-        result.RequestPayload.Should().Contain("<E1LTCAH>");
-        result.RequestPayload.Should().Contain("<SOLEX>I-TO-0002242283</SOLEX>");
-        result.RequestPayload.Should().Contain("<TANUM>4500098765</TANUM>");
-        result.ResponsePayload.Should().Contain(@"""cancelled"":true");
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateSuccess(outcome, CreateMetadata("movu-cancel-success-response"));
+        response.ArtifactUrls.Should().ContainKey("mappedCancelOrderLineXml");
+        response.ArtifactUrls.Should().ContainKey("movuCancelOrderLineResponse");
 
         requests.Select(r => r.Method).Should().Equal("POST");
         requests.Select(r => r.Url).Should().Equal(

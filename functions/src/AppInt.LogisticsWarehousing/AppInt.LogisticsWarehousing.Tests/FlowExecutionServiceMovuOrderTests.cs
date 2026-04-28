@@ -152,13 +152,12 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
             CancellationToken.None);
 
         var result = outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
-        result.ResponsePayload.Should().Contain(@"""orderLinesCreated"":true");
-        result.RequestPayloadJson.Should().NotBeNull();
-        var requestPayloadJson = result.RequestPayloadJson!.Value;
-        requestPayloadJson.ValueKind.Should().Be(JsonValueKind.Object);
-        requestPayloadJson.TryGetProperty("terminal", out _).Should().BeFalse();
-        requestPayloadJson.TryGetProperty("type", out _).Should().BeFalse();
-        requestPayloadJson.GetProperty("id").GetString().Should().Be("TO-987654321");
+        result.Success.Should().BeTrue();
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateSuccess(outcome, CreateMetadata("movu-post-orderlines-response"));
+        response.ArtifactUrls.Should().ContainKey("mappedMovuOrderPayload");
+        response.ArtifactUrls.Should().ContainKey("movuApiDispatchedRequestPayload");
+        response.ArtifactUrls.Should().ContainKey("movuApiResponse");
         requests.Select(r => r.Method).Should().Equal("GET", "POST");
         requests.Select(r => r.Url).Should().Equal(
             $"{MovuOrdersBaseUrl}/I-TO-12345",
@@ -204,7 +203,10 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
             CancellationToken.None);
 
         var result = outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
-        result.ResponsePayload.Should().Contain(@"""created"":true");
+        result.Success.Should().BeTrue();
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateSuccess(outcome, CreateMetadata("movu-post-response"));
+        response.ArtifactUrls.Should().ContainKey("movuApiResponse");
         requests.Select(r => r.Method).Should().Equal("GET", "POST");
         requests.Select(r => r.Url).Should().Equal(
             $"{MovuOrdersBaseUrl}/I-TO-12345",

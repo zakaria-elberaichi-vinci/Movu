@@ -75,7 +75,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
                 : await apiClient.GetHandlingUnitByIdAsync(handlingUnitId, cancellationToken);
 
             TraceFetchCompleted(context, queryResponse, queryMode);
-            context.StoreArtifact("mouvApiResponse", queryResponse.ResponseBody, "application/json");
+            context.StoreArtifact("movuApiResponse", queryResponse.ResponseBody, "application/json");
             return ParseHandlingUnitRecords(queryResponse.ResponseBody);
         }
         catch (HttpRequestException exception)

@@ -1,4 +1,5 @@
 using System.Text.Json;
+using System.Xml.Linq;
 using AppInt.Common.FlowPlatform.Contracts;
 using AppInt.Common.FlowPlatform.Models;
 using AppInt.Common.FlowPlatform.Services;
@@ -13,13 +14,13 @@ namespace AppInt.LogisticsWarehousing.Tests;
 public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTestBase
 {
     [Theory]
-    [InlineData("movu-wmtoco-orderline-rejected-input.json", "OrderLineRejected", "<E2LTCOX002", "<NLPLA>MOVUREJECT</NLPLA>", "corr-movu-wmtoco-rejected")]
-    [InlineData("movu-wmtoco-orderline-processed-input.json", "OrderLineProcessed", "<E2LCOHU000", "<E2LTCOH003", "corr-movu-wmtoco-processed")]
+    [InlineData("movu-wmtoco-orderline-rejected-input.json", "OrderLineRejected", true, false, "corr-movu-wmtoco-rejected")]
+    [InlineData("movu-wmtoco-orderline-processed-input.json", "OrderLineProcessed", false, true, "corr-movu-wmtoco-processed")]
     public async Task ExecuteAsync_Should_Transform_Movu_Wmtoco_Notification_Fixtures(
         string sourceFileName,
         string expectedNotificationType,
-        string expectedXmlFragment1,
-        string expectedXmlFragment2,
+        bool expectInboundSegment,
+        bool expectOutboundSegments,
         string correlationId)
     {
         var blobStorageGateway = new InMemoryBlobStorageGateway();
@@ -50,8 +51,6 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
         result.Success.Should().BeTrue();
         result.ConfirmationCount.Should().Be(1);
         result.NotificationType.Should().Contain(expectedNotificationType);
-        result.IdocXml.Should().Contain(expectedXmlFragment1);
-        result.IdocXml.Should().Contain(expectedXmlFragment2);
         result.Content.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{result.ExecutedAtUtc:yyyyMMdd}/");
         result.Content.BlobFileName.Should().Contain("movu_wmtoco_to_sap_wmtoco_");
         result.Content.BlobFileName.Should().EndWith(".xml");
@@ -63,6 +62,24 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
             FullFilePath = result.Content.BlobFilePath
         });
         writtenBlob.Should().Be(result.IdocXml);
+
+        var xml = XDocument.Parse(result.IdocXml);
+        var sendNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send");
+        var typesNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750");
+        var idocData = xml.Root?.Element(sendNs + "idocData");
+        idocData.Should().NotBeNull();
+
+        if (expectInboundSegment)
+        {
+            idocData!.Element(typesNs + "E2LTCOX002").Should().NotBeNull();
+            idocData.Element(typesNs + "E2LTCOX002")!.Element(typesNs + "NLPLA")?.Value.Should().Be("MOVUREJECT");
+        }
+
+        if (expectOutboundSegments)
+        {
+            idocData!.Element(typesNs + "E2LCOHU000").Should().NotBeNull();
+            idocData.Element(typesNs + "E2LTCOH003").Should().NotBeNull();
+        }
 
         outcome.Traces.Select(trace => trace.Message).Should().ContainInOrder(
             "Received Movu webhook notification input",
@@ -227,8 +244,17 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
             CancellationToken.None);
 
         var result = outcome.Result.Should().BeOfType<MovuWmtocoToSapWmtocoFlowResult>().Subject;
-        result.IdocXml.Should().Contain("<TANUM>4500098765</TANUM>");
-        result.IdocXml.Should().NotContain("<TANUM>TO-4500098765</TANUM>");
+        var xml = XDocument.Parse(result.IdocXml);
+        var sendNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send");
+        var typesNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750");
+        var tanums = xml.Root?
+            .Element(sendNs + "idocData")?
+            .Descendants(typesNs + "TANUM")
+            .Select(element => element.Value)
+            .ToList() ?? [];
+
+        tanums.Should().Contain("4500098765");
+        tanums.Should().NotContain("TO-4500098765");
     }
 
 }

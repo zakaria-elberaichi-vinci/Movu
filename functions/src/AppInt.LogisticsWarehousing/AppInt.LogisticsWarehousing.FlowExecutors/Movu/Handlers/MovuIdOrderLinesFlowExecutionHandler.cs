@@ -40,6 +40,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         var movuOrder = MapIdocToMovuOrder(idoc, context);
         WarnIfMultipleOrderLines(movuOrder, context);
         var requestBody = MovuJsonSerializer.Serialize(movuOrder);
+        context.StoreArtifact("mappedMovuOrderPayload", requestBody, "application/json");
         TraceOrderMapped(context, movuOrder, requestBody);
         var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
             blobStorageGateway,
@@ -62,8 +63,11 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             claimCheckFullFilePath,
             context,
             cancellationToken);
+        var dispatchedRequestPayload = BuildDispatchedRequestPayload(movuOrder, requestBody, upsertResponse.Action);
+        context.StoreArtifact("movuApiDispatchedRequestPayload", dispatchedRequestPayload, "application/json");
+        context.StoreArtifact("movuApiResponse", upsertResponse.ResponseBody, "application/json");
 
-        return BuildResult(requestedAt, movuOrder, requestBody, upsertResponse);
+        return BuildResult(requestedAt, movuOrder);
     }
 
     private async Task<MovuApiResponse> SendToMovuAsync(
@@ -107,19 +111,13 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         }
     }
 
-    private static MovuIdOrderLinesFlowResult BuildResult(DateTimeOffset requestedAt, MovuOrder movuOrder, string requestBody, MovuApiResponse upsertResponse)
+    private static MovuIdOrderLinesFlowResult BuildResult(DateTimeOffset requestedAt, MovuOrder movuOrder)
     {
-        var dispatchedRequestPayload = BuildDispatchedRequestPayload(movuOrder, requestBody, upsertResponse.Action);
-
         return new(
             Success: true,
             MovuOrderId: movuOrder.Id,
             OrderLineCount: movuOrder.OrderLines?.Count ?? 0,
-            RequestPayload: dispatchedRequestPayload,
-            ResponsePayload: upsertResponse.ResponseBody,
-            ExecutedAtUtc: requestedAt,
-            RequestPayloadJson: MovuFlowHelper.TryParseJsonElement(dispatchedRequestPayload),
-            ResponsePayloadJson: MovuFlowHelper.TryParseJsonElement(upsertResponse.ResponseBody));
+            ExecutedAtUtc: requestedAt);
     }
 
     private static string BuildDispatchedRequestPayload(MovuOrder movuOrder, string mappedOrderPayload, string? upsertAction)
