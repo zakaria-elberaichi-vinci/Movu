@@ -11,7 +11,7 @@
 <!--    <ProjectReference Include="../../../../shared-code/AppInt.Common.FlowPlatform/AppInt.Common.FlowPlatform.csproj" />-->
     <!-- //For local development uncomment this -->
     
-    <PackageReference Include="AppInt.Common.FlowPlatform" Version="0.0.4-ci25132" /> 
+    <PackageReference Include="AppInt.Common.FlowPlatform" Version="0.0.4" /> 
     <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.0" />
   </ItemGroup>
 </Project>
