@@ -231,7 +231,7 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
             zsaldiSegments.Single(segment => segment.Element(typesNs + "EXIDV")?.Value == "HU-20003")
                 .Element(typesNs + "ALTME")?.Value.Should().Be("PL");
             zsaldiSegments.Single(segment => segment.Element(typesNs + "EXIDV")?.Value == "HU-20003")
-                .Element(typesNs + "SPEME")?.Value.Should().Be("2");
+                .Element(typesNs + "CSPEM")?.Value.Should().Be("2");
         }
         else
         {

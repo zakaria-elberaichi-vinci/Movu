@@ -111,8 +111,8 @@ public sealed class ZsaldiSendInventorySegment
     [XmlElement("CINSM", Namespace = ZsaldiSendIdoc.TypesNamespace)]
     public string Cinsm { get; set; } = string.Empty;
 
-    [XmlElement("SPEME", Namespace = ZsaldiSendIdoc.TypesNamespace)]
-    public string Speme { get; set; } = string.Empty;
+    [XmlElement("CSPEM", Namespace = ZsaldiSendIdoc.TypesNamespace)]
+    public string Cspem { get; set; } = string.Empty;
 
     [XmlElement("ERDAT", Namespace = ZsaldiSendIdoc.TypesNamespace)]
     public string Erdat { get; set; } = string.Empty;

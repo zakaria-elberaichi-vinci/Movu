@@ -269,7 +269,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         var quality = NormalizeQuality(record.Quality);
         var clabs = quality == "A" ? quantityText : string.Empty;
         var cinsm = quality == "Q" ? quantityText : string.Empty;
-        var speme = quality == "S" ? quantityText : string.Empty;
+        var cspem = quality == "S" ? quantityText : string.Empty;
         var bestBefore = record.BestBefore.HasValue ? record.BestBefore.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) : string.Empty;
         return new ZsaldiSendInventorySegment
         {
@@ -284,7 +284,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
             Altme = altme,
             Clabs = clabs,
             Cinsm = cinsm,
-            Speme = speme,
+            Cspem = cspem,
             Erdat = generatedAtUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
             Erzet = generatedAtUtc.ToString("HHmmss", CultureInfo.InvariantCulture)
         };
