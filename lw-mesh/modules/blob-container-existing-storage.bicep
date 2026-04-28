@@ -1,5 +1,11 @@
 param storageAccountName string
 param containerName string
+@allowed([
+  'None'
+  'Blob'
+  'Container'
+])
+param publicAccess string = 'None'
 
 resource storageAccount 'Microsoft.Storage/storageAccounts@2023-01-01' existing = {
   name: storageAccountName
@@ -14,6 +20,6 @@ resource container 'Microsoft.Storage/storageAccounts/blobServices/containers@20
   name: containerName
   parent: blobService
   properties: {
-    publicAccess: 'None'
+    publicAccess: publicAccess
   }
 }

@@ -46,6 +46,7 @@ module artifactBlobContainer 'modules/blob-container-existing-storage.bicep' = {
   scope: resourceGroup('rg-app-integration-${logicAppResources.environment}-infra')
   params: {
     containerName: artifactBlobContainerName
+    publicAccess: 'Blob'
     storageAccountName: flowInputStorageAccountName
   }
 }
