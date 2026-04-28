@@ -213,8 +213,10 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         var terminalValue = ResolveTerminal(hdr);
         var priority = ResolvePriority(hdr, dueValue, orderId);
         var gateHdr = MovuFlowHelper.Normalize(hdr.LgTor);
+        var queueHeader = MovuFlowHelper.Normalize(hdr.Queue);
+        var slot = ResolveSlot(orderType, queueHeader, context);
         var tanum = MovuFlowHelper.Normalize(hdr.TaNum);
-        var mappedLines = lines.Select(line => MapOrderLine(line, tanum, orderType, gateHdr)).ToList();
+        var mappedLines = lines.Select(line => MapOrderLine(line, tanum, orderType, gateHdr, slot)).ToList();
 
         context.AddTrace("Mapped IDOC to Movu order", data: new Dictionary<string, string>
         {
@@ -282,7 +284,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         return null;
     }
 
-    private MovuOrderLine MapOrderLine(E1LtorI line, string? tanum, string orderType, string? gateHdr)
+    private MovuOrderLine MapOrderLine(E1LtorI line, string? tanum, string orderType, string? gateHdr, int? slot)
     {
         var toId = $"TO-{tanum}";
         var len = GetAttributeValue(line, "PALLET_LENGTH_CM");
@@ -297,7 +299,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         return new MovuOrderLine
         {
             Id = toId,
-            Slot = null,
+            Slot = slot,
             HandlingUnitId = huId,
             Gate = gateValue,
             CarrierId = null,
@@ -329,6 +331,45 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         }
         var nlenr = MovuFlowHelper.Normalize(line.NlEnr);
         return !string.IsNullOrEmpty(nlenr) ? nlenr : null;
+    }
+
+    private static int? ResolveSlot(string orderType, string? queue, FlowExecutionContext context)
+    {
+        if (!string.Equals(orderType, "Out", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(queue))
+        {
+            return null;
+        }
+
+        var normalizedQueue = queue.Trim();
+        if (normalizedQueue.Length < 10)
+        {
+            context.AddTrace(
+                "Could not map Movu slot from E1LTORH-QUEUE because the value is shorter than 10 characters.",
+                level: "Warning",
+                data: new Dictionary<string, string> { ["queue"] = normalizedQueue });
+            return null;
+        }
+
+        var slotValue = normalizedQueue.Substring(8, 2);
+        if (!int.TryParse(slotValue, out var parsedSlot))
+        {
+            context.AddTrace(
+                "Could not map Movu slot from E1LTORH-QUEUE because positions 9-10 are not numeric.",
+                level: "Warning",
+                data: new Dictionary<string, string>
+                {
+                    ["queue"] = normalizedQueue,
+                    ["slotCandidate"] = slotValue
+                });
+            return null;
+        }
+
+        return parsedSlot;
     }
 
     private MovuStorageProfile? ResolveStorageProfile(E1LtorI line, string orderType, string? len, string? wid, string? hei)

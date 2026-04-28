@@ -50,6 +50,9 @@ public class E1Ltorh
     [XmlElement("LGTOR")]
     public string? LgTor { get; set; }
 
+    [XmlElement("QUEUE")]
+    public string? Queue { get; set; }
+
     [XmlElement("E1LTORI")]
     public List<E1LtorI>? OrderLines { get; set; }
 }
