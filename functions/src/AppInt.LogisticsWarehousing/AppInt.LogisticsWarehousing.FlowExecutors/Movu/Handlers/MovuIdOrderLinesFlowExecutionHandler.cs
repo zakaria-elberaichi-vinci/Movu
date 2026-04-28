@@ -369,6 +369,19 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             return null;
         }
 
+        // Business rule:
+        // - no leading zeroes (01..09 => 1..9)
+        // - 00 is treated as null
+        if (slotValue == "00")
+        {
+            return null;
+        }
+
+        if (slotValue[0] == '0')
+        {
+            return slotValue[1] - '0';
+        }
+
         return parsedSlot;
     }
 
