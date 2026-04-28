@@ -18,15 +18,12 @@ public sealed class ZsaldiSendIdocData
     [XmlElement("EDI_DC40", Namespace = ZsaldiSendIdoc.TypesNamespace)]
     public ZsaldiSendControlRecord ControlRecord { get; set; } = new();
 
-    [XmlElement("ZZSALDI01", Namespace = ZsaldiSendIdoc.TypesNamespace)]
+    [XmlElement("ZZSALDI01000", Namespace = ZsaldiSendIdoc.TypesNamespace)]
     public List<ZsaldiSendInventorySegment> Segments { get; set; } = [];
 }
 
 public sealed class ZsaldiSendControlRecord
 {
-    [XmlAttribute("SEGMENT")]
-    public string Segment { get; set; } = "1";
-
     [XmlElement("TABNAM", Namespace = ZsaldiSendIdoc.CommonNamespace)]
     public string TabNam { get; set; } = string.Empty;
 
@@ -54,17 +51,35 @@ public sealed class ZsaldiSendControlRecord
     [XmlElement("SNDPRN", Namespace = ZsaldiSendIdoc.CommonNamespace)]
     public string SenderPartner { get; set; } = string.Empty;
 
+    [XmlElement("SNDPOR", Namespace = ZsaldiSendIdoc.CommonNamespace)]
+    public string SenderPort { get; set; } = string.Empty;
+
+    [XmlElement("RCVPOR", Namespace = ZsaldiSendIdoc.CommonNamespace)]
+    public string ReceiverPort { get; set; } = string.Empty;
+
+    [XmlElement("RCVPRT", Namespace = ZsaldiSendIdoc.CommonNamespace)]
+    public string ReceiverPartnerType { get; set; } = string.Empty;
+
+    [XmlElement("RCVPRN", Namespace = ZsaldiSendIdoc.CommonNamespace)]
+    public string ReceiverPartner { get; set; } = string.Empty;
+
     [XmlElement("CREDAT", Namespace = ZsaldiSendIdoc.CommonNamespace)]
     public string CreatedOn { get; set; } = string.Empty;
 
     [XmlElement("CRETIM", Namespace = ZsaldiSendIdoc.CommonNamespace)]
     public string CreatedAt { get; set; } = string.Empty;
+
+    [XmlElement("REFMES", Namespace = ZsaldiSendIdoc.CommonNamespace)]
+    public string ReferenceMessage { get; set; } = string.Empty;
+
+    [XmlElement("ARCKEY", Namespace = ZsaldiSendIdoc.CommonNamespace)]
+    public string ArchiveKey { get; set; } = string.Empty;
 }
 
 public sealed class ZsaldiSendInventorySegment
 {
-    [XmlAttribute("SEGMENT")]
-    public string Segment { get; set; } = "1";
+    [XmlElement("DATAHEADERCOLUMN_DOCNUM", Namespace = ZsaldiSendIdoc.TypesNamespace)]
+    public string DataHeaderColumnDocNum { get; set; } = string.Empty;
 
     [XmlElement("WERKS", Namespace = ZsaldiSendIdoc.TypesNamespace)]
     public string Werks { get; set; } = string.Empty;

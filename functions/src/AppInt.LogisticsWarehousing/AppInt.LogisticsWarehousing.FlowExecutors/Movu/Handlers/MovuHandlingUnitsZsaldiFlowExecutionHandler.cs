@@ -44,6 +44,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
     public override async Task<MovuHandlingUnitsZsaldiFlowResult> HandleAsync(ZsaldiRequestIdoc idoc, FlowExecutionContext context, CancellationToken cancellationToken)
     {
         var executedAtUtc = DateTimeOffset.UtcNow;
+        var sourceDocumentNumber = MovuFlowHelper.Normalize(idoc.ControlRecord?.DocNum) ?? string.Empty;
         var (requestedHandlingUnitId, queryMode) = DetermineQueryModeAndHandlingUnit(idoc);
 
         context.SetTrackedProperties(BuildTrackedProperties(idoc, requestedHandlingUnitId, queryMode));
@@ -53,9 +54,9 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         context.AddTrace("Mapping Movu handling units to SAP ZSALDI01 XML");
         TraceMappingComplete(context, records, queryMode, requestedHandlingUnitId);
 
-        var (claimCheckReference, claimCheckFullFilePath) = await UploadResultAsync(records, executedAtUtc, context, cancellationToken);
+        var (claimCheckReference, claimCheckFullFilePath) = await UploadResultAsync(records, sourceDocumentNumber, executedAtUtc, context, cancellationToken);
 
-        return BuildResult(context, records, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
+        return BuildResult(context, records, sourceDocumentNumber, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
     }
 
     private static (string?, string) DetermineQueryModeAndHandlingUnit(ZsaldiRequestIdoc idoc)
@@ -88,9 +89,9 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         }
     }
 
-    private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadResultAsync(List<HandlingUnitRecord> records, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
+    private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadResultAsync(List<HandlingUnitRecord> records, string sourceDocumentNumber, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
     {
-        var zsaldiIdoc = BuildZsaldiIdoc(records, executedAtUtc);
+        var zsaldiIdoc = BuildZsaldiIdoc(records, sourceDocumentNumber, executedAtUtc);
         var serializedXml = SerializeZsaldiIdoc(zsaldiIdoc);
 
         var sourceFileName = MovuFlowHelper.ResolveSourceFileName(context);
@@ -106,9 +107,9 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         return (claimCheckReference, claimCheckFullFilePath);
     }
 
-    private MovuHandlingUnitsZsaldiFlowResult BuildResult(FlowExecutionContext context, List<HandlingUnitRecord> records, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
+    private MovuHandlingUnitsZsaldiFlowResult BuildResult(FlowExecutionContext context, List<HandlingUnitRecord> records, string sourceDocumentNumber, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
     {
-        var zsaldiIdoc = BuildZsaldiIdoc(records, executedAtUtc);
+        var zsaldiIdoc = BuildZsaldiIdoc(records, sourceDocumentNumber, executedAtUtc);
         var serializedXml = SerializeZsaldiIdoc(zsaldiIdoc);
 
         context.SetServiceBusReturnProperties(new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: MessageType));
@@ -249,19 +250,19 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         if (root.TryGetProperty("id", out _)) yield return root;
     }
 
-    private static ZsaldiSendIdoc BuildZsaldiIdoc(IReadOnlyCollection<HandlingUnitRecord> records, DateTimeOffset generatedAtUtc)
+    private static ZsaldiSendIdoc BuildZsaldiIdoc(IReadOnlyCollection<HandlingUnitRecord> records, string sourceDocumentNumber, DateTimeOffset generatedAtUtc)
     {
         return new ZsaldiSendIdoc
         {
             IdocData = new ZsaldiSendIdocData
             {
-                ControlRecord = CreateControlRecord(generatedAtUtc),
-                Segments = records.Select(record => BuildZsaldiSegment(record, generatedAtUtc)).ToList()
+                ControlRecord = CreateControlRecord(sourceDocumentNumber, generatedAtUtc),
+                Segments = records.Select(record => BuildZsaldiSegment(record, sourceDocumentNumber, generatedAtUtc)).ToList()
             }
         };
     }
 
-    private static ZsaldiSendInventorySegment BuildZsaldiSegment(HandlingUnitRecord record, DateTimeOffset generatedAtUtc)
+    private static ZsaldiSendInventorySegment BuildZsaldiSegment(HandlingUnitRecord record, string sourceDocumentNumber, DateTimeOffset generatedAtUtc)
     {
         var (matnr, altme, charg) = ParseStockId(record.StockId);
         var quantityText = record.Quantity.HasValue ? record.Quantity.Value.ToString(CultureInfo.InvariantCulture) : string.Empty;
@@ -272,7 +273,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         var bestBefore = record.BestBefore.HasValue ? record.BestBefore.Value.ToString("yyyyMMdd", CultureInfo.InvariantCulture) : string.Empty;
         return new ZsaldiSendInventorySegment
         {
-            Segment = "1",
+            DataHeaderColumnDocNum = sourceDocumentNumber,
             Werks = string.Empty,
             Lgort = string.Empty,
             Matnr = PadLeftMaterialNumber(matnr),
@@ -289,22 +290,27 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         };
     }
 
-    private static ZsaldiSendControlRecord CreateControlRecord(DateTimeOffset generatedAtUtc)
+    private static ZsaldiSendControlRecord CreateControlRecord(string sourceDocumentNumber, DateTimeOffset generatedAtUtc)
     {
         return new ZsaldiSendControlRecord
         {
-            Segment = "1",
             TabNam = "EDI_DC40",
             Mandt = "100",
-            DocNum = string.Empty,
+            DocNum = sourceDocumentNumber,
             Direct = "2",
             IdocType = MessageType,
             MessageType = MessageType,
             StandardMessageType = BasicType,
             SenderPartnerType = SenderPartnerType,
             SenderPartner = SenderPartnerName,
+            SenderPort = string.Empty,
+            ReceiverPort = string.Empty,
+            ReceiverPartnerType = string.Empty,
+            ReceiverPartner = string.Empty,
             CreatedOn = generatedAtUtc.ToString("yyyyMMdd", CultureInfo.InvariantCulture),
-            CreatedAt = generatedAtUtc.ToString("HHmmss", CultureInfo.InvariantCulture)
+            CreatedAt = generatedAtUtc.ToString("HHmmss", CultureInfo.InvariantCulture),
+            ReferenceMessage = string.Empty,
+            ArchiveKey = string.Empty
         };
     }
 

@@ -202,13 +202,13 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         var controlRecord = idocData!.Element(typesNs + "EDI_DC40");
         controlRecord.Should().NotBeNull();
         var controlRecordElement = controlRecord!;
-        controlRecordElement.Attribute("SEGMENT")?.Value.Should().Be("1");
         controlRecordElement.Element(commonNs + "TABNAM")?.Value.Should().Be("EDI_DC40");
+        controlRecordElement.Element(commonNs + "DOCNUM")?.Value.Should().Be(docNum);
         controlRecordElement.Element(commonNs + "STDMES")?.Value.Should().Be("ZSALDI");
 
-        var zsaldiSegments = idocData.Elements(typesNs + "ZZSALDI01").ToList();
+        var zsaldiSegments = idocData.Elements(typesNs + "ZZSALDI01000").ToList();
         zsaldiSegments.Should().HaveCount(expectedRecordCount);
-        zsaldiSegments[0].Attribute("SEGMENT")?.Value.Should().Be("1");
+        zsaldiSegments[0].Element(typesNs + "DATAHEADERCOLUMN_DOCNUM")?.Value.Should().Be(docNum);
         zsaldiSegments[0].Element(typesNs + "EXIDV")?.Value.Should().Be(expectedFirstExidv);
         zsaldiSegments[0].Element(typesNs + "CLABS")?.Value.Should().Be(expectedFirstClabs);
         outcome.Traces.Select(trace => trace.Message).Should().Contain("Received handling units from Movu outbound API");
