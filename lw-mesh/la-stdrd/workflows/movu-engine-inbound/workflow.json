@@ -189,9 +189,6 @@
                       "notificationType": {
                         "type": "string"
                       },
-                      "idocXml": {
-                        "type": "string"
-                      },
                       "content": {
                         "type": "object",
                         "properties": {

@@ -12,8 +12,6 @@ public sealed class MovuHandlingUnitsZsaldiFlowResult
 
     public int RecordCount { get; init; }
 
-    public required string IdocXml { get; init; }
-
     public required ClaimCheckContent Content { get; init; }
 
     public DateTimeOffset ExecutedAtUtc { get; init; }

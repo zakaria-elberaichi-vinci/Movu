@@ -61,9 +61,8 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
             AccountName = ClaimCheckStorageAccountName,
             FullFilePath = result.Content.BlobFilePath
         });
-        writtenBlob.Should().Be(result.IdocXml);
 
-        var xml = XDocument.Parse(result.IdocXml);
+        var xml = XDocument.Parse(writtenBlob);
         var sendNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send");
         var typesNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750");
         var idocData = xml.Root?.Element(sendNs + "idocData");
@@ -199,7 +198,6 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
         result.Success.Should().BeTrue();
         result.ConfirmationCount.Should().Be(0);
         result.NotificationType.Should().Be("OrderLineCreated");
-        result.IdocXml.Should().BeEmpty();
         result.Content.BlobFilePath.Should().BeEmpty();
         result.Content.BlobFileName.Should().BeEmpty();
         result.Content.BusinessFlow.Should().Be("bemovu1120");
@@ -244,7 +242,12 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
             CancellationToken.None);
 
         var result = outcome.Result.Should().BeOfType<MovuWmtocoToSapWmtocoFlowResult>().Subject;
-        var xml = XDocument.Parse(result.IdocXml);
+        var writtenBlob = blobStorageGateway.GetText(new BlobStorageReference
+        {
+            AccountName = ClaimCheckStorageAccountName,
+            FullFilePath = result.Content.BlobFilePath
+        });
+        var xml = XDocument.Parse(writtenBlob);
         var sendNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send");
         var typesNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750");
         var tanums = xml.Root?

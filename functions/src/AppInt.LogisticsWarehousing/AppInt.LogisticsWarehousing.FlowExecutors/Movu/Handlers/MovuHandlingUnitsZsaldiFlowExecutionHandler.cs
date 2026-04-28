@@ -56,7 +56,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
 
         var (claimCheckReference, claimCheckFullFilePath) = await UploadResultAsync(records, sourceDocumentNumber, executedAtUtc, context, cancellationToken);
 
-        return BuildResult(context, records, sourceDocumentNumber, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
+        return BuildResult(context, records, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
     }
 
     private static (string?, string) DetermineQueryModeAndHandlingUnit(ZsaldiRequestIdoc idoc)
@@ -75,8 +75,20 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
                 : await apiClient.GetHandlingUnitByIdAsync(handlingUnitId, cancellationToken);
 
             TraceFetchCompleted(context, queryResponse, queryMode);
+            StoreMovuApiArtifacts(context, queryResponse);
             context.StoreArtifact("movuApiResponse", queryResponse.ResponseBody, "application/json");
             return ParseHandlingUnitRecords(queryResponse.ResponseBody);
+        }
+        catch (MovuApiRequestException exception)
+        {
+            StoreMovuApiArtifacts(context, exception.Response);
+            context.AddTrace("Failed to fetch handling units from Movu outbound API", level: "Error", data: new Dictionary<string, string>
+            {
+                ["queryMode"] = queryMode,
+                ["handlingUnitId"] = handlingUnitId ?? string.Empty,
+                ["error"] = exception.Message
+            });
+            throw;
         }
         catch (HttpRequestException exception)
         {
@@ -90,10 +102,34 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         }
     }
 
+    private static void StoreMovuApiArtifacts(FlowExecutionContext context, MovuApiResponse response)
+    {
+        var exchanges = response.Exchanges;
+        if (exchanges is null || exchanges.Count == 0)
+        {
+            return;
+        }
+
+        for (var index = 0; index < exchanges.Count; index++)
+        {
+            var exchange = exchanges[index];
+            var sequence = (index + 1).ToString("D2");
+            context.StoreArtifact(
+                $"movuApiRequest_{sequence}",
+                JsonSerializer.Serialize(new { sequence, method = exchange.Method, url = exchange.Url, body = exchange.RequestBody }),
+                "application/json");
+            context.StoreArtifact(
+                $"movuApiResponse_{sequence}",
+                JsonSerializer.Serialize(new { sequence, statusCode = exchange.StatusCode, reasonPhrase = exchange.ReasonPhrase, body = exchange.ResponseBody }),
+                "application/json");
+        }
+    }
+
     private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadResultAsync(List<HandlingUnitRecord> records, string sourceDocumentNumber, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
     {
         var zsaldiIdoc = BuildZsaldiIdoc(records, sourceDocumentNumber, executedAtUtc);
         var serializedXml = SerializeZsaldiIdoc(zsaldiIdoc);
+        context.StoreArtifact("mappedZsaldiXml", serializedXml, "application/xml");
 
         var sourceFileName = MovuFlowHelper.ResolveSourceFileName(context);
         var fileFriendlyFlowKey = MovuFlowHelper.GetFileFriendlyFlowKey(FlowKey);
@@ -108,12 +144,8 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         return (claimCheckReference, claimCheckFullFilePath);
     }
 
-    private MovuHandlingUnitsZsaldiFlowResult BuildResult(FlowExecutionContext context, List<HandlingUnitRecord> records, string sourceDocumentNumber, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
+    private MovuHandlingUnitsZsaldiFlowResult BuildResult(FlowExecutionContext context, List<HandlingUnitRecord> records, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
     {
-        var zsaldiIdoc = BuildZsaldiIdoc(records, sourceDocumentNumber, executedAtUtc);
-        var serializedXml = SerializeZsaldiIdoc(zsaldiIdoc);
-        context.StoreArtifact("mappedZsaldiXml", serializedXml, "application/xml");
-
         context.SetServiceBusReturnProperties(new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: MessageType));
 
         return new MovuHandlingUnitsZsaldiFlowResult
@@ -122,7 +154,6 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
             MessageType = MessageType,
             BasicType = BasicType,
             RecordCount = records.Count,
-            IdocXml = serializedXml,
             Content = new ClaimCheckContent(claimCheckFullFilePath, claimCheck.FileName!, ResolveBusinessFlow()),
             ExecutedAtUtc = executedAtUtc
         };

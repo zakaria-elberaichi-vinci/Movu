@@ -3,6 +3,7 @@ using AppInt.Common.FlowPlatform.Abstractions;
 using AppInt.Common.FlowPlatform.Helpers;
 using AppInt.Common.FlowPlatform.Interfaces;
 using AppInt.Common.FlowPlatform.Models;
+using System.Text.Json;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;
@@ -63,6 +64,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             claimCheckFullFilePath,
             context,
             cancellationToken);
+        StoreMovuApiArtifacts(context, upsertResponse);
         var dispatchedRequestPayload = BuildDispatchedRequestPayload(movuOrder, requestBody, upsertResponse.Action);
         context.StoreArtifact("movuApiDispatchedRequestPayload", dispatchedRequestPayload, "application/json");
         context.StoreArtifact("movuApiResponse", upsertResponse.ResponseBody, "application/json");
@@ -90,6 +92,26 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             });
             return response;
         }
+        catch (MovuApiRequestException exception)
+        {
+            StoreMovuApiArtifacts(context, exception.Response);
+            logger.LogError(exception, "Movu API call failed for order {OrderId}", movuOrder.Id);
+            context.AddTrace("Movu API call failed", level: "Error", data: new Dictionary<string, string>
+            {
+                ["orderId"] = movuOrder.Id ?? string.Empty,
+                ["error"] = exception.Message
+            });
+            context.AddTrace("Mapped payload claim-check is available for troubleshooting", level: "Error", data: new Dictionary<string, string>
+            {
+                ["blobFilePath"] = claimCheckFullFilePath,
+                ["blobFileName"] = claimCheckFileName ?? string.Empty
+            });
+            logger.LogError(
+                "Mapped payload claim-check available for failed order {OrderId}: {BlobFilePath}",
+                movuOrder.Id,
+                claimCheckFullFilePath);
+            throw;
+        }
         catch (HttpRequestException exception)
         {
             logger.LogError(exception, "Movu API call failed for order {OrderId}", movuOrder.Id);
@@ -108,6 +130,38 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
                 movuOrder.Id,
                 claimCheckFullFilePath);
             throw;
+        }
+    }
+
+    private static void StoreMovuApiArtifacts(FlowExecutionContext context, MovuApiResponse response)
+    {
+        var exchanges = response.Exchanges;
+        if (exchanges is null || exchanges.Count == 0)
+        {
+            return;
+        }
+
+        for (var index = 0; index < exchanges.Count; index++)
+        {
+            var exchange = exchanges[index];
+            var sequence = (index + 1).ToString("D2");
+            var requestArtifact = JsonSerializer.Serialize(new
+            {
+                sequence,
+                method = exchange.Method,
+                url = exchange.Url,
+                body = exchange.RequestBody
+            });
+            var responseArtifact = JsonSerializer.Serialize(new
+            {
+                sequence,
+                statusCode = exchange.StatusCode,
+                reasonPhrase = exchange.ReasonPhrase,
+                body = exchange.ResponseBody
+            });
+
+            context.StoreArtifact($"movuApiRequest_{sequence}", requestArtifact, "application/json");
+            context.StoreArtifact($"movuApiResponse_{sequence}", responseArtifact, "application/json");
         }
     }
 
@@ -314,12 +368,15 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
     {
         if (!string.Equals(orderType, "In", StringComparison.OrdinalIgnoreCase))
         {
-            return [];
+            return new List<object>();
         }
 
-        return string.IsNullOrWhiteSpace(destinationStorageUnitNumber)
-            ? []
-            : [destinationStorageUnitNumber];
+        if (string.IsNullOrWhiteSpace(destinationStorageUnitNumber))
+        {
+            return new List<object>();
+        }
+
+        return new List<object> { destinationStorageUnitNumber };
     }
 
     private static string? ResolveHandlingUnitId(E1LtorI line, string orderType)

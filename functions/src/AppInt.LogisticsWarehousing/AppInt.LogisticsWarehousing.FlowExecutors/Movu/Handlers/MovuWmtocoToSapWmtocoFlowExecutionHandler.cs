@@ -54,9 +54,9 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
             return BuildSkippedResult(notificationTypes, executedAtUtc);
         }
 
-        var (serializedIdocXml, claimCheckReference, claimCheckFullFilePath) = await UploadIdocAsync(idocDocuments, executedAtUtc, context, cancellationToken);
+        var (claimCheckReference, claimCheckFullFilePath) = await UploadIdocAsync(idocDocuments, executedAtUtc, context, cancellationToken);
 
-        return BuildResult(context, idocDocuments.Count, notificationTypes, serializedIdocXml, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
+        return BuildResult(context, idocDocuments.Count, notificationTypes, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
     }
 
     private List<WmtocoSendIdocData> TransformNotifications(WebhookNotificationEnvelope input, FlowExecutionContext context)
@@ -72,7 +72,7 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         return idocDocuments;
     }
 
-    private async Task<(string SerializedXml, BlobStorageReference Reference, string FullFilePath)> UploadIdocAsync(List<WmtocoSendIdocData> idocDocuments, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
+    private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadIdocAsync(List<WmtocoSendIdocData> idocDocuments, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
     {
         var idocDocument = new WmtocoSendIdoc
         {
@@ -91,10 +91,10 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
         var claimCheckFullFilePath = MovuFlowHelper.EnsureLeadingSlash(claimCheckReference.FullFilePath);
 
         TraceUploadCompleted(context, claimCheckFullFilePath, claimCheckReference.FileName);
-        return (serializedIdocXml, claimCheckReference, claimCheckFullFilePath);
+        return (claimCheckReference, claimCheckFullFilePath);
     }
 
-    private MovuWmtocoToSapWmtocoFlowResult BuildResult(FlowExecutionContext context, int confirmationCount, string notificationTypes, string serializedIdocXml, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
+    private MovuWmtocoToSapWmtocoFlowResult BuildResult(FlowExecutionContext context, int confirmationCount, string notificationTypes, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
     {
         context.SetServiceBusReturnProperties(new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: BasicType));
 
@@ -105,7 +105,6 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
             BasicType = BasicType,
             ConfirmationCount = confirmationCount,
             NotificationType = notificationTypes,
-            IdocXml = serializedIdocXml,
             Content = new ClaimCheckContent(claimCheckFullFilePath, claimCheck.FileName!, ResolveBusinessFlow()),
             ExecutedAtUtc = executedAtUtc
         };
@@ -120,7 +119,6 @@ public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
             BasicType = BasicType,
             ConfirmationCount = 0,
             NotificationType = notificationTypes,
-            IdocXml = string.Empty,
             Content = new ClaimCheckContent(string.Empty, string.Empty, ResolveBusinessFlow()),
             ExecutedAtUtc = executedAtUtc
         };
