@@ -75,6 +75,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
                 : await apiClient.GetHandlingUnitByIdAsync(handlingUnitId, cancellationToken);
 
             TraceFetchCompleted(context, queryResponse, queryMode);
+            context.StoreArtifact("mouvApiResponse", queryResponse.ResponseBody, "application/json");
             return ParseHandlingUnitRecords(queryResponse.ResponseBody);
         }
         catch (HttpRequestException exception)
@@ -111,6 +112,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
     {
         var zsaldiIdoc = BuildZsaldiIdoc(records, sourceDocumentNumber, executedAtUtc);
         var serializedXml = SerializeZsaldiIdoc(zsaldiIdoc);
+        context.StoreArtifact("mappedZsaldiXml", serializedXml, "application/xml");
 
         context.SetServiceBusReturnProperties(new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: MessageType));
 
@@ -144,8 +146,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
         {
             ["statusCode"] = ((int)response.StatusCode).ToString(),
             ["queryMode"] = queryMode,
-            ["responseLength"] = response.ResponseBody.Length.ToString(CultureInfo.InvariantCulture),
-            ["responseBody"] = response.ResponseBody
+            ["responseLength"] = response.ResponseBody.Length.ToString(CultureInfo.InvariantCulture)
         });
 
     private static void TraceMappingComplete(FlowExecutionContext context, List<HandlingUnitRecord> records, string queryMode, string? handlingUnitId)

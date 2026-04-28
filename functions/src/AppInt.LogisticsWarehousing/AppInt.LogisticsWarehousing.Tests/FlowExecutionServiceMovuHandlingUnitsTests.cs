@@ -216,7 +216,8 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         var successResponse = responseFactory.CreateSuccess(outcome, CreateMetadata($"zsaldi-{expectedQueryMode}-response"));
         var serializedSuccessResponse = JsonSerializer.Serialize(successResponse, MapperJsonSerializer.Options);
         serializedSuccessResponse.Should().Contain("\"message\":\"Received handling units from Movu outbound API\"");
-        serializedSuccessResponse.Should().Contain("\"responseBody\"");
+        successResponse.ArtifactUrls.Should().ContainKey("mouvApiResponse");
+        successResponse.ArtifactUrls.Should().ContainKey("mappedZsaldiXml");
 
         if (expectedQueryMode == "full")
         {

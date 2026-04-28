@@ -69,6 +69,16 @@ public sealed class InMemoryBlobStorageGateway : IBlobStorageGateway
         });
     }
 
+    public Uri GetBlobUri(BlobStorageReference reference)
+    {
+        var folderPath = BlobStoragePathBuilder.NormalizeFolderPath(reference.FolderPath);
+        var fileName = reference.FileName?.Trim() ?? "blob";
+        var blobName = string.IsNullOrWhiteSpace(folderPath)
+            ? fileName
+            : $"{folderPath}/{fileName}";
+        return new Uri($"https://{reference.AccountName}.blob.core.windows.net/{reference.Container}/{blobName}");
+    }
+
     private static string BuildBlobName(string? folderPath, string fileName)
     {
         return string.IsNullOrWhiteSpace(folderPath)
