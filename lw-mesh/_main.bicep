@@ -18,6 +18,7 @@ var functionAppResourceGroupName = catalog.outputs.functionApps.logisticsWarehou
 var flowInputStorageAccountName = catalog.outputs.storage.accounts['01']
 var receiverBlobContainerName = 'incoming-webhooks'
 var flowBlobContainerName = 'movu-flow'
+var artifactBlobContainerName = 'artifacts'
 var meshStorageAccountName = replace('sta${catalog.outputs.infra.naming.infix}${logicAppResources.nameSuffix}', '-', '')
 var meshAppInsightsName = 'appi-${catalog.outputs.infra.naming.infix}-${logicAppResources.nameSuffix}'
 var receiverLogicAppName = 'la-${catalog.outputs.infra.naming.infix}-rcv-${logicAppResources.nameSuffix}-partner-webhook'
@@ -36,6 +37,15 @@ module flowBlobContainer 'modules/blob-container-existing-storage.bicep' = {
   scope: resourceGroup('rg-app-integration-${logicAppResources.environment}-infra')
   params: {
     containerName: flowBlobContainerName
+    storageAccountName: flowInputStorageAccountName
+  }
+}
+
+module artifactBlobContainer 'modules/blob-container-existing-storage.bicep' = {
+  name: '${deployment().name}_blobc3'
+  scope: resourceGroup('rg-app-integration-${logicAppResources.environment}-infra')
+  params: {
+    containerName: artifactBlobContainerName
     storageAccountName: flowInputStorageAccountName
   }
 }
