@@ -177,6 +177,55 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
     }
 
     [Fact]
+    public async Task ExecuteAsync_Should_Include_Slot_In_OrderLines_Post_When_Movu_Order_Already_Exists()
+    {
+        var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"))
+            .Replace("<BETYP>I</BETYP>", "<BETYP>O</BETYP>", StringComparison.Ordinal)
+            .Replace("<LGTOR>GATE-01</LGTOR>", "<LGTOR>GATE-01</LGTOR>\n      <QUEUE>MOVU_REL10</QUEUE>", StringComparison.Ordinal)
+            .Replace("<NLENR>HU-IN-001</NLENR>", "<VLENR>HU-OUT-001</VLENR>\n        <NLENR>HU-IN-001</NLENR>", StringComparison.Ordinal);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "idoc-slot-existing-order.xml", idocXml);
+
+        var requests = new List<(string Method, string Url, string? Body)>();
+        var httpClientFactory = CreateHttpClientFactory(
+            onRequest: (request, requestBody) =>
+            {
+                requests.Add((request.Method.Method, request.RequestUri?.ToString() ?? string.Empty, requestBody));
+            },
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/order-exists.json", "OK"),
+                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/orderlines-created.json", "OK")
+            ]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = ResolveExecutionService(serviceProvider);
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuIdOrderLines, "idoc-slot-existing-order.xml"),
+            CreateMetadata("movu-post-orderlines-slot"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>();
+        requests.Select(r => r.Method).Should().Equal("GET", "POST");
+        requests.Select(r => r.Url).Should().Equal(
+            $"{MovuOrdersBaseUrl}/O-TO-12345",
+            $"{MovuOrdersBaseUrl}/O-TO-12345/orderlines");
+
+        var orderLinesRequestBody = requests.Single(request => request.Method == "POST").Body;
+        orderLinesRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var orderLinesPayload = JsonDocument.Parse(orderLinesRequestBody!);
+        orderLinesPayload.RootElement.GetProperty("slot").GetInt32().Should().Be(10);
+        orderLinesPayload.RootElement.TryGetProperty("terminal", out _).Should().BeFalse();
+        orderLinesPayload.RootElement.TryGetProperty("type", out _).Should().BeFalse();
+        orderLinesPayload.RootElement.TryGetProperty("orderLineCount", out _).Should().BeFalse();
+    }
+
+    [Fact]
     public async Task ExecuteAsync_Should_Post_When_Movu_Order_Does_Not_Exist()
     {
         var idocXml = FixtureResourceLoader.LoadText(OrderSuccessInputFixture);
@@ -349,6 +398,113 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         using var requestPayload = JsonDocument.Parse(postRequestBody!);
         requestPayload.RootElement.GetProperty("orderLines")[0].TryGetProperty("slot", out _).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Map_Real_Outbound_Payload_With_Queue_Rel10_To_Slot_10_On_OrderLines_Post()
+    {
+        const string idocXml = """
+            <?xml version="1.0" encoding="UTF-8"?>
+            <ZWMTOID01_EWMS>
+              <IDOC BEGIN="1">
+                <EDI_DC40 SEGMENT="1">
+                  <TABNAM>EDI_DC40</TABNAM>
+                  <MANDT>100</MANDT>
+                  <DOCNUM>0000000272261827</DOCNUM>
+                  <DOCREL>750</DOCREL>
+                  <STATUS>30</STATUS>
+                  <DIRECT>1</DIRECT>
+                  <OUTMOD>2</OUTMOD>
+                  <IDOCTYP>WMTOID01</IDOCTYP>
+                  <CIMTYP>ZWMTOID01_EWMS</CIMTYP>
+                  <MESTYP>WMTORD</MESTYP>
+                  <SNDPOR>SAPQPA</SNDPOR>
+                  <SNDPRT>LS</SNDPRT>
+                  <SNDPRN>QPACLNT100</SNDPRN>
+                  <RCVPOR>AZ_VARIOUS</RCVPOR>
+                  <RCVPRT>LS</RCVPRT>
+                  <RCVPRN>BEMOVU1120</RCVPRN>
+                  <CREDAT>20260429</CREDAT>
+                  <CRETIM>105609</CRETIM>
+                  <SERIAL>20260429105609</SERIAL>
+                </EDI_DC40>
+                <E1LTORH SEGMENT="1">
+                  <LGNUM>112</LGNUM>
+                  <TANUM>0002560662</TANUM>
+                  <BWLVS>641</BWLVS>
+                  <TRART>A</TRART>
+                  <REFNR>T-CARR-O</REFNR>
+                  <BETYP>O</BETYP>
+                  <BENUM>8201232464</BENUM>
+                  <LZNUM>SH-4103106405</LZNUM>
+                  <LGTOR>O-1</LGTOR>
+                  <QUEUE>MOVU_REL10</QUEUE>
+                  <TAPRI>20</TAPRI>
+                  <E1LTORI SEGMENT="1">
+                    <TAPOS>0001</TAPOS>
+                    <MATNR>000000000004020923</MATNR>
+                    <CHARG>0020134704</CHARG>
+                    <NLENR>00154106872276202517</NLENR>
+                    <VFDAT>20261022</VFDAT>
+                    <NLPLA>POORT 3</NLPLA>
+                    <Z1LTORI SEGMENT="1">
+                      <VSOLA>120.000</VSOLA>
+                      <ALTME>BUC</ALTME>
+                      <BRGEW>620.400</BRGEW>
+                      <PAL_COUNT>0</PAL_COUNT>
+                    </Z1LTORI>
+                    <Z1MOVU_STCAT SEGMENT="1">
+                      <MOV_CRTYP>EU</MOV_CRTYP>
+                    </Z1MOVU_STCAT>
+                    <Z1MOVU_STCAT SEGMENT="1">
+                      <MOV_STCAT>Non-allergen</MOV_STCAT>
+                    </Z1MOVU_STCAT>
+                    <Z1MOVU_STCAT SEGMENT="1">
+                      <MOV_STCAT>Potten</MOV_STCAT>
+                      <MOV_CPROP>MaxLevel:10</MOV_CPROP>
+                    </Z1MOVU_STCAT>
+                  </E1LTORI>
+                </E1LTORH>
+              </IDOC>
+            </ZWMTOID01_EWMS>
+            """;
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "idoc-real-slot.xml", idocXml);
+
+        var requests = new List<(string Method, string Url, string? Body)>();
+        var httpClientFactory = CreateHttpClientFactory(
+            onRequest: (request, requestBody) =>
+            {
+                requests.Add((request.Method.Method, request.RequestUri?.ToString() ?? string.Empty, requestBody));
+            },
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/order-exists.json", "OK"),
+                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/orderlines-created.json", "OK")
+            ]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = ResolveExecutionService(serviceProvider);
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuIdOrderLines, "idoc-real-slot.xml"),
+            CreateMetadata("movu-real-slot"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>();
+        requests.Select(r => r.Method).Should().Equal("GET", "POST");
+        requests.Select(r => r.Url).Should().Equal(
+            $"{MovuOrdersBaseUrl}/O-SH-4103106405",
+            $"{MovuOrdersBaseUrl}/O-SH-4103106405/orderlines");
+
+        var orderLinesRequestBody = requests.Single(request => request.Method == "POST").Body;
+        orderLinesRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var orderLinesPayload = JsonDocument.Parse(orderLinesRequestBody!);
+        orderLinesPayload.RootElement.GetProperty("slot").GetInt32().Should().Be(10);
     }
 
     [Fact]
