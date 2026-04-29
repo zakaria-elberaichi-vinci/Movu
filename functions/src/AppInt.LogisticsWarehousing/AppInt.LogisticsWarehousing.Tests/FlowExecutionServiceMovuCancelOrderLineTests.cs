@@ -100,13 +100,17 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway, httpClientFactory: httpClientFactory);
 
         var executionService = ResolveExecutionService(serviceProvider);
+        var metadata = CreateMetadata("movu-cancel-missing-order");
         var action = async () => await executionService.ExecuteAsync(
             CreateClaimCheckRequest(FlowExecutionKeys.MovuCancelOrderLine, "cancel-idoc-missing-order.xml"),
-            CreateMetadata("movu-cancel-missing-order"),
+            metadata,
             CancellationToken.None);
 
         var exception = await action.Should().ThrowAsync<FlowExecutionException>();
         exception.Which.Message.Should().Contain("Could not map cancellation order id");
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateError(exception.Which, metadata, includeExceptionDetails: false);
+        response.Traces.Select(trace => trace.Message).Should().Contain("Received SAP IDOC input");
     }
 
     [Fact]

@@ -1,6 +1,7 @@
 using System.Globalization;
 using System.IO;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 using System.Xml;
 using System.Xml.Serialization;
 using AppInt.Common.FlowPlatform.Contracts;
@@ -49,6 +50,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
 
         context.SetTrackedProperties(BuildTrackedProperties(idoc, requestedHandlingUnitId, queryMode));
         TraceInputReceived(context, requestedHandlingUnitId, queryMode);
+        context.StoreArtifact("incomingSapZsaldiRequestIdocXml", MovuFlowHelper.SerializeXml(idoc), "application/xml");
 
         var records = await FetchAndMapHandlingUnitsAsync(requestedHandlingUnitId, queryMode, context, cancellationToken);
         context.AddTrace("Mapping Movu handling units to SAP ZSALDI01 XML");
@@ -104,25 +106,7 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
 
     private static void StoreMovuApiArtifacts(FlowExecutionContext context, MovuApiResponse response)
     {
-        var exchanges = response.Exchanges;
-        if (exchanges is null || exchanges.Count == 0)
-        {
-            return;
-        }
-
-        for (var index = 0; index < exchanges.Count; index++)
-        {
-            var exchange = exchanges[index];
-            var sequence = (index + 1).ToString("D2");
-            context.StoreArtifact(
-                $"movuApiRequest_{sequence}",
-                JsonSerializer.Serialize(new { sequence, method = exchange.Method, url = exchange.Url, body = exchange.RequestBody }),
-                "application/json");
-            context.StoreArtifact(
-                $"movuApiResponse_{sequence}",
-                JsonSerializer.Serialize(new { sequence, statusCode = exchange.StatusCode, reasonPhrase = exchange.ReasonPhrase, body = exchange.ResponseBody }),
-                "application/json");
-        }
+        MovuFlowHelper.StoreMovuApiExchangeArtifacts(context, response.Exchanges);
     }
 
     private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadResultAsync(List<HandlingUnitRecord> records, string sourceDocumentNumber, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
@@ -234,52 +218,71 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
 
     private static List<HandlingUnitRecord> ParseHandlingUnitRecords(string responseBody)
     {
-        if (string.IsNullOrWhiteSpace(responseBody)) return [];
-        using var document = JsonDocument.Parse(responseBody);
-        var root = document.RootElement;
-        var entries = EnumerateHandlingUnitEntries(root).ToList();
-        var records = new List<HandlingUnitRecord>();
-        foreach (var entry in entries)
+        if (string.IsNullOrWhiteSpace(responseBody))
         {
-            var handlingUnit = DeserializeHandlingUnit(entry);
-            var id = MovuFlowHelper.Normalize(handlingUnit?.Id);
-            if (string.IsNullOrWhiteSpace(id)) continue;
-            var storageProfile = handlingUnit!.StorageProfile;
+            return [];
+        }
+
+        if (TryDeserialize(responseBody, out List<MovuHandlingUnitResponse>? listResponse) && listResponse is not null)
+        {
+            return MapHandlingUnitRecords(listResponse);
+        }
+
+        if (TryDeserialize(responseBody, out HandlingUnitEnvelopeResponse? envelopeResponse) && envelopeResponse is not null)
+        {
+            var entries = envelopeResponse.HandlingUnitSummary
+                ?? envelopeResponse.Items
+                ?? envelopeResponse.HandlingUnits
+                ?? envelopeResponse.Data;
+
+            if (entries is not null)
+            {
+                return MapHandlingUnitRecords(entries);
+            }
+        }
+
+        if (TryDeserialize(responseBody, out MovuHandlingUnitResponse? singleResponse) && singleResponse is not null)
+        {
+            return MapHandlingUnitRecords(new List<MovuHandlingUnitResponse> { singleResponse });
+        }
+
+        return [];
+    }
+
+    private static bool TryDeserialize<T>(string responseBody, out T? value)
+    {
+        try
+        {
+            value = JsonSerializer.Deserialize<T>(responseBody, MovuResponseJsonOptions);
+            return value is not null;
+        }
+        catch (JsonException)
+        {
+            value = default;
+            return false;
+        }
+    }
+
+    private static List<HandlingUnitRecord> MapHandlingUnitRecords(IEnumerable<MovuHandlingUnitResponse> handlingUnits)
+    {
+        var records = new List<HandlingUnitRecord>();
+        foreach (var handlingUnit in handlingUnits)
+        {
+            var id = MovuFlowHelper.Normalize(handlingUnit.Id);
+            if (string.IsNullOrWhiteSpace(id))
+            {
+                continue;
+            }
+
+            var storageProfile = handlingUnit.StorageProfile;
             var stockId = MovuFlowHelper.Normalize(storageProfile?.StockId);
             var quality = NormalizeQuality(storageProfile?.Quality);
             var quantity = storageProfile?.Quantity;
             var bestBefore = ParseBestBefore(storageProfile?.BestBefore);
             records.Add(new HandlingUnitRecord(id.Trim(), stockId, quality, quantity, bestBefore));
         }
+
         return records;
-    }
-
-    private static MovuHandlingUnitResponse? DeserializeHandlingUnit(JsonElement entry)
-    {
-        if (entry.ValueKind != JsonValueKind.Object)
-        {
-            return null;
-        }
-
-        try
-        {
-            return JsonSerializer.Deserialize<MovuHandlingUnitResponse>(entry.GetRawText(), MovuResponseJsonOptions);
-        }
-        catch (JsonException)
-        {
-            return null;
-        }
-    }
-
-    private static IEnumerable<JsonElement> EnumerateHandlingUnitEntries(JsonElement root)
-    {
-        if (root.ValueKind == JsonValueKind.Array) { foreach (var entry in root.EnumerateArray()) yield return entry; yield break; }
-        if (root.ValueKind != JsonValueKind.Object) yield break;
-        if (root.TryGetProperty("handlingUnitSummary", out var summary)) { foreach (var entry in EnumerateHandlingUnitEntries(summary)) yield return entry; yield break; }
-        if (root.TryGetProperty("items", out var items)) { foreach (var entry in EnumerateHandlingUnitEntries(items)) yield return entry; yield break; }
-        if (root.TryGetProperty("handlingUnits", out var handlingUnits)) { foreach (var entry in EnumerateHandlingUnitEntries(handlingUnits)) yield return entry; yield break; }
-        if (root.TryGetProperty("data", out var data)) { foreach (var entry in EnumerateHandlingUnitEntries(data)) yield return entry; yield break; }
-        if (root.TryGetProperty("id", out _)) yield return root;
     }
 
     private static ZsaldiSendIdoc BuildZsaldiIdoc(IReadOnlyCollection<HandlingUnitRecord> records, string sourceDocumentNumber, DateTimeOffset generatedAtUtc)
@@ -392,4 +395,19 @@ public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
     private string ResolveBusinessFlow() => MovuFlowHelper.ResolveBusinessFlow(configuration, DefaultBusinessFlow);
 
     private sealed record HandlingUnitRecord(string Id, string? StockId, string? Quality, decimal? Quantity, DateTimeOffset? BestBefore);
+
+    private sealed class HandlingUnitEnvelopeResponse
+    {
+        [JsonPropertyName("handlingUnitSummary")]
+        public List<MovuHandlingUnitResponse>? HandlingUnitSummary { get; init; }
+
+        [JsonPropertyName("items")]
+        public List<MovuHandlingUnitResponse>? Items { get; init; }
+
+        [JsonPropertyName("handlingUnits")]
+        public List<MovuHandlingUnitResponse>? HandlingUnits { get; init; }
+
+        [JsonPropertyName("data")]
+        public List<MovuHandlingUnitResponse>? Data { get; init; }
+    }
 }

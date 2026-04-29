@@ -1,5 +1,5 @@
 using System.Globalization;
-using System.Text.Json;
+using System.Text.Json.Serialization;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.Common.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
@@ -35,6 +35,7 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
 
         context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idoc));
         TraceInputReceived(context);
+        context.StoreArtifact("incomingSapWmmbxyIdocXml", MovuFlowHelper.SerializeXml(idoc), "application/xml");
 
         context.AddTrace("Mapping SAP WMMBXY IDOC to Movu handling unit storage profile updates");
         var updates = MapSegmentsToUpdates(idoc, context);
@@ -156,25 +157,10 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
 
     private static void StoreMovuApiArtifacts(FlowExecutionContext context, MovuApiResponse response, string handlingUnitArtifactKey)
     {
-        var exchanges = response.Exchanges;
-        if (exchanges is null || exchanges.Count == 0)
-        {
-            return;
-        }
-
-        for (var index = 0; index < exchanges.Count; index++)
-        {
-            var exchange = exchanges[index];
-            var sequence = (index + 1).ToString("D2");
-            context.StoreArtifact(
-                $"movuApiRequest_{handlingUnitArtifactKey}_{sequence}",
-                JsonSerializer.Serialize(new { sequence, method = exchange.Method, url = exchange.Url, body = exchange.RequestBody }),
-                "application/json");
-            context.StoreArtifact(
-                $"movuApiResponse_{handlingUnitArtifactKey}_{sequence}",
-                JsonSerializer.Serialize(new { sequence, statusCode = exchange.StatusCode, reasonPhrase = exchange.ReasonPhrase, body = exchange.ResponseBody }),
-                "application/json");
-        }
+        MovuFlowHelper.StoreMovuApiExchangeArtifacts(
+            context,
+            response.Exchanges,
+            artifactKeyPrefix: handlingUnitArtifactKey);
     }
 
     private void TraceClaimCheckReference(FlowExecutionContext context, string? claimCheckFileName, string claimCheckFullFilePath)
@@ -214,9 +200,15 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
                 continue;
             }
 
-            var storageProfile = new Dictionary<string, object> { ["quality"] = MapQuality(MovuFlowHelper.Normalize(segment.Insmk)) };
+            var storageProfile = new HandlingUnitStorageProfilePatch
+            {
+                Quality = MapQuality(MovuFlowHelper.Normalize(segment.Insmk))
+            };
             var bestBefore = ParseBestBeforeUtc(MovuFlowHelper.Normalize(segment.VfDat));
-            if (!string.IsNullOrWhiteSpace(bestBefore)) storageProfile["bestBefore"] = bestBefore;
+            if (!string.IsNullOrWhiteSpace(bestBefore))
+            {
+                storageProfile.BestBefore = bestBefore;
+            }
             updates.Add(new HandlingUnitStorageProfilePatchRequest(handlingUnitId, storageProfile));
         }
         return updates;
@@ -257,7 +249,7 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
 
     private sealed class HandlingUnitStorageProfilePatchRequest
     {
-        public HandlingUnitStorageProfilePatchRequest(string handlingUnitId, Dictionary<string, object> storageProfile)
+        public HandlingUnitStorageProfilePatchRequest(string handlingUnitId, HandlingUnitStorageProfilePatch storageProfile)
         {
             HandlingUnitId = handlingUnitId;
             StorageProfile = storageProfile;
@@ -265,7 +257,17 @@ public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
 
         public string HandlingUnitId { get; }
 
-        public Dictionary<string, object> StorageProfile { get; }
+        public HandlingUnitStorageProfilePatch StorageProfile { get; }
+    }
+
+    private sealed class HandlingUnitStorageProfilePatch
+    {
+        [JsonPropertyName("quality")]
+        public string Quality { get; init; } = string.Empty;
+
+        [JsonPropertyName("bestBefore")]
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public string? BestBefore { get; set; }
     }
 
     private sealed class HandlingUnitStorageProfilePatchResponse(
