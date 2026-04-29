@@ -46,7 +46,7 @@ public sealed class FlowExecutionServiceXsltTransformationTests : FlowExecutionS
         result.TransformedXml.Should().Contain("12345");
         result.TransformedXml.Should().Contain("Test Customer");
         result.TransformedXml.Should().Contain("TotalItems");
-        result.TransformedXml.Should().Contain("2");
+        result.TransformedXml.Should().Contain("<TotalItems>2</TotalItems>");
         result.TransformedXml.Should().Contain("TotalQuantity");
         result.TransformedXml.Should().Contain("8");
         result.TransformedXml.Should().Contain("SKU-001");
