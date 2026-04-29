@@ -1,11 +1,11 @@
 using System.Net;
 using System.Text.Json;
-using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
-using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
+using AppInt.Common.FlowPlatform.Contracts;
+using AppInt.Common.FlowPlatform.Exceptions;
+using AppInt.Common.FlowPlatform.Services;
+using AppInt.Common.FlowPlatform.Serialization;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
-using AppInt.LogisticsWarehousing.FlowPlatform.Services;
-using AppInt.LogisticsWarehousing.FlowPlatform.Serialization;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
 
@@ -152,7 +152,12 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
             CancellationToken.None);
 
         var result = outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
-        result.ResponsePayload.Should().Contain(@"""orderLinesCreated"":true");
+        result.Success.Should().BeTrue();
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateSuccess(outcome, CreateMetadata("movu-post-orderlines-response"));
+        response.ArtifactUrls.Should().ContainKey("mappedMovuOrderPayload");
+        response.ArtifactUrls.Should().ContainKey("movuApiDispatchedRequestPayload");
+        response.ArtifactUrls.Should().ContainKey("movuApiResponse");
         requests.Select(r => r.Method).Should().Equal("GET", "POST");
         requests.Select(r => r.Url).Should().Equal(
             $"{MovuOrdersBaseUrl}/I-TO-12345",
@@ -198,11 +203,152 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
             CancellationToken.None);
 
         var result = outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>().Subject;
-        result.ResponsePayload.Should().Contain(@"""created"":true");
+        result.Success.Should().BeTrue();
+        var responseFactory = new FlowResponseFactory();
+        var response = responseFactory.CreateSuccess(outcome, CreateMetadata("movu-post-response"));
+        response.ArtifactUrls.Should().ContainKey("movuApiResponse");
         requests.Select(r => r.Method).Should().Equal("GET", "POST");
         requests.Select(r => r.Url).Should().Equal(
             $"{MovuOrdersBaseUrl}/I-TO-12345",
             MovuOrdersBaseUrl);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Map_Slot_From_Header_Queue_Positions_9_10_For_Outbound_Order()
+    {
+        var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"))
+            .Replace("<BETYP>I</BETYP>", "<BETYP>O</BETYP>", StringComparison.Ordinal)
+            .Replace("<LGTOR>GATE-01</LGTOR>", "<LGTOR>GATE-01</LGTOR>\n      <QUEUE>MOVU_REL09</QUEUE>", StringComparison.Ordinal)
+            .Replace("<NLENR>HU-IN-001</NLENR>", "<VLENR>HU-OUT-001</VLENR>\n        <NLENR>HU-IN-001</NLENR>", StringComparison.Ordinal);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "idoc-slot-out.xml", idocXml);
+
+        var requests = new List<(string Method, string Url, string? Body)>();
+        var httpClientFactory = CreateHttpClientFactory(
+            onRequest: (request, requestBody) =>
+            {
+                requests.Add((request.Method.Method, request.RequestUri?.ToString() ?? string.Empty, requestBody));
+            },
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.NotFound, "Fixtures/Outputs/http/movu/not-found.json", "Not Found"),
+                CreateJsonResponse(HttpStatusCode.Created, "Fixtures/Outputs/http/movu/created.json", "Created")
+            ]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = ResolveExecutionService(serviceProvider);
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuIdOrderLines, "idoc-slot-out.xml"),
+            CreateMetadata("movu-slot-out"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>();
+        requests.Select(r => r.Method).Should().Equal("GET", "POST");
+        requests.Select(r => r.Url).Should().Equal(
+            $"{MovuOrdersBaseUrl}/O-TO-12345",
+            MovuOrdersBaseUrl);
+
+        var postRequestBody = requests.Single(request => request.Method == "POST").Body;
+        postRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var requestPayload = JsonDocument.Parse(postRequestBody!);
+        requestPayload.RootElement.GetProperty("orderLines")[0].GetProperty("slot").GetInt32().Should().Be(9);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Map_Slot_As_Two_Digit_Integer_For_Outbound_Order()
+    {
+        var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"))
+            .Replace("<BETYP>I</BETYP>", "<BETYP>O</BETYP>", StringComparison.Ordinal)
+            .Replace("<LGTOR>GATE-01</LGTOR>", "<LGTOR>GATE-01</LGTOR>\n      <QUEUE>MOVU_REL10</QUEUE>", StringComparison.Ordinal)
+            .Replace("<NLENR>HU-IN-001</NLENR>", "<VLENR>HU-OUT-001</VLENR>\n        <NLENR>HU-IN-001</NLENR>", StringComparison.Ordinal);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "idoc-slot-out-second-zero.xml", idocXml);
+
+        var requests = new List<(string Method, string Url, string? Body)>();
+        var httpClientFactory = CreateHttpClientFactory(
+            onRequest: (request, requestBody) =>
+            {
+                requests.Add((request.Method.Method, request.RequestUri?.ToString() ?? string.Empty, requestBody));
+            },
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.NotFound, "Fixtures/Outputs/http/movu/not-found.json", "Not Found"),
+                CreateJsonResponse(HttpStatusCode.Created, "Fixtures/Outputs/http/movu/created.json", "Created")
+            ]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = ResolveExecutionService(serviceProvider);
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuIdOrderLines, "idoc-slot-out-second-zero.xml"),
+            CreateMetadata("movu-slot-out-ten"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>();
+        requests.Select(r => r.Method).Should().Equal("GET", "POST");
+        requests.Select(r => r.Url).Should().Equal(
+            $"{MovuOrdersBaseUrl}/O-TO-12345",
+            MovuOrdersBaseUrl);
+
+        var postRequestBody = requests.Single(request => request.Method == "POST").Body;
+        postRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var requestPayload = JsonDocument.Parse(postRequestBody!);
+        requestPayload.RootElement.GetProperty("orderLines")[0].GetProperty("slot").GetInt32().Should().Be(10);
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Not_Map_Slot_When_Queue_Positions_9_10_Are_00_For_Outbound_Order()
+    {
+        var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"))
+            .Replace("<BETYP>I</BETYP>", "<BETYP>O</BETYP>", StringComparison.Ordinal)
+            .Replace("<LGTOR>GATE-01</LGTOR>", "<LGTOR>GATE-01</LGTOR>\n      <QUEUE>MOVU_REL00</QUEUE>", StringComparison.Ordinal)
+            .Replace("<NLENR>HU-IN-001</NLENR>", "<VLENR>HU-OUT-001</VLENR>\n        <NLENR>HU-IN-001</NLENR>", StringComparison.Ordinal);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "idoc-slot-out-zero-zero.xml", idocXml);
+
+        var requests = new List<(string Method, string Url, string? Body)>();
+        var httpClientFactory = CreateHttpClientFactory(
+            onRequest: (request, requestBody) =>
+            {
+                requests.Add((request.Method.Method, request.RequestUri?.ToString() ?? string.Empty, requestBody));
+            },
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.NotFound, "Fixtures/Outputs/http/movu/not-found.json", "Not Found"),
+                CreateJsonResponse(HttpStatusCode.Created, "Fixtures/Outputs/http/movu/created.json", "Created")
+            ]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = ResolveExecutionService(serviceProvider);
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuIdOrderLines, "idoc-slot-out-zero-zero.xml"),
+            CreateMetadata("movu-slot-out-zero-zero"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<MovuIdOrderLinesFlowResult>();
+        requests.Select(r => r.Method).Should().Equal("GET", "POST");
+        requests.Select(r => r.Url).Should().Equal(
+            $"{MovuOrdersBaseUrl}/O-TO-12345",
+            MovuOrdersBaseUrl);
+
+        var postRequestBody = requests.Single(request => request.Method == "POST").Body;
+        postRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var requestPayload = JsonDocument.Parse(postRequestBody!);
+        requestPayload.RootElement.GetProperty("orderLines")[0].TryGetProperty("slot", out _).Should().BeFalse();
     }
 
     [Fact]

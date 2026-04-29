@@ -1,8 +1,9 @@
 using System.Xml.Serialization;
+using System.Text.Json;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
-using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
-using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
-using AppInt.LogisticsWarehousing.FlowPlatform.Models;
+using AppInt.Common.FlowPlatform.Abstractions;
+using AppInt.Common.FlowPlatform.Interfaces;
+using AppInt.Common.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
@@ -43,6 +44,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
         TraceCancellationRequestMapped(context, cancellationRequest);
 
         var requestPayload = SerializeToXml(idoc);
+        context.StoreArtifact("mappedCancelOrderLineXml", requestPayload, "application/xml");
         TraceSerialization(context, cancellationRequest, requestPayload);
         var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
             blobStorageGateway,
@@ -64,22 +66,20 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
             claimCheckFullFilePath,
             context,
             cancellationToken);
+        StoreMovuApiArtifacts(context, cancellationResponse);
+        context.StoreArtifact("movuCancelOrderLineResponse", cancellationResponse.ResponseBody, "application/json");
         TraceCancellationSuccess(context, cancellationRequest, cancellationResponse);
 
-        return BuildResult(cancellationRequest, requestPayload, cancellationResponse, requestedAt);
+        return BuildResult(cancellationRequest, requestedAt);
     }
 
-    private static MovuCancelOrderLineFlowResult BuildResult(CancellationRequest cancellationRequest, string requestPayload, MovuApiResponse cancellationResponse, DateTimeOffset requestedAt)
+    private static MovuCancelOrderLineFlowResult BuildResult(CancellationRequest cancellationRequest, DateTimeOffset requestedAt)
     {
         return new MovuCancelOrderLineFlowResult(
             Success: true,
             OrderId: cancellationRequest.OrderId,
             OrderLineId: cancellationRequest.OrderLineId,
-            RequestPayload: requestPayload,
-            ResponsePayload: cancellationResponse.ResponseBody,
-            ExecutedAtUtc: requestedAt,
-            RequestPayloadJson: MovuFlowHelper.TryParseJsonElement(requestPayload),
-            ResponsePayloadJson: MovuFlowHelper.TryParseJsonElement(cancellationResponse.ResponseBody));
+            ExecutedAtUtc: requestedAt);
     }
 
     private async Task<MovuApiResponse> SendCancellationAsync(
@@ -94,10 +94,39 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
         {
             return await apiClient.CancelOrderLineAsync(request.OrderId, request.OrderLineId, cancellationToken);
         }
+        catch (MovuApiRequestException exception)
+        {
+            StoreMovuApiArtifacts(context, exception.Response);
+            TraceCancellationFailure(context, request, claimCheckFileName, claimCheckFullFilePath, exception);
+            throw;
+        }
         catch (HttpRequestException exception)
         {
             TraceCancellationFailure(context, request, claimCheckFileName, claimCheckFullFilePath, exception);
             throw;
+        }
+    }
+
+    private static void StoreMovuApiArtifacts(FlowExecutionContext context, MovuApiResponse response)
+    {
+        var exchanges = response.Exchanges;
+        if (exchanges is null || exchanges.Count == 0)
+        {
+            return;
+        }
+
+        for (var index = 0; index < exchanges.Count; index++)
+        {
+            var exchange = exchanges[index];
+            var sequence = (index + 1).ToString("D2");
+            context.StoreArtifact(
+                $"movuApiRequest_{sequence}",
+                JsonSerializer.Serialize(new { sequence, method = exchange.Method, url = exchange.Url, body = exchange.RequestBody }),
+                "application/json");
+            context.StoreArtifact(
+                $"movuApiResponse_{sequence}",
+                JsonSerializer.Serialize(new { sequence, statusCode = exchange.StatusCode, reasonPhrase = exchange.ReasonPhrase, body = exchange.ResponseBody }),
+                "application/json");
         }
     }
 
@@ -136,7 +165,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
         var header = idoc.Header
             ?? throw new InvalidOperationException("Could not find E1LTCAH element in IDOC");
 
-        var orderId = RequireNormalized(header.CName, "Could not map cancellation order id from E1LTCAH/CNAME.");
+        var orderId = RequireNormalized(header.Solex, "Could not map cancellation order id from E1LTCAH/SOLEX.");
         var transferOrderNumber = RequireNormalized(header.TaNum, "Could not map cancellation order line id from E1LTCAH/TANUM.");
 
         // Movu expects transfer orders prefixed with `TO-`, so we normalize that here.

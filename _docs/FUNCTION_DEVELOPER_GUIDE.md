@@ -22,7 +22,7 @@ Use this file when you need to:
 - Business flow handlers and flow-specific models:
   - `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors`
 - Shared runtime package source (NuGet package origin):
-  - `shared-code/AppInt.LogisticsWarehousing.FlowPlatform`
+  - `shared-code/AppInt.Common.FlowPlatform`
 - Logic Apps and mesh integration:
   - `lw-mesh/la-stdrd/workflows`
   - `lw-mesh/la-rcv`
@@ -42,13 +42,13 @@ Use this file when you need to:
 ### Where this is implemented
 
 - Function endpoint:
-  - `shared-code/AppInt.LogisticsWarehousing.FlowPlatform/Functions/ExecuteFlowFunction.cs`
+  - `shared-code/AppInt.Common.FlowPlatform/Functions/ExecuteFlowFunction.cs`
 - Runtime orchestration and response factory:
-  - `shared-code/AppInt.LogisticsWarehousing.FlowPlatform/Services/FlowFrameworkServices.cs`
+  - `shared-code/AppInt.Common.FlowPlatform/Services/FlowFrameworkServices.cs`
 - Context and service bus return model:
-  - `shared-code/AppInt.LogisticsWarehousing.FlowPlatform/Models/FlowPlatformModels.cs`
+  - `shared-code/AppInt.Common.FlowPlatform/Models/FlowPlatformModels.cs`
 - Public response contract:
-  - `shared-code/AppInt.LogisticsWarehousing.FlowPlatform/Contracts/FlowExecutionContracts.cs`
+  - `shared-code/AppInt.Common.FlowPlatform/Contracts/FlowExecutionContracts.cs`
 
 ## Active Flow Keys
 
@@ -81,7 +81,7 @@ Path:
 ### Shared helper conventions
 
 - `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Helpers/MovuFlowHelper.cs`
-- `shared-code/AppInt.LogisticsWarehousing.FlowPlatform/Services/BlobStoragePathBuilder.cs`
+- `shared-code/AppInt.Common.FlowPlatform/Services/BlobStoragePathBuilder.cs`
 
 ### Tests
 
@@ -147,7 +147,7 @@ Current platform model has fixed fields:
 - MessageType
 
 Source:
-`shared-code/AppInt.LogisticsWarehousing.FlowPlatform/Models/FlowPlatformModels.cs`
+`shared-code/AppInt.Common.FlowPlatform/Models/FlowPlatformModels.cs`
 
 If you add new fields:
 1. Extend `ServiceBusProperties` record in FlowPlatform source.

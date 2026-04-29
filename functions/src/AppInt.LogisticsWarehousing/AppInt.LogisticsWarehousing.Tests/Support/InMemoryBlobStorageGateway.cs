@@ -1,7 +1,7 @@
-using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
-using AppInt.LogisticsWarehousing.FlowPlatform.Exceptions;
-using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
-using AppInt.LogisticsWarehousing.FlowPlatform.Services;
+using AppInt.Common.FlowPlatform.Contracts;
+using AppInt.Common.FlowPlatform.Exceptions;
+using AppInt.Common.FlowPlatform.Interfaces;
+using AppInt.Common.FlowPlatform.Services;
 
 namespace AppInt.LogisticsWarehousing.Tests.Support;
 
@@ -67,6 +67,16 @@ public sealed class InMemoryBlobStorageGateway : IBlobStorageGateway
             FolderPath = BlobStoragePathBuilder.NormalizeFolderPath(target.FolderPath),
             FileName = Path.GetFileName(blobName)
         });
+    }
+
+    public Uri GetBlobUri(BlobStorageReference reference)
+    {
+        var folderPath = BlobStoragePathBuilder.NormalizeFolderPath(reference.FolderPath);
+        var fileName = reference.FileName?.Trim() ?? "blob";
+        var blobName = string.IsNullOrWhiteSpace(folderPath)
+            ? fileName
+            : $"{folderPath}/{fileName}";
+        return new Uri($"https://{reference.AccountName}.blob.core.windows.net/{reference.Container}/{blobName}");
     }
 
     private static string BuildBlobName(string? folderPath, string fileName)

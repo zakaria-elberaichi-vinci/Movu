@@ -39,7 +39,7 @@ public class E1Ltcah
     public string? CanRq { get; set; }
 
     [XmlElement("SOLEX")]
-    public string? SolEx { get; set; }
+    public string? Solex { get; set; }
 
     [XmlElement("E1LTCAI")]
     public List<E1Ltcai>? OrderLines { get; set; }

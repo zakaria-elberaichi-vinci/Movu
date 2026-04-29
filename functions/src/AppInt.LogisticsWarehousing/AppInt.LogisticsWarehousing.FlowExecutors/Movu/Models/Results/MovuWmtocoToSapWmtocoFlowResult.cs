@@ -14,8 +14,6 @@ public sealed class MovuWmtocoToSapWmtocoFlowResult
 
     public string? NotificationType { get; init; }
 
-    public required string IdocXml { get; init; }
-
     public required ClaimCheckContent Content { get; init; }
 
     public DateTimeOffset ExecutedAtUtc { get; init; }
