@@ -2,10 +2,10 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Xml.Linq;
-using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
-using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
-using AppInt.LogisticsWarehousing.FlowPlatform.Models;
-using AppInt.LogisticsWarehousing.FlowPlatform.Services;
+using AppInt.Common.FlowPlatform.Contracts;
+using AppInt.Common.FlowPlatform.Interfaces;
+using AppInt.Common.FlowPlatform.Models;
+using AppInt.Common.FlowPlatform.Services;
 using Microsoft.Extensions.Configuration;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;

@@ -18,7 +18,25 @@ public interface IMovuOutboundApiClient
     Task<MovuApiResponse> UpsertOrderAsync(string orderId, string requestBody, CancellationToken cancellationToken = default);
 }
 
-public sealed record MovuApiResponse(HttpStatusCode StatusCode, string? ReasonPhrase, string ResponseBody, string? Action = null);
+public sealed record MovuApiExchange(string Method, string Url, string? RequestBody, int StatusCode, string? ReasonPhrase, string ResponseBody);
+
+public sealed record MovuApiResponse(
+    HttpStatusCode StatusCode,
+    string? ReasonPhrase,
+    string ResponseBody,
+    string? Action = null,
+    IReadOnlyList<MovuApiExchange>? Exchanges = null);
+
+public sealed class MovuApiRequestException : HttpRequestException
+{
+    public MovuApiRequestException(string message, MovuApiResponse response)
+        : base(message)
+    {
+        Response = response;
+    }
+
+    public MovuApiResponse Response { get; }
+}
 
 public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
 {
@@ -95,7 +113,9 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
         if (getResponse.StatusCode == HttpStatusCode.OK)
         {
             _logger.LogInformation("Movu order {OrderId} exists, creating/updating order lines through POST /orders/{{id}}/orderlines.", orderId);
-            return await PostOrderLinesAsync(httpClient, orderId, requestBody, cancellationToken);
+            var postOrderLinesResponse = await PostOrderLinesAsync(httpClient, orderId, requestBody, cancellationToken);
+            var exchanges = MergeExchanges(getResponse.Exchanges, postOrderLinesResponse.Exchanges);
+            return postOrderLinesResponse with { Exchanges = exchanges };
         }
 
         if (getResponse.StatusCode == HttpStatusCode.NotFound)
@@ -103,7 +123,10 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
             _logger.LogInformation("Movu order {OrderId} not found, creating order with mapped order lines.", orderId);
             var postResponse = await SendAsync(httpClient, HttpMethod.Post, ordersBaseUrl, requestBody, cancellationToken);
             if (postResponse.StatusCode is >= HttpStatusCode.OK and < HttpStatusCode.MultipleChoices)
-                return postResponse with { Action = "post-order" };
+            {
+                var exchanges = MergeExchanges(getResponse.Exchanges, postResponse.Exchanges);
+                return postResponse with { Action = "post-order", Exchanges = exchanges };
+            }
 
             ThrowRequestFailure(HttpMethod.Post, ordersBaseUrl, postResponse);
         }
@@ -119,7 +142,7 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
         if (orderLines.Count == 0)
         {
             _logger.LogInformation("No mapped order lines were present for existing order {OrderId}; skipping POST /orders/{{id}}/orderlines.", orderId);
-            return new MovuApiResponse(HttpStatusCode.OK, "OK", "{}", "post-orderlines-skipped");
+            return new MovuApiResponse(HttpStatusCode.OK, "OK", "{}", "post-orderlines-skipped", Array.Empty<MovuApiExchange>());
         }
 
         var orderLinesUrl = $"{BuildOrdersBaseUrl()}/{Uri.EscapeDataString(orderId)}/orderlines";
@@ -147,7 +170,11 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
                 responseBody = TryParseJsonOrReturnString(response.ResponseBody)
             }));
 
-        return new MovuApiResponse(HttpStatusCode.OK, "OK", combinedResponseBody, "post-orderlines");
+        var exchanges = responses
+            .SelectMany(response => response.Exchanges ?? Array.Empty<MovuApiExchange>())
+            .ToList();
+
+        return new MovuApiResponse(HttpStatusCode.OK, "OK", combinedResponseBody, "post-orderlines", exchanges);
     }
 
     private static PostOrderLineRequest MapOrderLineRequest(MovuOrderLine orderLine) =>
@@ -201,7 +228,28 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
         using var response = await httpClient.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         var responseBody = await response.Content.ReadAsStringAsync(cancellationToken);
 
-        return new MovuApiResponse(response.StatusCode, response.ReasonPhrase, responseBody);
+        var exchange = new MovuApiExchange(method.Method, url, body, (int)response.StatusCode, response.ReasonPhrase, responseBody);
+        return new MovuApiResponse(
+            response.StatusCode,
+            response.ReasonPhrase,
+            responseBody,
+            Exchanges: new List<MovuApiExchange> { exchange });
+    }
+
+    private static IReadOnlyList<MovuApiExchange> MergeExchanges(IReadOnlyList<MovuApiExchange>? first, IReadOnlyList<MovuApiExchange>? second)
+    {
+        var merged = new List<MovuApiExchange>();
+        if (first is { Count: > 0 })
+        {
+            merged.AddRange(first);
+        }
+
+        if (second is { Count: > 0 })
+        {
+            merged.AddRange(second);
+        }
+
+        return merged;
     }
 
     private static MovuApiResponse EnsureSuccess(HttpMethod method, string url, MovuApiResponse response)
@@ -209,7 +257,7 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
         if (response.StatusCode is >= HttpStatusCode.OK and < HttpStatusCode.MultipleChoices)
             return response;
 
-        throw new HttpRequestException($"Movu outbound {method.Method} {url} failed with status {(int)response.StatusCode} ({response.ReasonPhrase ?? "n/a"}). Response: {response.ResponseBody}");
+        throw new MovuApiRequestException($"Movu outbound {method.Method} {url} failed with status {(int)response.StatusCode} ({response.ReasonPhrase ?? "n/a"}). Response: {response.ResponseBody}", response);
     }
 
     private HttpClient CreateClient()
@@ -240,7 +288,7 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
 
     private static void ThrowRequestFailure(HttpMethod method, string url, MovuApiResponse response)
     {
-        throw new HttpRequestException($"Movu outbound {method.Method} {url} failed with status {(int)response.StatusCode} ({response.ReasonPhrase ?? "n/a"}). Response: {response.ResponseBody}");
+        throw new MovuApiRequestException($"Movu outbound {method.Method} {url} failed with status {(int)response.StatusCode} ({response.ReasonPhrase ?? "n/a"}). Response: {response.ResponseBody}", response);
     }
 
     private sealed record PostOrderLineRequest(

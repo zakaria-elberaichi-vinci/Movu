@@ -1,9 +1,9 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using AppInt.LogisticsWarehousing.FlowPlatform.Contracts;
-using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
-using AppInt.LogisticsWarehousing.FlowPlatform.Models;
+using AppInt.Common.FlowPlatform.Contracts;
+using AppInt.Common.FlowPlatform.Interfaces;
+using AppInt.Common.FlowPlatform.Models;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AppInt.LogisticsWarehousing.Tests.Support;

@@ -1,8 +1,9 @@
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
-using AppInt.LogisticsWarehousing.FlowPlatform.Abstractions;
-using AppInt.LogisticsWarehousing.FlowPlatform.Helpers;
-using AppInt.LogisticsWarehousing.FlowPlatform.Interfaces;
-using AppInt.LogisticsWarehousing.FlowPlatform.Models;
+using AppInt.Common.FlowPlatform.Abstractions;
+using AppInt.Common.FlowPlatform.Helpers;
+using AppInt.Common.FlowPlatform.Interfaces;
+using AppInt.Common.FlowPlatform.Models;
+using System.Text.Json;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;
@@ -40,6 +41,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         var movuOrder = MapIdocToMovuOrder(idoc, context);
         WarnIfMultipleOrderLines(movuOrder, context);
         var requestBody = MovuJsonSerializer.Serialize(movuOrder);
+        context.StoreArtifact("mappedMovuOrderPayload", requestBody, "application/json");
         TraceOrderMapped(context, movuOrder, requestBody);
         var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
             blobStorageGateway,
@@ -62,8 +64,12 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             claimCheckFullFilePath,
             context,
             cancellationToken);
+        StoreMovuApiArtifacts(context, upsertResponse);
+        var dispatchedRequestPayload = BuildDispatchedRequestPayload(movuOrder, requestBody, upsertResponse.Action);
+        context.StoreArtifact("movuApiDispatchedRequestPayload", dispatchedRequestPayload, "application/json");
+        context.StoreArtifact("movuApiResponse", upsertResponse.ResponseBody, "application/json");
 
-        return BuildResult(requestedAt, movuOrder, requestBody, upsertResponse);
+        return BuildResult(requestedAt, movuOrder);
     }
 
     private async Task<MovuApiResponse> SendToMovuAsync(
@@ -86,6 +92,26 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
             });
             return response;
         }
+        catch (MovuApiRequestException exception)
+        {
+            StoreMovuApiArtifacts(context, exception.Response);
+            logger.LogError(exception, "Movu API call failed for order {OrderId}", movuOrder.Id);
+            context.AddTrace("Movu API call failed", level: "Error", data: new Dictionary<string, string>
+            {
+                ["orderId"] = movuOrder.Id ?? string.Empty,
+                ["error"] = exception.Message
+            });
+            context.AddTrace("Mapped payload claim-check is available for troubleshooting", level: "Error", data: new Dictionary<string, string>
+            {
+                ["blobFilePath"] = claimCheckFullFilePath,
+                ["blobFileName"] = claimCheckFileName ?? string.Empty
+            });
+            logger.LogError(
+                "Mapped payload claim-check available for failed order {OrderId}: {BlobFilePath}",
+                movuOrder.Id,
+                claimCheckFullFilePath);
+            throw;
+        }
         catch (HttpRequestException exception)
         {
             logger.LogError(exception, "Movu API call failed for order {OrderId}", movuOrder.Id);
@@ -107,16 +133,72 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         }
     }
 
-    private static MovuIdOrderLinesFlowResult BuildResult(DateTimeOffset requestedAt, MovuOrder movuOrder, string requestBody, MovuApiResponse upsertResponse) =>
-        new(
+    private static void StoreMovuApiArtifacts(FlowExecutionContext context, MovuApiResponse response)
+    {
+        var exchanges = response.Exchanges;
+        if (exchanges is null || exchanges.Count == 0)
+        {
+            return;
+        }
+
+        for (var index = 0; index < exchanges.Count; index++)
+        {
+            var exchange = exchanges[index];
+            var sequence = (index + 1).ToString("D2");
+            var requestArtifact = JsonSerializer.Serialize(new
+            {
+                sequence,
+                method = exchange.Method,
+                url = exchange.Url,
+                body = exchange.RequestBody
+            });
+            var responseArtifact = JsonSerializer.Serialize(new
+            {
+                sequence,
+                statusCode = exchange.StatusCode,
+                reasonPhrase = exchange.ReasonPhrase,
+                body = exchange.ResponseBody
+            });
+
+            context.StoreArtifact($"movuApiRequest_{sequence}", requestArtifact, "application/json");
+            context.StoreArtifact($"movuApiResponse_{sequence}", responseArtifact, "application/json");
+        }
+    }
+
+    private static MovuIdOrderLinesFlowResult BuildResult(DateTimeOffset requestedAt, MovuOrder movuOrder)
+    {
+        return new(
             Success: true,
             MovuOrderId: movuOrder.Id,
             OrderLineCount: movuOrder.OrderLines?.Count ?? 0,
-            RequestPayload: requestBody,
-            ResponsePayload: upsertResponse.ResponseBody,
-            ExecutedAtUtc: requestedAt,
-            RequestPayloadJson: MovuFlowHelper.TryParseJsonElement(requestBody),
-            ResponsePayloadJson: MovuFlowHelper.TryParseJsonElement(upsertResponse.ResponseBody));
+            ExecutedAtUtc: requestedAt);
+    }
+
+    private static string BuildDispatchedRequestPayload(MovuOrder movuOrder, string mappedOrderPayload, string? upsertAction)
+    {
+        if (string.Equals(upsertAction, "post-orderlines", StringComparison.OrdinalIgnoreCase))
+        {
+            var orderLines = movuOrder.OrderLines ?? [];
+            if (orderLines.Count == 0)
+            {
+                return "{}";
+            }
+
+            if (orderLines.Count == 1)
+            {
+                return MovuJsonSerializer.Serialize(orderLines[0]);
+            }
+
+            return MovuJsonSerializer.Serialize(orderLines);
+        }
+
+        if (string.Equals(upsertAction, "post-orderlines-skipped", StringComparison.OrdinalIgnoreCase))
+        {
+            return "{}";
+        }
+
+        return mappedOrderPayload;
+    }
 
     private static void TraceInputReceived(FlowExecutionContext context)
     {
@@ -185,8 +267,10 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         var terminalValue = ResolveTerminal(hdr);
         var priority = ResolvePriority(hdr, dueValue, orderId);
         var gateHdr = MovuFlowHelper.Normalize(hdr.LgTor);
+        var queueHeader = MovuFlowHelper.Normalize(hdr.Queue);
+        var slot = ResolveSlot(orderType, queueHeader, context);
         var tanum = MovuFlowHelper.Normalize(hdr.TaNum);
-        var mappedLines = lines.Select(line => MapOrderLine(line, tanum, orderType, gateHdr)).ToList();
+        var mappedLines = lines.Select(line => MapOrderLine(line, tanum, orderType, gateHdr, slot)).ToList();
 
         context.AddTrace("Mapped IDOC to Movu order", data: new Dictionary<string, string>
         {
@@ -254,7 +338,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         return null;
     }
 
-    private MovuOrderLine MapOrderLine(E1LtorI line, string? tanum, string orderType, string? gateHdr)
+    private MovuOrderLine MapOrderLine(E1LtorI line, string? tanum, string orderType, string? gateHdr, int? slot)
     {
         var toId = $"TO-{tanum}";
         var len = GetAttributeValue(line, "PALLET_LENGTH_CM");
@@ -269,7 +353,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         return new MovuOrderLine
         {
             Id = toId,
-            Slot = null,
+            Slot = slot,
             HandlingUnitId = huId,
             Gate = gateValue,
             CarrierId = null,
@@ -284,12 +368,15 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
     {
         if (!string.Equals(orderType, "In", StringComparison.OrdinalIgnoreCase))
         {
-            return [];
+            return new List<object>();
         }
 
-        return string.IsNullOrWhiteSpace(destinationStorageUnitNumber)
-            ? []
-            : [destinationStorageUnitNumber];
+        if (string.IsNullOrWhiteSpace(destinationStorageUnitNumber))
+        {
+            return new List<object>();
+        }
+
+        return new List<object> { destinationStorageUnitNumber };
     }
 
     private static string? ResolveHandlingUnitId(E1LtorI line, string orderType)
@@ -301,6 +388,58 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         }
         var nlenr = MovuFlowHelper.Normalize(line.NlEnr);
         return !string.IsNullOrEmpty(nlenr) ? nlenr : null;
+    }
+
+    private static int? ResolveSlot(string orderType, string? queue, FlowExecutionContext context)
+    {
+        if (!string.Equals(orderType, "Out", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
+        if (string.IsNullOrWhiteSpace(queue))
+        {
+            return null;
+        }
+
+        var normalizedQueue = queue.Trim();
+        if (normalizedQueue.Length < 10)
+        {
+            context.AddTrace(
+                "Could not map Movu slot from E1LTORH-QUEUE because the value is shorter than 10 characters.",
+                level: "Warning",
+                data: new Dictionary<string, string> { ["queue"] = normalizedQueue });
+            return null;
+        }
+
+        var slotValue = normalizedQueue.Substring(8, 2);
+        if (!int.TryParse(slotValue, out var parsedSlot))
+        {
+            context.AddTrace(
+                "Could not map Movu slot from E1LTORH-QUEUE because positions 9-10 are not numeric.",
+                level: "Warning",
+                data: new Dictionary<string, string>
+                {
+                    ["queue"] = normalizedQueue,
+                    ["slotCandidate"] = slotValue
+                });
+            return null;
+        }
+
+        // Business rule:
+        // - no leading zeroes (01..09 => 1..9)
+        // - 00 is treated as null
+        if (slotValue == "00")
+        {
+            return null;
+        }
+
+        if (slotValue[0] == '0')
+        {
+            return slotValue[1] - '0';
+        }
+
+        return parsedSlot;
     }
 
     private MovuStorageProfile? ResolveStorageProfile(E1LtorI line, string orderType, string? len, string? wid, string? hei)

@@ -53,7 +53,7 @@ public sealed class MovuOrderLine
     public string? Id { get; set; }
 
     [JsonPropertyName("slot")]
-    public string? Slot { get; set; }
+    public int? Slot { get; set; }
 
     [JsonPropertyName("handlingUnitId")]
     public string? HandlingUnitId { get; set; }

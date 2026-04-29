@@ -1,8 +1,8 @@
-using AppInt.LogisticsWarehousing.FlowPlatform.DependencyInjection;
+using AppInt.Common.FlowPlatform.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 var host = new HostBuilder()
-    .AddLogisticsWarehousingFlowPlatform()
+    .AddCommonFlowPlatform()
     .Build();
 
 host.Run();
