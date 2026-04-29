@@ -6,6 +6,10 @@
   </PropertyGroup>
 
   <ItemGroup>
+    <EmbeddedResource Include="Example\Transformations\*.xslt" />
+  </ItemGroup>
+
+  <ItemGroup>
 
     <!-- //For local development uncomment this -->
 <!--    <ProjectReference Include="../../../../shared-code/AppInt.Common.FlowPlatform/AppInt.Common.FlowPlatform.csproj" />-->
