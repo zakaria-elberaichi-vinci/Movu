@@ -9,38 +9,17 @@ namespace AppInt.LogisticsWarehousing.Tests;
 
 public sealed class FlowExecutionServiceXsltTransformationTests : FlowExecutionServiceTestBase
 {
-    private const string TestXmlInput = """"
-<?xml version="1.0" encoding="utf-8"?>
-<Order xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
-  <Id>12345</Id>
-  <Customer>
-    <Name>Test Customer</Name>
-  </Customer>
-  <Items>
-    <Item>
-      <Sku>SKU-001</Sku>
-      <Quantity>5</Quantity>
-      <UnitPrice>10.00</UnitPrice>
-    </Item>
-    <Item>
-      <Sku>SKU-002</Sku>
-      <Quantity>3</Quantity>
-      <UnitPrice>25.50</UnitPrice>
-    </Item>
-  </Items>
-</Order>
-"""";
-
     [Fact]
     public async Task ExecuteAsync_Should_Transform_Xml_Using_Embedded_Xslt()
     {
+        var testXmlInput = FixtureResourceLoader.LoadText("Fixtures/Inputs/example_xslt/test-order-input.xml");
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         var sourceFileName = "test-order-input.xml";
 
         SeedInputBlob(
             blobStorageGateway,
             sourceFileName,
-            TestXmlInput,
+            testXmlInput,
             ClaimCheckStorageAccountName,
             IncomingWebhookContainerName,
             IncomingWebhookFolderPath);

@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Order xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:xsd="http://www.w3.org/2001/XMLSchema">
+  <Id>12345</Id>
+  <Customer>
+    <Name>Test Customer</Name>
+  </Customer>
+  <Items>
+    <Item>
+      <Sku>SKU-001</Sku>
+      <Quantity>5</Quantity>
+      <UnitPrice>10.00</UnitPrice>
+    </Item>
+    <Item>
+      <Sku>SKU-002</Sku>
+      <Quantity>3</Quantity>
+      <UnitPrice>25.50</UnitPrice>
+    </Item>
+  </Items>
+</Order>
