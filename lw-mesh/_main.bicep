@@ -95,6 +95,7 @@ module logicApp 'la-stdrd/la-standard-lw-mesh.bicep' = {
     logicAppNameSuffix: logicAppResources.nameSuffix
     movuEngineInboundQueueName: serviceBusMesh.outputs.movuEngineInboundQueueName
     movuEngineOutboundQueueName: serviceBusMesh.outputs.movuEngineOutboundQueueName
+    sapEngineOutboundQueueName: serviceBusMesh.outputs.sapEngineOutboundQueueName
     orchestratorSubscriptionName: serviceBusMesh.outputs.orchestratorSubscriptionName
     orchestratorTopicName: serviceBusMesh.outputs.orchestratorTopicName
     flowExecuteFunctionAppName: functionAppName
@@ -125,10 +126,11 @@ module receiverLogicApp 'la-rcv/la-rcv-warehousing-partner-webhook.bicep' = {
     userAssignedIdentityName: catalog.outputs.infra.managedIdentity.primary.name
     userAssignedIdentityResourceGroupName: catalog.outputs.infra.managedIdentity.primary.resourceGroupName
     webhookRoutes: {
-      'movu.wmtoco': {
-        action: 'webhook'
+      'movu-inbound': {
+        partnerKey: 'movu-inbound'
         domain: 'movu'
-        service: 'wmtoco'
+        action: 'webhook'
+        service: 'inbound'
         version: messageVersion
       }
     }

@@ -35,9 +35,9 @@
           },
           "ComposeFlowLookupCriteria": {
             "type": "Compose",
-            "description": "Normalizes userProperties into domain/action/service/version lookup criteria for Cosmos.",
+            "description": "Normalizes orchestrator user properties into domain/action/service/version lookup criteria for Cosmos.",
             "inputs": {
-              "domain": "@{if(empty(triggerBody()?['userProperties']?['rcvprn']),if(empty(triggerBody()?['userProperties']?['RCVPRN']),toLower(triggerBody()?['userProperties']?['domain']),toLower(triggerBody()?['userProperties']?['RCVPRN'])),toLower(triggerBody()?['userProperties']?['rcvprn']))}",
+              "domain": "@{toLower(triggerBody()?['userProperties']?['domain'])}",
               "action": "@{toLower(triggerBody()?['userProperties']?['action'])}",
               "service": "@{toLower(triggerBody()?['userProperties']?['service'])}",
               "version": "@{string(triggerBody()?['userProperties']?['version'])}"
@@ -119,7 +119,7 @@
                 },
                 "ComposeEngineRoutingMetadata": {
                   "type": "Compose",
-                  "description": "Resolves queue-based engine routing metadata; prefers explicit queueName/targetEngine and falls back to legacy action metadata for compatibility.",
+                  "description": "Resolves queue-based engine routing metadata from Cosmos flow configuration.",
                   "inputs": {
                     "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']",
                     "targetEngine": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['targetEngine']",

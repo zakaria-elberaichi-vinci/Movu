@@ -46,13 +46,22 @@
                         "type": "string"
                       }
                     },
-                    "required": ["blob-filePath", "blob-fileName"]
+                    "required": [
+                      "blob-filePath",
+                      "blob-fileName"
+                    ]
                   }
                 },
-                "required": ["contentData"]
+                "required": [
+                  "contentData"
+                ]
               }
             },
-            "required": ["correlationId", "flowKey", "input"]
+            "required": [
+              "correlationId",
+              "flowKey",
+              "input"
+            ]
           }
         },
         "runAfter": {}
@@ -86,7 +95,9 @@
               "body": "@outputs('ComposeFlowExecuteRequest')"
             },
             "runAfter": {
-              "ComposeFlowExecuteRequest": ["SUCCEEDED"]
+              "ComposeFlowExecuteRequest": [
+                "SUCCEEDED"
+              ]
             },
             "trackedProperties": {
               "BusinessProcessIdType1": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType1'], '')",
@@ -142,29 +153,6 @@
                   "trackedProperties": {
                     "type": "object"
                   },
-                  "serviceBusProperties": {
-                    "type": "object",
-                    "properties": {
-                      "domain": {
-                        "type": "string"
-                      },
-                      "action": {
-                        "type": "string"
-                      },
-                      "service": {
-                        "type": "string"
-                      },
-                      "version": {
-                        "type": "string"
-                      },
-                      "messageType": {
-                        "type": "string"
-                      },
-                      "topicName": {
-                        "type": "string"
-                      }
-                    }
-                  },
                   "result": {
                     "type": "object",
                     "properties": {
@@ -177,67 +165,100 @@
                       "errorMessage": {
                         "type": "string"
                       },
-                      "messageType": {
-                        "type": "string"
-                      },
-                      "basicType": {
-                        "type": "string"
-                      },
-                      "confirmationCount": {
-                        "type": "integer"
-                      },
-                      "notificationType": {
-                        "type": "string"
-                      },
-                      "content": {
-                        "type": "object",
-                        "properties": {
-                          "blob-filePath": {
-                            "type": "string"
-                          },
-                          "blob-fileName": {
-                            "type": "string"
+                      "dispatches": {
+                        "type": "array",
+                        "items": {
+                          "type": "object",
+                          "properties": {
+                            "domain": {
+                              "type": "string"
+                            },
+                            "action": {
+                              "type": "string"
+                            },
+                            "service": {
+                              "type": "string"
+                            },
+                            "version": {
+                              "type": "string"
+                            },
+                            "partnerKey": {
+                              "type": "string"
+                            },
+                            "notificationType": {
+                              "type": "string"
+                            },
+                            "content": {
+                              "type": "object",
+                              "properties": {
+                                "blob-filePath": {
+                                  "type": "string"
+                                },
+                                "blob-fileName": {
+                                  "type": "string"
+                                },
+                                "businessFlow": {
+                                  "type": "string"
+                                }
+                              },
+                              "required": [
+                                "blob-filePath",
+                                "blob-fileName"
+                              ]
+                            }
                           }
-                        },
-                        "required": ["blob-filePath", "blob-fileName"]
-                      },
-                      "executedAtUtc": {
-                        "type": "string"
+                        }
                       }
                     }
                   }
                 },
-                "required": ["status"]
-              }
-            },
-            "runAfter": {
-              "ExecuteFlowFunction": ["SUCCEEDED"]
-            }
-          },
-          "CheckFollowUpServiceBusDispatch": {
-            "type": "If",
-            "description": "Checks whether any service bus dispatch target exists before building and sending the normalized dispatch message.",
-            "expression": {
-              "not": {
-                "equals": [
-                  "@empty(coalesce(body('ParseFlowExecutionResponse')?['serviceBus']?['entityName'], body('ParseFlowExecutionResponse')?['dispatch']?['entityName'], body('ParseFlowExecutionResponse')?['serviceBusProperties']?['topicName']))",
-                  true
+                "required": [
+                  "status"
                 ]
               }
             },
+            "runAfter": {
+              "ExecuteFlowFunction": [
+                "SUCCEEDED"
+              ]
+            }
+          },
+          "ForEachRoutedDispatches": {
+            "type": "Foreach",
+            "description": "Dispatches each routed notification output from the inbound routing flow to the orchestrator topic.",
+            "foreach": "@coalesce(body('ParseFlowExecutionResponse')?['result']?['dispatches'], json('[]'))",
             "actions": {
-              "DispatchFollowUpServiceBusMessage": {
+              "ComposeRoutedOrchestratorMessage": {
+                "type": "Compose",
+                "description": "Builds a standard orchestrator envelope with claim-check content for this routed notification.",
+                "inputs": {
+                  "correlationId": "@coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'])",
+                  "input": {
+                    "contentData": "@item()?['content']"
+                  }
+                }
+              },
+              "DispatchRoutedMessageToOrchestrator": {
                 "type": "ServiceProvider",
+                "description": "Publishes one routed notification to the orchestrator topic with domain/action/service/version routing metadata.",
                 "inputs": {
                   "parameters": {
-                    "entityName": "@body('ParseFlowExecutionResponse')?['serviceBusProperties']?['topicName']",
+                    "entityName": "@appsetting('orchestratorTopicName')",
                     "message": {
-                      "contentData": "@body('ParseFlowExecutionResponse')?['result']?['content']",
+                      "contentData": "@string(outputs('ComposeRoutedOrchestratorMessage'))",
                       "contentType": "application/json",
-                      "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
+                      "correlationId": "@coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'])",
                       "messageId": "@guid()",
-                      "label": "@body('ParseFlowExecutionResponse')?['result']?['messageType']",
-                      "userProperties": "@body('ParseFlowExecutionResponse')?['serviceBusProperties']"
+                      "label": "@concat('routed.', item()?['domain'], '.', item()?['action'], '.', item()?['service'], '.', item()?['notificationType'])",
+                      "userProperties": {
+                        "domain": "@item()?['domain']",
+                        "action": "@item()?['action']",
+                        "service": "@item()?['service']",
+                        "version": "@item()?['version']",
+                        "partnerKey": "@item()?['partnerKey']",
+                        "notificationType": "@item()?['notificationType']",
+                        "correlationId": "@coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'])"
+                      }
                     }
                   },
                   "serviceProviderConfiguration": {
@@ -245,14 +266,18 @@
                     "operationId": "sendMessage",
                     "serviceProviderId": "/serviceProviders/serviceBus"
                   }
+                },
+                "runAfter": {
+                  "ComposeRoutedOrchestratorMessage": [
+                    "SUCCEEDED"
+                  ]
                 }
               }
             },
-            "else": {
-              "actions": {}
-            },
             "runAfter": {
-              "ParseFlowExecutionResponse": ["SUCCEEDED"]
+              "ParseFlowExecutionResponse": [
+                "SUCCEEDED"
+              ]
             }
           },
           "PublishInboundEngineSuccessEvent": {
@@ -263,12 +288,16 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
+                      "correlationId": "@{coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'])}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
                       "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
-                      "workflow": "@{workflow()['name']}"
+                      "workflow": "@{workflow()['name']}",
+                      "status": "@{body('ParseFlowExecutionResponse')?['status']}",
+                      "traceId": "@{body('ParseFlowExecutionResponse')?['traceId']}",
+                      "timestampUtc": "@{if(empty(body('ParseFlowExecutionResponse')?['executedAtUtc']), body('ParseFlowExecutionResponse')?['result']?['executedAtUtc'], body('ParseFlowExecutionResponse')?['executedAtUtc'])}",
+                      "trackedProperties": "@body('ParseFlowExecutionResponse')?['trackedProperties']"
                     },
                     "dataVersion": "1",
                     "eventType": "Trigger Successful",
@@ -285,12 +314,16 @@
               }
             },
             "runAfter": {
-              "CheckFollowUpServiceBusDispatch": ["SUCCEEDED"]
+              "ForEachRoutedDispatches": [
+                "SUCCEEDED"
+              ]
             }
           }
         },
         "runAfter": {
-          "ParseInboundEngineEnvelope": ["SUCCEEDED"]
+          "ParseInboundEngineEnvelope": [
+            "SUCCEEDED"
+          ]
         }
       },
       "Catch-Scope": {
@@ -309,7 +342,11 @@
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
                       "subscriptionId": "@{split(appsetting('WEBSITE_OWNER_NAME'),'+')[0]}",
-                      "workflow": "@{workflow()['name']}"
+                      "workflow": "@{workflow()['name']}",
+                      "status": "@{actions('ExecuteFlowFunction')?['outputs']?['body']?['status']}",
+                      "traceId": "@{actions('ExecuteFlowFunction')?['outputs']?['body']?['traceId']}",
+                      "timestampUtc": "@{actions('ExecuteFlowFunction')?['outputs']?['body']?['timestampUtc']}",
+                      "trackedProperties": "@actions('ExecuteFlowFunction')?['outputs']?['body']?['trackedProperties']"
                     },
                     "dataVersion": "1",
                     "eventType": "Trigger Error",
@@ -345,7 +382,10 @@
           }
         },
         "runAfter": {
-          "Try-Scope": ["FAILED", "TIMEDOUT"]
+          "Try-Scope": [
+            "FAILED",
+            "TIMEDOUT"
+          ]
         }
       }
     },

@@ -1,0 +1,50 @@
+[
+  {
+    "id": "movu-in-webhook-to-inbound-router",
+    "active": true,
+    "docType": "meshFlow",
+    "schemaVersion": "1.0",
+    "name": "movu-inbound-route-notifications",
+    "domain": "movu",
+    "action": "webhook",
+    "service": "inbound",
+    "partnerKey": "movu-inbound",
+    "version": "1.0",
+    "flowKey": "movu-inbound-route-notifications",
+    "routing": {
+      "engine": {
+        "targetEngine": "movu-engine-inbound",
+        "queueName": "movu-engine-inbound",
+        "label": "movu.inbound.route-notifications"
+      }
+    },
+    "target": {
+      "system": "mesh",
+      "transport": "serviceBus"
+    }
+  },
+  {
+    "id": "movu-in-wmtoco-to-sap-wmtoco",
+    "active": true,
+    "docType": "meshFlow",
+    "schemaVersion": "1.0",
+    "name": "movu-wmtoco-to-sap-wmtoco",
+    "domain": "movu",
+    "action": "webhook",
+    "service": "wmtoco",
+    "partnerKey": "movu-wmtoco",
+    "version": "1.0",
+    "flowKey": "movu-wmtoco-to-sap-wmtoco",
+    "routing": {
+      "engine": {
+        "targetEngine": "sap-engine-outbound",
+        "queueName": "sap-engine-outbound",
+        "label": "sap.outbound.wmtoco"
+      }
+    },
+    "target": {
+      "system": "sap",
+      "transport": "serviceBus"
+    }
+  }
+]

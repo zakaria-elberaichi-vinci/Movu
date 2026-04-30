@@ -18,6 +18,7 @@ param orchestratorTopicName string
 param orchestratorSubscriptionName string
 param movuEngineOutboundQueueName string
 param movuEngineInboundQueueName string
+param sapEngineOutboundQueueName string
 param location string = resourceGroup().location
 param appServicePlanName string
 param appServicePlanResourceGroupName string
@@ -139,6 +140,7 @@ resource logicAppAppSettings 'Microsoft.Web/sites/config@2023-01-01' = {
     orchestratorSubscriptionName: orchestratorSubscriptionName
     movuEngineOutboundQueueName: movuEngineOutboundQueueName
     movuEngineInboundQueueName: movuEngineInboundQueueName
+    sapEngineOutboundQueueName: sapEngineOutboundQueueName
     serviceBus_connectionString: '@Microsoft.KeyVault(SecretUri=https://${legacyKeyVaultName}.vault.azure.net/secrets/InfraServiceBusConnection)'
     eventGridPublish_topicEndpoint: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-topicendpoint)'
     eventGridPublish_accessKey: '@Microsoft.KeyVault(SecretUri=https://${keyVaultName}.vault.azure.net/secrets/infra-eventgrid-accesskey)'

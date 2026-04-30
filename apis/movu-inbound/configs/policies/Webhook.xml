@@ -19,19 +19,10 @@
         <rewrite-uri template="/ReceivePartnerWebhook/run?api-version=2024-04-01-preview" />
         <set-body>@{
             var requestBody = context.Request.Body.As&lt;JObject&gt;(preserveContent: true) ?? new JObject();
-            var notification = requestBody["notifications"]?[0] as JObject;
-            var payload = (notification?["payload"] as JObject) ?? (requestBody["payload"] as JObject);
             var correlationId = (string)context.Variables["correlationId"];
-            var orderId = (string)(requestBody["orderId"] ?? payload?["order"] ?? payload?["id"]);
 
-            requestBody["partnerKey"] = "movu";
-            requestBody["webhookType"] = "wmtoco";
+            requestBody["partnerKey"] = "movu-inbound";
             requestBody["correlationId"] = correlationId;
-            requestBody["orderId"] = orderId;
-            requestBody["notificationType"] = requestBody["notificationType"] ?? notification?["notificationType"];
-            requestBody["notificationId"] = requestBody["notificationId"] ?? notification?["notificationId"];
-            requestBody["timeStamp"] = requestBody["timeStamp"] ?? notification?["timeStamp"];
-            requestBody["contextType"] = requestBody["contextType"] ?? notification?["contextType"];
 
             return requestBody.ToString();
         }</set-body>
