@@ -128,9 +128,9 @@ module receiverLogicApp 'la-rcv/la-rcv-warehousing-partner-webhook.bicep' = {
     webhookRoutes: {
       'movu-inbound': {
         partnerKey: 'movu-inbound'
-        domain: 'movu'
-        action: 'webhook'
-        service: 'inbound'
+        domain: 'movuInbound'
+        action: 'notificationReceived'
+        service: 'webhookNotification'
         version: messageVersion
       }
     }

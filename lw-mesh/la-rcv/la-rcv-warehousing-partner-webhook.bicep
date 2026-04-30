@@ -115,7 +115,6 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
               }
               required: [
                 'partnerKey'
-                'correlationId'
               ]
             }
           }
@@ -151,7 +150,6 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                   }
                   required: [
                     'partnerKey'
-                    'correlationId'
                   ]
                 }
               }
@@ -165,17 +163,17 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                 ]
               }
               inputs: {
-                correlationId: '@body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']'
+                correlationId: '@coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'])'
                 partnerKey: '@toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\'])'
                 routeKey: '@toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\'])'
                 blobContainerName: blobContainerName
-                blobFileName: '@concat(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
-                blobName: '@concat(toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
-                blobFilePath: '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
+                blobFileName: '@concat(coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']), \'.json\')'
+                blobName: '@concat(toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']), \'.json\')'
+                blobFilePath: '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']), \'.json\')'
                 blobContent: '@body(\'ParseIncomingWebhookRequest\')'
                 serviceBusContentData: {
-                  'blob-filePath': '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
-                  'blob-fileName': '@concat(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
+                  'blob-filePath': '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']), \'.json\')'
+                  'blob-fileName': '@concat(coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']), \'.json\')'
                 }
               }
             }
@@ -316,14 +314,14 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                       body: {
                         ContentData: '@base64(string(outputs(\'ComposeIncomingRequestContext\')?[\'serviceBusContentData\']))'
                         ContentType: 'application/json'
-                        CorrelationId: '@outputs(\'ComposeIncomingRequestContext\')?[\'correlationId\']'
+                        correlationId: '@outputs(\'ComposeIncomingRequestContext\')?[\'correlationId\']'
                         Label: '@concat(\'${receiverSubject}\', \'.\', outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\'], \'.\', outputs(\'ComposeIncomingRequestContext\')?[\'correlationId\'])'
                         Properties: {
-                          domain: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'domain\']'
-                          action: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'action\']'
-                          service: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'service\']'
-                          version: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'version\']'
-                          partnerKey: '@outputs(\'ComposeIncomingRequestContext\')?[\'partnerKey\']'
+                          Domain: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'domain\']'
+                          Action: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'action\']'
+                          Service: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'service\']'
+                          Version: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'version\']'
+                          PartnerKey: '@outputs(\'ComposeIncomingRequestContext\')?[\'partnerKey\']'
                           correlationId: '@outputs(\'ComposeIncomingRequestContext\')?[\'correlationId\']'
                         }
                       }
@@ -415,7 +413,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                   {
                     data: {
                       businessFlow: businessFlow
-                      correlationId: '@{triggerBody()?[\'correlationId\']}'
+                      correlationId: '@{coalesce(triggerBody()?[\'correlationId\'], triggerBody()?[\'correlationId\'])}'
                       logicAppName: logicAppName
                       partnerKey: '@{triggerBody()?[\'partnerKey\']}'
                       resourceGroup: resourceGroup().name
@@ -447,7 +445,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                 statusCode: 500
                 body: {
                   status: 'Failed'
-                  correlationId: '@{triggerBody()?[\'correlationId\']}'
+                  correlationId: '@{coalesce(triggerBody()?[\'correlationId\'], triggerBody()?[\'correlationId\'])}'
                   receiver: receiverSubject
                 }
               }

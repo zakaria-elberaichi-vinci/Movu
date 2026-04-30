@@ -52,7 +52,7 @@
                 "required": ["contentData"]
               }
             },
-            "required": ["correlationId", "input", "flowKey"]
+            "required": ["input", "flowKey"]
           }
         },
         "runAfter": {}
@@ -262,7 +262,7 @@
                     "message": {
                       "contentData": "@string(outputs('ComposeServiceBusDispatchMessage')?['contentData'])",
                       "contentType": "@outputs('ComposeServiceBusDispatchMessage')?['contentType']",
-                      "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
+                      "correlationId": "@coalesce(triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['correlationId'])",
                       "messageId": "@guid()",
                       "label": "@outputs('ComposeServiceBusDispatchMessage')?['label']",
                       "userProperties": "@outputs('ComposeServiceBusDispatchMessage')?['userProperties']"
@@ -294,8 +294,8 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
-                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
+                      "correlationId": "@{coalesce(triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['correlationId'])}",
+                      "ParentCorrelationId": "@{coalesce(triggerBody()?['userProperties']?['ParentCorrelationId'], triggerBody()?['userProperties']?['parentCorrelationId'])}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -340,8 +340,8 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
-                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
+                      "correlationId": "@{coalesce(triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['correlationId'])}",
+                      "ParentCorrelationId": "@{coalesce(triggerBody()?['userProperties']?['ParentCorrelationId'], triggerBody()?['userProperties']?['parentCorrelationId'])}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -394,4 +394,3 @@
   },
   "kind": "Stateful"
 }
-

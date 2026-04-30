@@ -20,9 +20,9 @@ public sealed class MovuInboundRouteNotificationsFlowExecutionHandler(
     private const string DefaultBusinessFlow = "bemovu1120";
     private static readonly Dictionary<string, DispatchRoute> NotificationTypeToRoute = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["OrderLineFinished"] = new("movu", "webhook", "wmtoco", "1.0", "movu-wmtoco"),
-        ["OrderLineProcessed"] = new("movu", "webhook", "wmtoco", "1.0", "movu-wmtoco"),
-        ["OrderLineRejected"] = new("movu", "webhook", "wmtoco", "1.0", "movu-wmtoco")
+        ["OrderLineFinished"] = new("movuInbound", "notificationTransformed", "webhookNotification", "1.0", "movu-wmtoco"),
+        ["OrderLineProcessed"] = new("movuInbound", "notificationTransformed", "webhookNotification", "1.0", "movu-wmtoco"),
+        ["OrderLineRejected"] = new("movuInbound", "notificationTransformed", "webhookNotification", "1.0", "movu-wmtoco")
     };
 
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
@@ -81,8 +81,8 @@ public sealed class MovuInboundRouteNotificationsFlowExecutionHandler(
                 continue;
             }
 
-            var routedEnvelope = BuildSingleNotificationEnvelope(notification, notificationType);
-            var routedPayload = MovuJsonSerializer.Serialize(routedEnvelope);
+            var cdmNotificationEnvelope = BuildCdmNotificationEnvelope(notification, notificationType);
+            var routedPayload = MovuJsonSerializer.Serialize(cdmNotificationEnvelope);
             var routedArtifactKey = $"routedNotification_{(index + 1).ToString("D2")}_{MovuFlowHelper.GetFileFriendlyFlowKey(notificationType)}";
             context.StoreArtifact(routedArtifactKey, routedPayload, "application/json");
 
@@ -106,8 +106,8 @@ public sealed class MovuInboundRouteNotificationsFlowExecutionHandler(
                 routedPayload,
                 ".json",
                 "application/json",
-                "Sending routed webhook notification to blob storage",
-                "Routed webhook notification written to blob storage",
+                "Sending transformed CDM notification to blob storage",
+                "Transformed CDM notification written to blob storage",
                 cancellationToken);
 
             dispatches.Add(new MovuInboundRoutingDispatch
@@ -183,18 +183,18 @@ public sealed class MovuInboundRouteNotificationsFlowExecutionHandler(
                ?? MovuFlowHelper.Normalize(notification.NotificationType);
     }
 
-    private static WebhookNotificationEnvelope BuildSingleNotificationEnvelope(WebhookNotification notification, string notificationType)
+    private static CdmNotificationEnvelope BuildCdmNotificationEnvelope(WebhookNotification notification, string notificationType)
     {
-        return new WebhookNotificationEnvelope
+        return new CdmNotificationEnvelope
         {
-            Notifications = new List<WebhookNotification> { notification },
-            NotificationsType = notificationType,
-            NotificationType = notificationType,
-            NotificationsId = notification.NotificationsId ?? notification.NotificationId,
-            NotificationId = notification.NotificationId ?? notification.NotificationsId,
-            TimeStamp = notification.TimeStamp,
-            ContextType = notification.ContextType,
-            Payload = notification.Payload
+            Notification = new CdmNotification
+            {
+                NotificationType = notificationType,
+                NotificationId = notification.NotificationId ?? notification.NotificationsId,
+                TimeStamp = notification.TimeStamp,
+                ContextType = notification.ContextType,
+                Payload = notification.Payload
+            }
         };
     }
 

@@ -1,0 +1,15 @@
+{
+  "notification": {
+    "notificationType": "OrderLineProcessed",
+    "notificationId": "895c75d3-a0db-4948-adaa-d19f1ee6e4ab",
+    "timeStamp": "2026-04-30T08:33:48.4898046\u002B00:00",
+    "contextType": "Order",
+    "payload": {
+      "id": "I-rderline-wj391z5guhvqbhdrk4zhi",
+      "order": "I-est-inbound-108",
+      "handlingUnitId": "handlingunit-test-inbound-108"
+    }
+  },
+  "versionId": "1",
+  "collectionName": "notifications"
+}

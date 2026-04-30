@@ -58,7 +58,6 @@
               }
             },
             "required": [
-              "correlationId",
               "flowKey",
               "input"
             ]
@@ -233,7 +232,7 @@
                 "description": "Creates a new correlationId for downstream orchestration and keeps parentCorrelationId for traceability.",
                 "inputs": {
                   "correlationId": "@guid()",
-                  "parentCorrelationId": "@coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'])"
+                  "ParentCorrelationId": "@coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['correlationId'])"
                 }
               },
               "ComposeRoutedOrchestratorMessage": {
@@ -259,14 +258,14 @@
                       "messageId": "@guid()",
                       "label": "@concat('routed.', item()?['domain'], '.', item()?['action'], '.', item()?['service'], '.', item()?['notificationType'])",
                       "userProperties": {
-                        "domain": "@item()?['domain']",
-                        "action": "@item()?['action']",
-                        "service": "@item()?['service']",
-                        "version": "@item()?['version']",
-                        "partnerKey": "@item()?['partnerKey']",
-                        "notificationType": "@item()?['notificationType']",
+                        "Domain": "@item()?['domain']",
+                        "Action": "@item()?['action']",
+                        "Service": "@item()?['service']",
+                        "Version": "@item()?['version']",
+                        "PartnerKey": "@item()?['partnerKey']",
+                        "NotificationType": "@item()?['notificationType']",
                         "correlationId": "@outputs('ComposeRoutedCorrelationContext')?['correlationId']",
-                        "parentCorrelationId": "@outputs('ComposeRoutedCorrelationContext')?['parentCorrelationId']"
+                        "ParentCorrelationId": "@outputs('ComposeRoutedCorrelationContext')?['ParentCorrelationId']"
                       }
                     }
                   },
@@ -297,8 +296,8 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'])}",
-                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
+                      "correlationId": "@{coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['correlationId'])}",
+                      "ParentCorrelationId": "@{coalesce(triggerBody()?['userProperties']?['ParentCorrelationId'], triggerBody()?['userProperties']?['parentCorrelationId'])}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -347,8 +346,8 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
-                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
+                      "correlationId": "@{coalesce(triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['correlationId'])}",
+                      "ParentCorrelationId": "@{coalesce(triggerBody()?['userProperties']?['ParentCorrelationId'], triggerBody()?['userProperties']?['parentCorrelationId'])}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
