@@ -228,10 +228,23 @@
             "description": "Dispatches each routed notification output from the inbound routing flow to the orchestrator topic.",
             "foreach": "@coalesce(body('ParseFlowExecutionResponse')?['result']?['dispatches'], json('[]'))",
             "actions": {
+              "ComposeRoutedCorrelationContext": {
+                "type": "Compose",
+                "description": "Creates a new correlationId for downstream orchestration and keeps parentCorrelationId for traceability.",
+                "inputs": {
+                  "correlationId": "@guid()",
+                  "parentCorrelationId": "@coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'])"
+                }
+              },
               "ComposeRoutedOrchestratorMessage": {
                 "type": "Compose",
                 "description": "Builds the routed claim-check payload for orchestrator input.contentData.",
-                "inputs": "@item()?['content']"
+                "inputs": "@item()?['content']",
+                "runAfter": {
+                  "ComposeRoutedCorrelationContext": [
+                    "SUCCEEDED"
+                  ]
+                }
               },
               "DispatchRoutedMessageToOrchestrator": {
                 "type": "ServiceProvider",
@@ -242,7 +255,7 @@
                     "message": {
                       "contentData": "@string(outputs('ComposeRoutedOrchestratorMessage'))",
                       "contentType": "application/json",
-                      "correlationId": "@coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'])",
+                      "correlationId": "@outputs('ComposeRoutedCorrelationContext')?['correlationId']",
                       "messageId": "@guid()",
                       "label": "@concat('routed.', item()?['domain'], '.', item()?['action'], '.', item()?['service'], '.', item()?['notificationType'])",
                       "userProperties": {
@@ -252,7 +265,8 @@
                         "version": "@item()?['version']",
                         "partnerKey": "@item()?['partnerKey']",
                         "notificationType": "@item()?['notificationType']",
-                        "correlationId": "@coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'])"
+                        "correlationId": "@outputs('ComposeRoutedCorrelationContext')?['correlationId']",
+                        "parentCorrelationId": "@outputs('ComposeRoutedCorrelationContext')?['parentCorrelationId']"
                       }
                     }
                   },
@@ -284,6 +298,7 @@
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
                       "correlationId": "@{coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'])}",
+                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -333,6 +348,7 @@
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
                       "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
+                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
