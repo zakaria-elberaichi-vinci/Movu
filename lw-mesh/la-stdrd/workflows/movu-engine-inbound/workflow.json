@@ -230,13 +230,8 @@
             "actions": {
               "ComposeRoutedOrchestratorMessage": {
                 "type": "Compose",
-                "description": "Builds a standard orchestrator envelope with claim-check content for this routed notification.",
-                "inputs": {
-                  "correlationId": "@coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'])",
-                  "input": {
-                    "contentData": "@item()?['content']"
-                  }
-                }
+                "description": "Builds the routed claim-check payload for orchestrator input.contentData.",
+                "inputs": "@item()?['content']"
               },
               "DispatchRoutedMessageToOrchestrator": {
                 "type": "ServiceProvider",
