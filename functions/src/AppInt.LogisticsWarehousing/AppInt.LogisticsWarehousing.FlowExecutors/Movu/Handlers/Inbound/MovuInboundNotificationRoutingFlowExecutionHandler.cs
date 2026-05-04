@@ -9,9 +9,9 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Inbound;
 
-public sealed class MovuInboundRouteNotificationsFlowExecutionHandler(
+public sealed class MovuInboundNotificationRoutingFlowExecutionHandler(
     IConfiguration configuration,
     IBlobStorageGateway blobStorageGateway,
     IOptions<MapperStorageOptions> storageOptions)

@@ -18,9 +18,9 @@ using AppInt.Common.FlowPlatform.Transformations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Options;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Inbound;
 
-public sealed class MovuWmtocoToSapWmtocoFlowExecutionHandler(
+public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
     IConfiguration configuration,
     IBlobStorageGateway blobStorageGateway,
     IOptions<MapperStorageOptions> storageOptions)

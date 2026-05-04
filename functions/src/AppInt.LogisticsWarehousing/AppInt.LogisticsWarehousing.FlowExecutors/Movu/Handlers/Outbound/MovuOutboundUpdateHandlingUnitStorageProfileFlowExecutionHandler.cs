@@ -11,16 +11,16 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 
 /// <summary>
 /// Flow execution handler that maps SAP WMMBXY IDOC transfer postings to Movu handling unit storage profile updates.
 /// </summary>
-public sealed class MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler(
+public sealed class MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
     IBlobStorageGateway blobStorageGateway,
     IOptions<MapperStorageOptions> storageOptions,
-    ILogger<MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler> logger)
+    ILogger<MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHandler> logger)
     : FlowInputHandlerBase<Zwmmbxy01EwmsIdoc, MovuUpdateHandlingUnitStorageProfileFlowResult>
 {
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;

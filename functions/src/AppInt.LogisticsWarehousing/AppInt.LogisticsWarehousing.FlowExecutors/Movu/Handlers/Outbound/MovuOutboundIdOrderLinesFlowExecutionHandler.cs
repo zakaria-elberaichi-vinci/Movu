@@ -11,17 +11,17 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 
 /// <summary>
 /// Flow execution handler that maps SAP ZWMTOID01_EWMS IDOC to Movu order format and sends it to the Movu outbound API.
 /// Based on: movu/la-stdrd/workflows/Artifacts/Maps/DataMapIdOrderLines.xslt
 /// </summary>
-public sealed class MovuIdOrderLinesFlowExecutionHandler(
+public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
     IBlobStorageGateway blobStorageGateway,
     IOptions<MapperStorageOptions> storageOptions,
-    ILogger<MovuIdOrderLinesFlowExecutionHandler> logger)
+    ILogger<MovuOutboundIdOrderLinesFlowExecutionHandler> logger)
     : FlowInputHandlerBase<Zwmtoid01EwmsIdoc, MovuIdOrderLinesFlowResult>
 {
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;

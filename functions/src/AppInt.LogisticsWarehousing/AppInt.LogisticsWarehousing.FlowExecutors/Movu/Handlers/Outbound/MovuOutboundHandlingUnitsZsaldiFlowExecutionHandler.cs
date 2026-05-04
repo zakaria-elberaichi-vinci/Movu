@@ -20,9 +20,9 @@ using Microsoft.Extensions.Options;
 
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 
-public sealed class MovuHandlingUnitsZsaldiFlowExecutionHandler(
+public sealed class MovuOutboundHandlingUnitsZsaldiFlowExecutionHandler(
     IConfiguration configuration,
     IBlobStorageGateway blobStorageGateway,
     IMovuOutboundApiClient apiClient,

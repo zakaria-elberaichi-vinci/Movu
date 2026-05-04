@@ -9,16 +9,16 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 
 /// <summary>
 /// Flow execution handler that maps SAP WMCAID01 IDOC to a Movu order line cancellation call.
 /// </summary>
-public sealed class MovuCancelOrderLineFlowExecutionHandler(
+public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
     IBlobStorageGateway blobStorageGateway,
     IOptions<MapperStorageOptions> storageOptions,
-    ILogger<MovuCancelOrderLineFlowExecutionHandler> logger)
+    ILogger<MovuOutboundCancelOrderLineFlowExecutionHandler> logger)
     : FlowInputHandlerBase<WmcaId01Idoc, MovuCancelOrderLineFlowResult>
 {
     private const string SourceRootElementName = "WMCAID01";
