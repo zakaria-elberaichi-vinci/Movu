@@ -20,12 +20,15 @@ public sealed class FormatRuntimeTests
         var result = await reader.ReadAsync(payload, typeof(WebhookNotificationEnvelope), CancellationToken.None);
 
         var typedPayload = result.Should().BeOfType<WebhookNotificationEnvelope>().Subject;
+        typedPayload.CollectionName.Should().Be("notifications");
+        typedPayload.VersionId.Should().Be("1");
         typedPayload.Notifications.Should().BeNull();
-        typedPayload.NotificationsType.Should().Be("OrderLineProcessed");
-        typedPayload.Payload.Should().NotBeNull();
-        typedPayload.Payload!.Id.Should().Be("4500098765");
-        typedPayload.Payload.Order.Should().Be("O-1234");
-        typedPayload.Payload.HandlingUnitId.Should().Be("HU-20002");
+        typedPayload.Notification.Should().NotBeNull();
+        typedPayload.Notification!.NotificationType.Should().Be("OrderLineProcessed");
+        typedPayload.Notification.Payload.Should().NotBeNull();
+        typedPayload.Notification.Payload!.Id.Should().Be("4500098765");
+        typedPayload.Notification.Payload.Order.Should().Be("O-1234");
+        typedPayload.Notification.Payload.HandlingUnitId.Should().Be("HU-20002");
     }
 
     [Fact]

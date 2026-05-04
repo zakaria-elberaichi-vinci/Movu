@@ -24,7 +24,7 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
     IConfiguration configuration,
     IBlobStorageGateway blobStorageGateway,
     IOptions<MapperStorageOptions> storageOptions)
-    : FlowInputHandlerBase<WebhookNotificationEnvelope, MovuWmtocoToSapWmtocoFlowResult>
+    : FlowInputHandlerBase<CdmNotificationEnvelope, MovuWmtocoToSapWmtocoFlowResult>
 {
     private const string WarehouseNumber = "112", TransferOrderItem = "0001", YesFlag = "X", RejectDestinationBin = "MOVUREJECT", PendingCorrelation = "PENDING_CORRELATION";
     private const string SenderPartnerType = "LS", SenderPartnerName = "BEMOVU1120", MessageType = "WMTOCO", BasicType = "WMTCID03";
@@ -36,39 +36,38 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
     public override string DisplayName => "Map Movu webhook notifications to SAP WMTOCO confirmation IDOC";
     public override string Version => "1.0.0";
 
-    public override async Task<MovuWmtocoToSapWmtocoFlowResult> HandleAsync(WebhookNotificationEnvelope input, FlowExecutionContext context, CancellationToken cancellationToken)
+    public override async Task<MovuWmtocoToSapWmtocoFlowResult> HandleAsync(CdmNotificationEnvelope input, FlowExecutionContext context, CancellationToken cancellationToken)
     {
         var executedAtUtc = DateTimeOffset.UtcNow;
-        var notificationTypes = GetNotificationTypes(input);
+        var notification = input.Notification;
+        var notificationType = GetNotificationType(notification);
         context.StoreArtifact("incomingWebhookPayload", JsonSerializer.Serialize(input), "application/json");
 
-        context.SetTrackedProperties(BuildTrackedProperties(notificationTypes));
+        context.SetTrackedProperties(BuildTrackedProperties(notificationType));
         
-        TraceInputReceived(context, notificationTypes);
-        var idocDocuments = TransformNotifications(input, context);
+        TraceInputReceived(context, notificationType);
+        var idocDocuments = TransformNotification(notification, context);
         TraceTransformComplete(context, idocDocuments.Count);
 
         if (idocDocuments.Count == 0)
         {
             context.AddTrace("No WMTOCO mappings were produced. Flow ended gracefully without blob upload or service bus dispatch.");
-            return BuildSkippedResult(notificationTypes, executedAtUtc);
+            return BuildSkippedResult(notificationType, executedAtUtc);
         }
 
         var (claimCheckReference, claimCheckFullFilePath) = await UploadIdocAsync(idocDocuments, executedAtUtc, context, cancellationToken);
 
-        return BuildResult(context, idocDocuments.Count, notificationTypes, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
+        return BuildResult(context, idocDocuments.Count, notificationType, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
     }
 
-    private List<WmtocoSendIdocData> TransformNotifications(WebhookNotificationEnvelope input, FlowExecutionContext context)
+    private static List<WmtocoSendIdocData> TransformNotification(WebhookNotification? notification, FlowExecutionContext context)
     {
         var idocDocuments = new List<WmtocoSendIdocData>();
-        foreach (var notification in EnumerateNotifications(input))
+        if (notification is not null && TryMapNotification(notification, context, out var idocData))
         {
-            if (TryMapNotification(notification, context, out var idocData))
-            {
-                idocDocuments.Add(idocData);
-            }
+            idocDocuments.Add(idocData);
         }
+
         return idocDocuments;
     }
 
@@ -148,22 +147,9 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
     private static void TraceUploadCompleted(FlowExecutionContext context, string filePath, string? fileName) =>
         context.AddTrace("Transformed WMTOCO IDOC written to blob storage", data: new Dictionary<string, string> { ["blobFilePath"] = filePath, ["blobFileName"] = fileName ?? string.Empty });
 
-    private static IEnumerable<WebhookNotification> EnumerateNotifications(WebhookNotificationEnvelope input)
+    private static string GetNotificationType(WebhookNotification? notification)
     {
-        if (input.Notifications is { Count: > 0 }) { foreach (var notification in input.Notifications) yield return notification; yield break; }
-        if (!string.IsNullOrWhiteSpace(input.NotificationsType) || !string.IsNullOrWhiteSpace(input.NotificationType) || input.Payload is not null)
-            yield return new WebhookNotification { NotificationsType = input.NotificationsType ?? input.NotificationType, NotificationsId = input.NotificationsId ?? input.NotificationId, TimeStamp = input.TimeStamp, ContextType = input.ContextType, Payload = input.Payload };
-    }
-
-    private static string GetNotificationTypes(WebhookNotificationEnvelope input)
-    {
-        var notificationTypes = EnumerateNotifications(input)
-            .Select(notification => (notification.NotificationsType ?? notification.NotificationType).NormalizeWhitespace())
-            .Where(static notificationType => !string.IsNullOrWhiteSpace(notificationType))
-            .Distinct(StringComparer.OrdinalIgnoreCase)
-            .ToArray();
-        
-        return notificationTypes.Length == 0 ? string.Empty : string.Join(",", notificationTypes);
+        return (notification?.NotificationsType ?? notification?.NotificationType).NormalizeWhitespace() ?? string.Empty;
     }
 
     private static IReadOnlyDictionary<string, string> BuildTrackedProperties(string notificationTypes) =>

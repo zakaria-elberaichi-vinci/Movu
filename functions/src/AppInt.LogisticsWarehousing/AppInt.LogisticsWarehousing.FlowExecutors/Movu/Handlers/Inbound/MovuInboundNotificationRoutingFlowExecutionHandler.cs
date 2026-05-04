@@ -187,7 +187,7 @@ public sealed class MovuInboundNotificationRoutingFlowExecutionHandler(
     {
         return new CdmNotificationEnvelope
         {
-            Notification = new CdmNotification
+            Notification = new WebhookNotification
             {
                 NotificationType = notificationType,
                 NotificationId = notification.NotificationId ?? notification.NotificationsId,
