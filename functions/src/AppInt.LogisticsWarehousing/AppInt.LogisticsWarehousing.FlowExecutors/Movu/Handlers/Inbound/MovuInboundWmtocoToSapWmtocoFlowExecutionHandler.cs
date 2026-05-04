@@ -41,41 +41,41 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
         var executedAtUtc = DateTimeOffset.UtcNow;
         var notification = input.Notification;
         var notificationType = GetNotificationType(notification);
-        context.StoreArtifact("incomingWebhookPayload", JsonSerializer.Serialize(input), "application/json");
 
+        context.StoreArtifact("incomingWebhookPayload", JsonSerializer.Serialize(input), "application/json");
         context.SetTrackedProperties(BuildTrackedProperties(notificationType));
         
         TraceInputReceived(context, notificationType);
-        var idocDocuments = TransformNotification(notification, context);
-        TraceTransformComplete(context, idocDocuments.Count);
+        var idocDocument = TransformNotification(notification, context);
+        var confirmationCount = idocDocument is null ? 0 : 1;
+        TraceTransformComplete(context, confirmationCount);
 
-        if (idocDocuments.Count == 0)
+        if (idocDocument is null)
         {
             context.AddTrace("No WMTOCO mappings were produced. Flow ended gracefully without blob upload or service bus dispatch.");
             return BuildSkippedResult(notificationType, executedAtUtc);
         }
 
-        var (claimCheckReference, claimCheckFullFilePath) = await UploadIdocAsync(idocDocuments, executedAtUtc, context, cancellationToken);
+        var (claimCheckReference, claimCheckFullFilePath) = await UploadIdocAsync(idocDocument, executedAtUtc, context, cancellationToken);
 
-        return BuildResult(context, idocDocuments.Count, notificationType, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
+        return BuildResult(context, confirmationCount, notificationType, claimCheckReference, claimCheckFullFilePath, executedAtUtc);
     }
 
-    private static List<WmtocoSendIdocData> TransformNotification(WebhookNotification? notification, FlowExecutionContext context)
+    private static WmtocoSendIdocData? TransformNotification(WebhookNotification? notification, FlowExecutionContext context)
     {
-        var idocDocuments = new List<WmtocoSendIdocData>();
         if (notification is not null && TryMapNotification(notification, context, out var idocData))
         {
-            idocDocuments.Add(idocData);
+            return idocData;
         }
 
-        return idocDocuments;
+        return null;
     }
 
-    private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadIdocAsync(List<WmtocoSendIdocData> idocDocuments, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
+    private async Task<(BlobStorageReference Reference, string FullFilePath)> UploadIdocAsync(WmtocoSendIdocData idocData, DateTimeOffset executedAtUtc, FlowExecutionContext context, CancellationToken cancellationToken)
     {
         var idocDocument = new WmtocoSendIdoc
         {
-            IdocData = idocDocuments
+            IdocData = new List<WmtocoSendIdocData> { idocData }
         };
         var serializedIdocXml = SerializeWmtocoIdoc(idocDocument);
         context.StoreArtifact("mappedWmtocoIdocXml", serializedIdocXml, "application/xml");

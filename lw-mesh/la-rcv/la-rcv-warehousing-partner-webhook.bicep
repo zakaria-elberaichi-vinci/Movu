@@ -163,17 +163,17 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                 ]
               }
               inputs: {
-                correlationId: '@coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'])'
+                correlationId: '@body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']'
                 partnerKey: '@toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\'])'
                 routeKey: '@toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\'])'
                 blobContainerName: blobContainerName
-                blobFileName: '@concat(coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']), \'.json\')'
-                blobName: '@concat(toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']), \'.json\')'
-                blobFilePath: '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']), \'.json\')'
+                blobFileName: '@concat(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
+                blobName: '@concat(toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
+                blobFilePath: '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
                 blobContent: '@body(\'ParseIncomingWebhookRequest\')'
                 serviceBusContentData: {
-                  'blob-filePath': '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']), \'.json\')'
-                  'blob-fileName': '@concat(coalesce(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']), \'.json\')'
+                  'blob-filePath': '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
+                  'blob-fileName': '@concat(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
                 }
               }
             }
@@ -413,7 +413,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                   {
                     data: {
                       businessFlow: businessFlow
-                      correlationId: '@{coalesce(triggerBody()?[\'correlationId\'], triggerBody()?[\'correlationId\'])}'
+                      correlationId: '@{triggerBody()?[\'correlationId\']}'
                       logicAppName: logicAppName
                       partnerKey: '@{triggerBody()?[\'partnerKey\']}'
                       resourceGroup: resourceGroup().name
@@ -445,7 +445,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                 statusCode: 500
                 body: {
                   status: 'Failed'
-                  correlationId: '@{coalesce(triggerBody()?[\'correlationId\'], triggerBody()?[\'correlationId\'])}'
+                  correlationId: '@{triggerBody()?[\'correlationId\']}'
                   receiver: receiverSubject
                 }
               }

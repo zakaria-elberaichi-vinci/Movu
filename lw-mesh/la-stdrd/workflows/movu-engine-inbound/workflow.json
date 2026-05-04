@@ -99,26 +99,26 @@
               ]
             },
             "trackedProperties": {
-              "BusinessProcessIdType1": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType1'], '')",
-              "BusinessProcessId1": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId1'], '')",
-              "BusinessProcessIdType2": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType2'], '')",
-              "BusinessProcessId2": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId2'], '')",
-              "BusinessProcessIdType3": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType3'], '')",
-              "BusinessProcessId3": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId3'], '')",
-              "BusinessProcessIdType4": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType4'], '')",
-              "BusinessProcessId4": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId4'], '')",
-              "BusinessProcessIdType5": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType5'], '')",
-              "BusinessProcessId5": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId5'], '')",
-              "BusinessProcessIdType6": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType6'], '')",
-              "BusinessProcessId6": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId6'], '')",
-              "BusinessProcessIdType7": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType7'], '')",
-              "BusinessProcessId7": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId7'], '')",
-              "BusinessProcessIdType8": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType8'], '')",
-              "BusinessProcessId8": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId8'], '')",
-              "BusinessProcessIdType9": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType9'], '')",
-              "BusinessProcessId9": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId9'], '')",
-              "BusinessProcessIdType10": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType10'], '')",
-              "BusinessProcessId10": "@coalesce(outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId10'], '')"
+              "BusinessProcessIdType1": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType1']",
+              "BusinessProcessId1": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId1']",
+              "BusinessProcessIdType2": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType2']",
+              "BusinessProcessId2": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId2']",
+              "BusinessProcessIdType3": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType3']",
+              "BusinessProcessId3": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId3']",
+              "BusinessProcessIdType4": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType4']",
+              "BusinessProcessId4": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId4']",
+              "BusinessProcessIdType5": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType5']",
+              "BusinessProcessId5": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId5']",
+              "BusinessProcessIdType6": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType6']",
+              "BusinessProcessId6": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId6']",
+              "BusinessProcessIdType7": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType7']",
+              "BusinessProcessId7": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId7']",
+              "BusinessProcessIdType8": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType8']",
+              "BusinessProcessId8": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId8']",
+              "BusinessProcessIdType9": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType9']",
+              "BusinessProcessId9": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId9']",
+              "BusinessProcessIdType10": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType10']",
+              "BusinessProcessId10": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId10']"
             }
           },
           "ParseFlowExecutionResponse": {
@@ -225,14 +225,14 @@
           "ForEachRoutedDispatches": {
             "type": "Foreach",
             "description": "Dispatches each routed notification output from the inbound routing flow to the orchestrator topic.",
-            "foreach": "@coalesce(body('ParseFlowExecutionResponse')?['result']?['dispatches'], json('[]'))",
+            "foreach": "@body('ParseFlowExecutionResponse')?['result']?['dispatches']",
             "actions": {
               "ComposeRoutedCorrelationContext": {
                 "type": "Compose",
                 "description": "Creates a new correlationId for downstream orchestration and keeps parentCorrelationId for traceability.",
                 "inputs": {
                   "correlationId": "@guid()",
-                  "ParentCorrelationId": "@coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['correlationId'])"
+                  "ParentCorrelationId": "@body('ParseInboundEngineEnvelope')?['correlationId']"
                 }
               },
               "ComposeRoutedOrchestratorMessage": {
@@ -296,8 +296,8 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{coalesce(body('ParseInboundEngineEnvelope')?['correlationId'], body('ParseInboundEngineEnvelope')?['correlationId'], triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['correlationId'])}",
-                      "ParentCorrelationId": "@{coalesce(triggerBody()?['userProperties']?['ParentCorrelationId'], triggerBody()?['userProperties']?['parentCorrelationId'])}",
+                      "correlationId": "@{body('ParseInboundEngineEnvelope')?['correlationId']}",
+                      "ParentCorrelationId": "@{triggerBody()?['userProperties']?['ParentCorrelationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -346,8 +346,8 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{coalesce(triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['correlationId'])}",
-                      "ParentCorrelationId": "@{coalesce(triggerBody()?['userProperties']?['ParentCorrelationId'], triggerBody()?['userProperties']?['parentCorrelationId'])}",
+                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
+                      "ParentCorrelationId": "@{triggerBody()?['userProperties']?['ParentCorrelationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",

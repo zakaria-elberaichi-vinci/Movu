@@ -110,8 +110,8 @@
                   "type": "Compose",
                   "description": "Builds the standard engine message with correlationId, flowKey, and input.contentData for queue-based engine processing.",
                   "inputs": {
-                    "correlationId": "@coalesce(triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['correlationId'])",
-                    "ParentCorrelationId": "@coalesce(triggerBody()?['userProperties']?['ParentCorrelationId'], triggerBody()?['userProperties']?['parentCorrelationId'])",
+                    "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
+                    "ParentCorrelationId": "@triggerBody()?['userProperties']?['ParentCorrelationId']",
                     "flowKey": "@body('ParseFlowLookupResponse')?['flow']?['flowKey']",
                     "input": {
                       "contentData": "@body('ParseOrchestratorEnvelope')"
@@ -234,8 +234,8 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{coalesce(triggerBody()?['userProperties']?['correlationId'], triggerBody()?['userProperties']?['correlationId'])}",
-                      "ParentCorrelationId": "@{coalesce(triggerBody()?['userProperties']?['ParentCorrelationId'], triggerBody()?['userProperties']?['parentCorrelationId'])}",
+                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
+                      "ParentCorrelationId": "@{triggerBody()?['userProperties']?['ParentCorrelationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
