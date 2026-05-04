@@ -160,6 +160,12 @@ public sealed class MovuInboundNotificationRoutingFlowExecutionHandler(
             yield break;
         }
 
+        if (input.Notification is not null)
+        {
+            yield return input.Notification;
+            yield break;
+        }
+
         if (!string.IsNullOrWhiteSpace(input.NotificationsType) ||
             !string.IsNullOrWhiteSpace(input.NotificationType) ||
             input.Payload is not null)
