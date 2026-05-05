@@ -217,6 +217,7 @@ public sealed class MovuInboundNotificationRoutingFlowExecutionHandler(
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["flowKey"] = FlowExecutionKeys.MovuInboundRouteNotifications,
             ["BusinessProcessIdType1"] = "flowKey",
             ["BusinessProcessId1"] = FlowExecutionKeys.MovuInboundRouteNotifications,
             ["BusinessProcessIdType2"] = "sourceSystem",

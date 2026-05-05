@@ -64,7 +64,7 @@ public sealed class FlowExecutionServiceMovuInboundRoutingTests : FlowExecutionS
 
         var dispatchContent = result.Dispatches[0].Content;
         dispatchContent.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{result.ExecutedAtUtc:yyyyMMdd}/");
-        dispatchContent.BlobFileName.Should().Contain("movu_inbound_route_notifications_");
+        dispatchContent.BlobFileName.Should().Contain("movu_notifications_to_cdm_");
         dispatchContent.BlobFileName.Should().EndWith(".json");
 
         var routedBlob = blobStorageGateway.GetText(new AppInt.Common.FlowPlatform.Contracts.BlobStorageReference

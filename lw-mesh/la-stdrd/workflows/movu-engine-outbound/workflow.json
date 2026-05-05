@@ -89,6 +89,7 @@
               "ComposeFlowExecuteRequest": ["SUCCEEDED"]
             },
             "trackedProperties": {
+              "flowKey": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['flowKey']",
               "BusinessProcessIdType1": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType1']",
               "BusinessProcessId1": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId1']",
               "BusinessProcessIdType2": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType2']",

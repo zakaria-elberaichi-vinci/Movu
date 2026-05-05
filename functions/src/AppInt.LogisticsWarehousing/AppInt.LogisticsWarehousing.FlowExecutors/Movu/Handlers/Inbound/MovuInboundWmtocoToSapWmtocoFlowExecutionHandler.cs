@@ -155,6 +155,7 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
     private static IReadOnlyDictionary<string, string> BuildTrackedProperties(string notificationTypes) =>
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["flowKey"] = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
             ["BusinessProcessIdType1"] = "notificationType",
             ["BusinessProcessId1"] = notificationTypes,
             ["BusinessProcessIdType2"] = "flowKey",
