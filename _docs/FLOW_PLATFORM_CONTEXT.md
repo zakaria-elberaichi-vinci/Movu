@@ -1,6 +1,7 @@
 # Flow Platform Context (Current Setup)
 
 Detailed developer change scenarios and production playbooks are documented in:
+
 - `docs/FUNCTION_DEVELOPER_GUIDE.md`
 
 ## Runtime Bootstrapping
@@ -24,7 +25,7 @@ Detailed developer change scenarios and production playbooks are documented in:
 ## Handler Input Typing Status
 
 - `movu-cancel-order-line`: typed XML mapping (`WmcaId01Idoc`) is active.
-- `movu-wmtoco-to-sap-wmtoco`: typed JSON input (`WebhookNotificationEnvelope`).
+- `cdm-in-notification-to-sap-wmtoco`: typed JSON input (`WebhookNotificationEnvelope`).
 - `movu-id-order-lines`: still `XDocument` input.
 - `movu-update-handlingunit-storageprofile`: still `XDocument` input.
 - `movu-handlingunits-zsaldi`: still `XDocument` input.
@@ -50,6 +51,7 @@ Detailed developer change scenarios and production playbooks are documented in:
 ## Practical Next Step For Upcoming Handler Refactors
 
 When migrating remaining handlers to typed mappings, keep:
+
 - `FlowKey`, `DisplayName`, output contract unchanged.
 - trackedProperties keys stable (`BusinessProcessId*`, `flowKey`, `idocNumber` etc.).
 - claim-check conventions unchanged (`blob-filePath`, `blob-fileName`).

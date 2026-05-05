@@ -3,7 +3,6 @@ using AppInt.Common.FlowPlatform.Abstractions;
 using AppInt.Common.FlowPlatform.Helpers;
 using AppInt.Common.FlowPlatform.Interfaces;
 using AppInt.Common.FlowPlatform.Models;
-using System.Text.Json;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Outbound;
@@ -12,17 +11,17 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 
 /// <summary>
 /// Flow execution handler that maps SAP ZWMTOID01_EWMS IDOC to Movu order format and sends it to the Movu outbound API.
 /// Based on: movu/la-stdrd/workflows/Artifacts/Maps/DataMapIdOrderLines.xslt
 /// </summary>
-public sealed class MovuIdOrderLinesFlowExecutionHandler(
+public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
     IBlobStorageGateway blobStorageGateway,
     IOptions<MapperStorageOptions> storageOptions,
-    ILogger<MovuIdOrderLinesFlowExecutionHandler> logger)
+    ILogger<MovuOutboundIdOrderLinesFlowExecutionHandler> logger)
     : FlowInputHandlerBase<Zwmtoid01EwmsIdoc, MovuIdOrderLinesFlowResult>
 {
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
@@ -37,6 +36,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
         context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idoc));
 
         TraceInputReceived(context);
+        context.StoreArtifact("incomingSapOrderIdocXml", MovuFlowHelper.SerializeXml(idoc), "application/xml");
 
         var movuOrder = MapIdocToMovuOrder(idoc, context);
         WarnIfMultipleOrderLines(movuOrder, context);
@@ -135,34 +135,7 @@ public sealed class MovuIdOrderLinesFlowExecutionHandler(
 
     private static void StoreMovuApiArtifacts(FlowExecutionContext context, MovuApiResponse response)
     {
-        var exchanges = response.Exchanges;
-        if (exchanges is null || exchanges.Count == 0)
-        {
-            return;
-        }
-
-        for (var index = 0; index < exchanges.Count; index++)
-        {
-            var exchange = exchanges[index];
-            var sequence = (index + 1).ToString("D2");
-            var requestArtifact = JsonSerializer.Serialize(new
-            {
-                sequence,
-                method = exchange.Method,
-                url = exchange.Url,
-                body = exchange.RequestBody
-            });
-            var responseArtifact = JsonSerializer.Serialize(new
-            {
-                sequence,
-                statusCode = exchange.StatusCode,
-                reasonPhrase = exchange.ReasonPhrase,
-                body = exchange.ResponseBody
-            });
-
-            context.StoreArtifact($"movuApiRequest_{sequence}", requestArtifact, "application/json");
-            context.StoreArtifact($"movuApiResponse_{sequence}", responseArtifact, "application/json");
-        }
+        MovuFlowHelper.StoreMovuApiExchangeArtifacts(context, response.Exchanges);
     }
 
     private static MovuIdOrderLinesFlowResult BuildResult(DateTimeOffset requestedAt, MovuOrder movuOrder)

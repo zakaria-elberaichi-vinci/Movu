@@ -6,6 +6,7 @@ This guide is a practical playbook for changing the Logistics Warehousing flow f
 It explains where to edit code for common production requests and what to validate before deployment.
 
 Use this file when you need to:
+
 - change a mapping
 - change response fields
 - change Service Bus dispatch behavior
@@ -59,7 +60,7 @@ Source:
 - `movu-cancel-order-line`
 - `movu-update-handlingunit-storageprofile`
 - `movu-handlingunits-zsaldi`
-- `movu-wmtoco-to-sap-wmtoco`
+- `cdm-in-notification-to-sap-wmtoco`
 
 ## Source Map For Fast Changes
 
@@ -104,11 +105,13 @@ Path:
 ## 1) Business asks for mapping changes
 
 Typical request:
+
 - "field X must map to Y"
 - "output XML segment must change"
 - "skip processing for unsupported event types"
 
 Where to change:
+
 1. Update transformation logic in the matching handler in `Movu/Handlers`.
 2. If shape changes, update model classes in `Movu/Models`.
 3. If XML parsing behavior changes, update typed XML model attributes.
@@ -116,6 +119,7 @@ Where to change:
 5. Update fixtures in `Tests/Fixtures` when needed.
 
 Production guardrails:
+
 - keep `flowKey` stable
 - keep envelope structure stable unless explicitly agreed
 - keep existing tracked properties unless change is intentional and communicated
@@ -123,15 +127,18 @@ Production guardrails:
 ## 2) Changing Service Bus return type
 
 Typical request:
+
 - "route follow-up to another topic"
 - "messageType for dispatch must be basic type instead of message type"
 
 Where to change:
+
 1. In handler, update `context.SetServiceBusReturnProperties(new ServiceBusProperties(...))`.
 2. Keep in mind this is emitted top-level as `serviceBusProperties`, not under `result`.
 3. Verify Logic App schema and expressions read from `body('ParseFlowExecutionResponse')?['serviceBusProperties']`.
 
 Files to verify:
+
 - handler file in `Movu/Handlers`
 - `lw-mesh/la-stdrd/workflows/movu-engine-outbound/workflow.json`
 - `lw-mesh/la-stdrd/workflows/movu-engine-inbound/workflow.json`
@@ -139,6 +146,7 @@ Files to verify:
 ## 3) Adding extra Service Bus properties
 
 Current platform model has fixed fields:
+
 - Domain
 - Action
 - Service
@@ -150,6 +158,7 @@ Source:
 `shared-code/AppInt.Common.FlowPlatform/Models/FlowPlatformModels.cs`
 
 If you add new fields:
+
 1. Extend `ServiceBusProperties` record in FlowPlatform source.
 2. Rebuild/publish FlowPlatform package.
 3. Consume updated package version in FlowExecutors.
@@ -158,45 +167,54 @@ If you add new fields:
 6. Add tests that assert serialization and downstream use.
 
 High risk area:
+
 - Logic App Parse JSON failures due schema drift.
 
 ## 4) Changing trackedProperties
 
 Typical request:
+
 - "new business process id"
 - "rename tracking key"
 
 Where to change:
+
 1. Handler method that builds tracked properties.
 2. Tests asserting tracked properties.
 3. Any Event Grid payload mapping in Logic Apps that forwards tracked properties.
 
 Recommendation:
+
 - prefer additive changes
 - avoid removing keys used by monitoring, dashboards, or correlators
 
 ## 5) Migrating from XDocument handler to typed handler
 
 Typed migration pattern:
+
 1. Replace `XDocument` input with typed model in handler generic type.
 2. Add/adjust typed models in `Movu/Models`.
 3. Ensure XML root and namespaces match real payloads exactly.
 4. Keep output contract backward compatible unless planned change.
 
 Common failure:
+
 - `XmlSerializer` error `... was not expected` when root element/namespace mismatches.
 
 Use real samples:
+
 - validate against `lw-mesh/samples/flow-input-samples`
 - keep tests with real-life payload variants
 
 ## 6) Changing claim-check blob naming
 
 Current filename logic is centralized via:
+
 - `MovuFlowHelper.ClaimCheckFileNamePattern`
 - `BlobStoragePathBuilder.BuildClaimCheckReference(...)`
 
 If business asks for clearer file names:
+
 1. Prefer changing pattern/helpers, not each handler separately.
 2. Keep extension and folder partition predictable.
 3. Verify Logic Apps only depend on path and file, not specific pattern parsing.
@@ -206,6 +224,7 @@ Current convention includes flow key and source file base name.
 ## 7) Changing function error behavior
 
 Current behavior:
+
 - handler/runtime throws platform exceptions
 - response returns standardized failed envelope
 - Logic App catch scopes extract message from:
@@ -214,26 +233,32 @@ Current behavior:
   - fallback action error message
 
 Where to change:
+
 - FlowPlatform error creation:
   - `FlowResponseFactory` in `FlowFrameworkServices.cs`
 - Logic App terminate message expressions:
   - inbound and outbound workflow catch scopes
 
 Guideline:
+
 - do not remove `result.errorMessage` unless all consumers are updated.
 
 ## 8) Changing APIM subscription key usage for Movu outbound calls
 
 Function outbound client uses config key:
+
 - `MovuApimSubscriptionKey`
 
 Source:
+
 - `MovuOutboundApiClient.cs`
 
 Infra wiring:
+
 - Key Vault secret reference in `functions/infrastructure/_main.bicep`
 
 If APIM subscription/secret names change:
+
 1. Update APIM bicep modules and params.
 2. Update function infra secret reference.
 3. Redeploy APIM first, then function infra.
@@ -241,41 +266,49 @@ If APIM subscription/secret names change:
 ## 9) Logic App adjustments after response contract changes
 
 When function response fields move or rename:
+
 1. Update `ParseFlowExecutionResponse` schema.
 2. Update all expressions that read changed fields.
 3. Re-check `If` conditions that gate Service Bus dispatch.
 4. Re-check compose action for dispatch payload generation.
 
 Current important contract:
+
 - `serviceBusProperties` is top-level, not nested under `result`.
 
 ## 10) Storage and identity changes
 
 For blob read/write with managed identity, verify all three:
+
 1. Correct account configuration (`MapperPlatform__Storage__DefaultAccountName`).
 2. Correct managed identity client id (`MapperPlatform__Storage__ManagedIdentityClientId`).
 3. Identity RBAC on storage account.
 
 Infra source:
+
 - `functions/infrastructure/_main.bicep`
 
 Typical production error:
+
 - `ManagedIdentityCredential authentication failed: Unable to load the proper Managed Identity`.
 
 ## 11) Production-safe release checklist
 
 Before merge:
+
 1. Run targeted tests for touched flows.
 2. Validate tracked properties assertions.
 3. Validate serviceBusProperties serialization assertions when touched.
 4. Validate sample compatibility for changed typed models.
 
 Before deploy:
+
 1. Deploy APIM or infra prerequisites first if contract/secrets changed.
 2. Deploy function/logic app changes.
 3. Run smoke test with a real sample claim-check payload.
 
 After deploy:
+
 1. Check function traces for expected steps.
 2. Check Logic App run history for Parse JSON and dispatch actions.
 3. Check Event Grid success/error events for correlation and tracked properties.
@@ -285,9 +318,11 @@ After deploy:
 ### Error: XML root not expected
 
 Meaning:
+
 - typed XML model root name or namespace does not match payload.
 
 Check:
+
 1. typed model attributes
 2. actual sample root element
 3. namespace handling
@@ -295,9 +330,11 @@ Check:
 ### Error: cancellation order id could not be mapped
 
 Meaning:
+
 - required source field (for example `E1LTCAH/CNAME`) was missing or moved.
 
 Check:
+
 1. real SAP sample payload
 2. typed model field mapping
 3. normalization/required checks in handler
@@ -305,18 +342,22 @@ Check:
 ### Error: service bus message not sent
 
 Meaning:
+
 - `serviceBusProperties.topicName` is empty or parse expression points to wrong path.
 
 Check:
+
 1. function response includes top-level `serviceBusProperties`
 2. Logic App condition and dispatch compose expressions
 
 ### Error: function can read request but fails blob read
 
 Meaning:
+
 - MI selection or RBAC issue.
 
 Check:
+
 1. function app settings for managed identity client id
 2. storage RBAC assignments
 3. target account/container/path

@@ -1,11 +1,16 @@
 using System.Globalization;
+using System.IO;
 using System.Text.RegularExpressions;
 using System.Text.Json;
+using System.Xml;
 using System.Xml.Linq;
+using System.Xml.Serialization;
 using AppInt.Common.FlowPlatform.Contracts;
 using AppInt.Common.FlowPlatform.Interfaces;
 using AppInt.Common.FlowPlatform.Models;
 using AppInt.Common.FlowPlatform.Services;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Common;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Configuration;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
@@ -94,6 +99,19 @@ public static class MovuFlowHelper
     public static string FormatSapDateTime(DateTimeOffset value) =>
         value.ToString("yyyy-MM-dd'T'HH:mm:ss'Z'");
 
+    public static string SerializeXml<T>(T value)
+    {
+        var serializer = new XmlSerializer(typeof(T));
+        using var stringWriter = new StringWriter(CultureInfo.InvariantCulture);
+        using var xmlWriter = XmlWriter.Create(stringWriter, new XmlWriterSettings
+        {
+            Indent = true
+        });
+
+        serializer.Serialize(xmlWriter, value);
+        return stringWriter.ToString();
+    }
+
     public static JsonElement? TryParseJsonElement(string? value)
     {
         if (string.IsNullOrWhiteSpace(value))
@@ -109,6 +127,50 @@ public static class MovuFlowHelper
         catch (JsonException)
         {
             return null;
+        }
+    }
+
+    public static void StoreMovuApiExchangeArtifacts(
+        FlowExecutionContext context,
+        IReadOnlyList<MovuApiExchange>? exchanges,
+        string requestArtifactPrefix = "movuApiRequest",
+        string responseArtifactPrefix = "movuApiResponse",
+        string? artifactKeyPrefix = null)
+    {
+        if (exchanges is null || exchanges.Count == 0)
+        {
+            return;
+        }
+
+        for (var index = 0; index < exchanges.Count; index++)
+        {
+            var exchange = exchanges[index];
+            var sequence = (index + 1).ToString("D2");
+            var artifactSuffix = string.IsNullOrWhiteSpace(artifactKeyPrefix)
+                ? sequence
+                : $"{artifactKeyPrefix}_{sequence}";
+
+            var requestArtifact = new MovuApiRequestArtifact(
+                sequence,
+                exchange.Method,
+                exchange.Url,
+                exchange.RequestBody);
+
+            var responseArtifact = new MovuApiResponseArtifact(
+                sequence,
+                exchange.StatusCode,
+                exchange.ReasonPhrase,
+                exchange.ResponseBody);
+
+            context.StoreArtifact(
+                $"{requestArtifactPrefix}_{artifactSuffix}",
+                JsonSerializer.Serialize(requestArtifact),
+                "application/json");
+
+            context.StoreArtifact(
+                $"{responseArtifactPrefix}_{artifactSuffix}",
+                JsonSerializer.Serialize(responseArtifact),
+                "application/json");
         }
     }
 

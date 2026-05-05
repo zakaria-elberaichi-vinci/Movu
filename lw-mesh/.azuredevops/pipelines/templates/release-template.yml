@@ -49,7 +49,7 @@ steps:
           --subscription "${{ parameters.azureSubscriptionName }}" \
           --resource-group "${{ parameters.resourceGroupName }}" \
           --template-file "./lw-mesh/_main.bicep" \
-          --parameters "./lw-mesh/_main_${{ parameters.environment }}.bicepparam" \
+          --parameters "./lw-mesh/_main_${{ parameters.environment }}.bicepparam"
 
   - task: AzureCLI@2
     displayName: "Parse Bicep Outputs"

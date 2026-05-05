@@ -7,11 +7,12 @@ This folder contains the Azure Functions implementation for the flow execution p
 The platform exposes a single HTTP endpoint that executes a registered flow by key and returns a standardized response envelope.
 
 Current flows are defined in `FlowExecutionKeys`:
+
 - `movu-id-order-lines`
 - `movu-cancel-order-line`
 - `movu-update-handlingunit-storageprofile`
 - `movu-handlingunits-zsaldi`
-- `movu-wmtoco-to-sap-wmtoco`
+- `cdm-in-notification-to-sap-wmtoco`
 
 ## Solution Structure
 
@@ -43,7 +44,7 @@ shared-code/
 
 ```json
 {
-  "flowKey": "movu-wmtoco-to-sap-wmtoco",
+  "flowKey": "cdm-in-notification-to-sap-wmtoco",
   "input": {
     "fullFilePath": "mapper-input/incoming/webhooks/source.json"
   },
@@ -57,6 +58,7 @@ shared-code/
 ```
 
 `input` may be provided as:
+
 - a blob reference using `accountName`, `fullFilePath`, `container`, `folderPath`, and `fileName`
 - inline JSON payload for JSON-based flows
 
@@ -68,7 +70,7 @@ XML-based flows require a blob reference input so the payload can be read before
 {
   "status": "Succeeded",
   "flow": {
-    "key": "movu-wmtoco-to-sap-wmtoco",
+    "key": "cdm-in-notification-to-sap-wmtoco",
     "name": "Map Movu webhook notifications to SAP WMTOCO confirmation IDOC",
     "version": "1.0.0"
   },
