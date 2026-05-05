@@ -116,6 +116,9 @@
                     "input": {
                       "contentData": "@body('ParseOrchestratorEnvelope')"
                     }
+                  },
+                  "trackedProperties": {
+                    "flowKey": "@outputs('ComposeEngineDispatchMessage')?['flowKey']"
                   }
                 },
                 "ComposeEngineRoutingMetadata": {

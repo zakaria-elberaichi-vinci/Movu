@@ -79,6 +79,7 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         outcome.Traces.Should().Contain(trace => trace.Level == "Warning" && trace.Message.Contains("Skipped WMMBXY segment"));
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041617");
+        outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile);
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMMBXY");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMMBID02");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
@@ -111,6 +112,7 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         var response = responseFactory.CreateError(exception.Which, metadata, includeExceptionDetails: false);
 
         response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041618");
+        response.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile);
         response.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMMBXY");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMMBID02");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
@@ -243,6 +245,7 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
         }
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be(docNum);
+        outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuHandlingUnitsZsaldi);
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("messageType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("ZSALDI");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("idocType");

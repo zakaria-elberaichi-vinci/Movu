@@ -89,6 +89,7 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
         outcome.Traces.Should().NotContain(trace => trace.Level == "Warning");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("notificationType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Contain(expectedNotificationType);
+        outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuWmtocoToSapWmtoco);
     }
 
     [Fact]
@@ -134,6 +135,7 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
 
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("notificationType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1");
+        outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuWmtocoToSapWmtoco);
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("messageType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("WMTOCO");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("sourceSystem");
