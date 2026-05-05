@@ -170,17 +170,17 @@
                     ]
                   },
                   "inputs": {
-                    "correlationId": "@coalesce(body('ParseIncomingWebhookRequest')?['correlationId'], body('ParseIncomingWebhookRequest')?['correlationId'])",
+                    "correlationId": "@body('ParseIncomingWebhookRequest')?['correlationId']",
                     "partnerKey": "@toLower(body('ParseIncomingWebhookRequest')?['partnerKey'])",
                     "routeKey": "@toLower(body('ParseIncomingWebhookRequest')?['partnerKey'])",
                     "blobContainerName": "[parameters('blobContainerName')]",
-                    "blobFileName": "@concat(coalesce(body('ParseIncomingWebhookRequest')?['correlationId'], body('ParseIncomingWebhookRequest')?['correlationId']), '.json')",
-                    "blobName": "@concat(toLower(body('ParseIncomingWebhookRequest')?['partnerKey']), '/', formatDateTime(utcNow(), 'yyyyMMdd'), '/', coalesce(body('ParseIncomingWebhookRequest')?['correlationId'], body('ParseIncomingWebhookRequest')?['correlationId']), '.json')",
-                    "blobFilePath": "[format('@concat(''/{0}/'', toLower(body(''ParseIncomingWebhookRequest'')?[''partnerKey'']), ''/'', formatDateTime(utcNow(), ''yyyyMMdd''), ''/'', coalesce(body(''ParseIncomingWebhookRequest'')?[''correlationId''], body(''ParseIncomingWebhookRequest'')?[''correlationId'']), ''.json'')', parameters('blobContainerName'))]",
+                    "blobFileName": "@concat(body('ParseIncomingWebhookRequest')?['correlationId'], '.json')",
+                    "blobName": "@concat(toLower(body('ParseIncomingWebhookRequest')?['partnerKey']), '/', formatDateTime(utcNow(), 'yyyyMMdd'), '/', body('ParseIncomingWebhookRequest')?['correlationId'], '.json')",
+                    "blobFilePath": "[format('@concat(''/{0}/'', toLower(body(''ParseIncomingWebhookRequest'')?[''partnerKey'']), ''/'', formatDateTime(utcNow(), ''yyyyMMdd''), ''/'', body(''ParseIncomingWebhookRequest'')?[''correlationId''], ''.json'')', parameters('blobContainerName'))]",
                     "blobContent": "@body('ParseIncomingWebhookRequest')",
                     "serviceBusContentData": {
-                      "blob-filePath": "[format('@concat(''/{0}/'', toLower(body(''ParseIncomingWebhookRequest'')?[''partnerKey'']), ''/'', formatDateTime(utcNow(), ''yyyyMMdd''), ''/'', coalesce(body(''ParseIncomingWebhookRequest'')?[''correlationId''], body(''ParseIncomingWebhookRequest'')?[''correlationId'']), ''.json'')', parameters('blobContainerName'))]",
-                      "blob-fileName": "@concat(coalesce(body('ParseIncomingWebhookRequest')?['correlationId'], body('ParseIncomingWebhookRequest')?['correlationId']), '.json')"
+                      "blob-filePath": "[format('@concat(''/{0}/'', toLower(body(''ParseIncomingWebhookRequest'')?[''partnerKey'']), ''/'', formatDateTime(utcNow(), ''yyyyMMdd''), ''/'', body(''ParseIncomingWebhookRequest'')?[''correlationId''], ''.json'')', parameters('blobContainerName'))]",
+                      "blob-fileName": "@concat(body('ParseIncomingWebhookRequest')?['correlationId'], '.json')"
                     }
                   }
                 },

@@ -295,7 +295,7 @@
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
                       "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
-                      "ParentCorrelationId": "@{triggerBody()?['userProperties']?['ParentCorrelationId']}",
+                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -341,7 +341,7 @@
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
                       "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
-                      "ParentCorrelationId": "@{triggerBody()?['userProperties']?['ParentCorrelationId']}",
+                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",

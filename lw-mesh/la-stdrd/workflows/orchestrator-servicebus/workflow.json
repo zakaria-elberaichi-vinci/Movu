@@ -111,7 +111,7 @@
                   "description": "Builds the standard engine message with correlationId, flowKey, and input.contentData for queue-based engine processing.",
                   "inputs": {
                     "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
-                    "ParentCorrelationId": "@triggerBody()?['userProperties']?['ParentCorrelationId']",
+                    "parentCorrelationId": "@triggerBody()?['userProperties']?['parentCorrelationId']",
                     "flowKey": "@body('ParseFlowLookupResponse')?['flow']?['flowKey']",
                     "input": {
                       "contentData": "@body('ParseOrchestratorEnvelope')"
@@ -162,7 +162,7 @@
                               "userProperties": {
                                 "TargetEngine": "@outputs('ComposeEngineRoutingMetadata')?['targetEngine']",
                                 "correlationId": "@outputs('ComposeEngineRoutingMetadata')?['correlationId']",
-                                "ParentCorrelationId": "@outputs('ComposeEngineDispatchMessage')?['ParentCorrelationId']",
+                                "parentCorrelationId": "@outputs('ComposeEngineDispatchMessage')?['parentCorrelationId']",
                                 "FlowKey": "@outputs('ComposeEngineDispatchMessage')?['flowKey']"
                               }
                             }
@@ -183,7 +183,7 @@
                                 "data": {
                                   "businessFlow": "@{appsetting('businessFlow')}",
                                   "correlationId": "@{outputs('ComposeEngineDispatchMessage')?['correlationId']}",
-                                  "ParentCorrelationId": "@{outputs('ComposeEngineDispatchMessage')?['ParentCorrelationId']}",
+                                  "parentCorrelationId": "@{outputs('ComposeEngineDispatchMessage')?['parentCorrelationId']}",
                                   "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                                   "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                                   "runid": "@{workflow()['run']['name']}",
@@ -235,7 +235,7 @@
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
                       "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
-                      "ParentCorrelationId": "@{triggerBody()?['userProperties']?['ParentCorrelationId']}",
+                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",

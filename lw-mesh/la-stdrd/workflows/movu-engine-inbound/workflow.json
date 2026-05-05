@@ -46,21 +46,13 @@
                         "type": "string"
                       }
                     },
-                    "required": [
-                      "blob-filePath",
-                      "blob-fileName"
-                    ]
+                    "required": ["blob-filePath", "blob-fileName"]
                   }
                 },
-                "required": [
-                  "contentData"
-                ]
+                "required": ["contentData"]
               }
             },
-            "required": [
-              "flowKey",
-              "input"
-            ]
+            "required": ["flowKey", "input"]
           }
         },
         "runAfter": {}
@@ -94,9 +86,7 @@
               "body": "@outputs('ComposeFlowExecuteRequest')"
             },
             "runAfter": {
-              "ComposeFlowExecuteRequest": [
-                "SUCCEEDED"
-              ]
+              "ComposeFlowExecuteRequest": ["SUCCEEDED"]
             },
             "trackedProperties": {
               "BusinessProcessIdType1": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType1']",
@@ -200,10 +190,7 @@
                                   "type": "string"
                                 }
                               },
-                              "required": [
-                                "blob-filePath",
-                                "blob-fileName"
-                              ]
+                              "required": ["blob-filePath", "blob-fileName"]
                             }
                           }
                         }
@@ -211,15 +198,11 @@
                     }
                   }
                 },
-                "required": [
-                  "status"
-                ]
+                "required": ["status"]
               }
             },
             "runAfter": {
-              "ExecuteFlowFunction": [
-                "SUCCEEDED"
-              ]
+              "ExecuteFlowFunction": ["SUCCEEDED"]
             }
           },
           "ForEachRoutedDispatches": {
@@ -232,7 +215,7 @@
                 "description": "Creates a new correlationId for downstream orchestration and keeps parentCorrelationId for traceability.",
                 "inputs": {
                   "correlationId": "@guid()",
-                  "ParentCorrelationId": "@body('ParseInboundEngineEnvelope')?['correlationId']"
+                  "parentCorrelationId": "@body('ParseInboundEngineEnvelope')?['correlationId']"
                 }
               },
               "ComposeRoutedOrchestratorMessage": {
@@ -240,9 +223,7 @@
                 "description": "Builds the routed claim-check payload for orchestrator input.contentData.",
                 "inputs": "@item()?['content']",
                 "runAfter": {
-                  "ComposeRoutedCorrelationContext": [
-                    "SUCCEEDED"
-                  ]
+                  "ComposeRoutedCorrelationContext": ["SUCCEEDED"]
                 }
               },
               "DispatchRoutedMessageToOrchestrator": {
@@ -265,7 +246,7 @@
                         "PartnerKey": "@item()?['partnerKey']",
                         "NotificationType": "@item()?['notificationType']",
                         "correlationId": "@outputs('ComposeRoutedCorrelationContext')?['correlationId']",
-                        "ParentCorrelationId": "@outputs('ComposeRoutedCorrelationContext')?['ParentCorrelationId']"
+                        "parentCorrelationId": "@outputs('ComposeRoutedCorrelationContext')?['parentCorrelationId']"
                       }
                     }
                   },
@@ -276,16 +257,12 @@
                   }
                 },
                 "runAfter": {
-                  "ComposeRoutedOrchestratorMessage": [
-                    "SUCCEEDED"
-                  ]
+                  "ComposeRoutedOrchestratorMessage": ["SUCCEEDED"]
                 }
               }
             },
             "runAfter": {
-              "ParseFlowExecutionResponse": [
-                "SUCCEEDED"
-              ]
+              "ParseFlowExecutionResponse": ["SUCCEEDED"]
             }
           },
           "PublishInboundEngineSuccessEvent": {
@@ -297,7 +274,7 @@
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
                       "correlationId": "@{body('ParseInboundEngineEnvelope')?['correlationId']}",
-                      "ParentCorrelationId": "@{triggerBody()?['userProperties']?['ParentCorrelationId']}",
+                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -323,16 +300,12 @@
               }
             },
             "runAfter": {
-              "ForEachRoutedDispatches": [
-                "SUCCEEDED"
-              ]
+              "ForEachRoutedDispatches": ["SUCCEEDED"]
             }
           }
         },
         "runAfter": {
-          "ParseInboundEngineEnvelope": [
-            "SUCCEEDED"
-          ]
+          "ParseInboundEngineEnvelope": ["SUCCEEDED"]
         }
       },
       "Catch-Scope": {
@@ -347,7 +320,7 @@
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
                       "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
-                      "ParentCorrelationId": "@{triggerBody()?['userProperties']?['ParentCorrelationId']}",
+                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",
@@ -392,10 +365,7 @@
           }
         },
         "runAfter": {
-          "Try-Scope": [
-            "FAILED",
-            "TIMEDOUT"
-          ]
+          "Try-Scope": ["FAILED", "TIMEDOUT"]
         }
       }
     },
