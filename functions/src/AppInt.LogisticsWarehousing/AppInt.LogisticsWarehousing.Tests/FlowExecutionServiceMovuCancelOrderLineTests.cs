@@ -70,6 +70,7 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         outcome.Traces.Select(trace => trace.Message).Should().Contain("Mapped cancellation payload written to blob storage");
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041614");
+        outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuCancelOrderLine);
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("idocType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMCAID01");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("RCVPRN");
@@ -144,6 +145,7 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         var response = responseFactory.CreateError(exception.Which, metadata, includeExceptionDetails: false);
 
         response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041616");
+        response.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuCancelOrderLine);
         response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMCAID01");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuCancelOrderLine);

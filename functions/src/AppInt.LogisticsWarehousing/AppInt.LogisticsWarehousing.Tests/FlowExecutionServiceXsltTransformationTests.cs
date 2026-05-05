@@ -59,6 +59,7 @@ public sealed class FlowExecutionServiceXsltTransformationTests : FlowExecutionS
 
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("flowKey");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be(ExampleFlowExecutionKeys.XsltTransformationTest);
+        outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(ExampleFlowExecutionKeys.XsltTransformationTest);
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("orderId");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("12345");
     }

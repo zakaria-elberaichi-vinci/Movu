@@ -124,6 +124,7 @@ public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["flowKey"] = FlowExecutionKeys.MovuCancelOrderLine,
             ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
             ["BusinessProcessIdType1"] = "messageType",
             ["BusinessProcessId1"] = messageType,

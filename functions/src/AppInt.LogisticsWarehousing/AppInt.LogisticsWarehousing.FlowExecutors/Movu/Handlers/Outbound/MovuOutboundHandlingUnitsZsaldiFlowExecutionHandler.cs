@@ -193,6 +193,7 @@ public sealed class MovuOutboundHandlingUnitsZsaldiFlowExecutionHandler(
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
+            ["flowKey"] = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
             ["idocNumber"] = idocNumber,
             ["BusinessProcessIdType1"] = "messageType",
             ["BusinessProcessId1"] = messageType,
