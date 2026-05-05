@@ -180,6 +180,7 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
     private static PostOrderLineRequest MapOrderLineRequest(MovuOrderLine orderLine) =>
         new(
             Id: orderLine.Id,
+            Slot: orderLine.Slot,
             HandlingUnitId: orderLine.HandlingUnitId,
             Gate: orderLine.Gate,
             Carriers: orderLine.Carriers ?? [],
@@ -293,6 +294,7 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
 
     private sealed record PostOrderLineRequest(
         [property: JsonPropertyName("id")] string? Id,
+        [property: JsonPropertyName("slot"), JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Slot,
         [property: JsonPropertyName("handlingUnitId")] string? HandlingUnitId,
         [property: JsonPropertyName("gate")] string? Gate,
         [property: JsonPropertyName("carriers")] List<object> Carriers,

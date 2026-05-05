@@ -35,12 +35,12 @@
           },
           "ComposeFlowLookupCriteria": {
             "type": "Compose",
-            "description": "Normalizes userProperties into domain/action/service/version lookup criteria for Cosmos.",
+            "description": "Normalizes orchestrator user properties into domain/action/service/version lookup criteria for Cosmos.",
             "inputs": {
-              "domain": "@{if(empty(triggerBody()?['userProperties']?['rcvprn']),if(empty(triggerBody()?['userProperties']?['RCVPRN']),toLower(triggerBody()?['userProperties']?['domain']),toLower(triggerBody()?['userProperties']?['RCVPRN'])),toLower(triggerBody()?['userProperties']?['rcvprn']))}",
-              "action": "@{toLower(triggerBody()?['userProperties']?['action'])}",
-              "service": "@{toLower(triggerBody()?['userProperties']?['service'])}",
-              "version": "@{string(triggerBody()?['userProperties']?['version'])}"
+              "domain": "@{toLower(triggerBody()?['userProperties']?['Domain'])}",
+              "action": "@{toLower(triggerBody()?['userProperties']?['Action'])}",
+              "service": "@{toLower(triggerBody()?['userProperties']?['Service'])}",
+              "version": "@{string(triggerBody()?['userProperties']?['Version'])}"
             },
             "runAfter": {
               "ParseOrchestratorEnvelope": ["SUCCEEDED"]
@@ -110,7 +110,8 @@
                   "type": "Compose",
                   "description": "Builds the standard engine message with correlationId, flowKey, and input.contentData for queue-based engine processing.",
                   "inputs": {
-                    "correlationId": "@triggerBody()?['userProperties']?['correlationId']",
+                    "correlationId": "@if(empty(triggerBody()?['userProperties']?['correlationId']), if(empty(triggerBody()?['correlationId']), guid(), triggerBody()?['correlationId']), triggerBody()?['userProperties']?['correlationId'])",
+                    "parentCorrelationId": "@triggerBody()?['userProperties']?['parentCorrelationId']",
                     "flowKey": "@body('ParseFlowLookupResponse')?['flow']?['flowKey']",
                     "input": {
                       "contentData": "@body('ParseOrchestratorEnvelope')"
@@ -119,7 +120,7 @@
                 },
                 "ComposeEngineRoutingMetadata": {
                   "type": "Compose",
-                  "description": "Resolves queue-based engine routing metadata; prefers explicit queueName/targetEngine and falls back to legacy action metadata for compatibility.",
+                  "description": "Resolves queue-based engine routing metadata from Cosmos flow configuration.",
                   "inputs": {
                     "correlationId": "@outputs('ComposeEngineDispatchMessage')?['correlationId']",
                     "targetEngine": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['targetEngine']",
@@ -159,9 +160,10 @@
                               "messageId": "@guid()",
                               "label": "@body('ParseFlowLookupResponse')?['flow']?['routing']?['engine']?['label']",
                               "userProperties": {
-                                "targetEngine": "@outputs('ComposeEngineRoutingMetadata')?['targetEngine']",
+                                "TargetEngine": "@outputs('ComposeEngineRoutingMetadata')?['targetEngine']",
                                 "correlationId": "@outputs('ComposeEngineRoutingMetadata')?['correlationId']",
-                                "flowKey": "@outputs('ComposeEngineDispatchMessage')?['flowKey']"
+                                "parentCorrelationId": "@outputs('ComposeEngineDispatchMessage')?['parentCorrelationId']",
+                                "FlowKey": "@outputs('ComposeEngineDispatchMessage')?['flowKey']"
                               }
                             }
                           },
@@ -181,6 +183,7 @@
                                 "data": {
                                   "businessFlow": "@{appsetting('businessFlow')}",
                                   "correlationId": "@{outputs('ComposeEngineDispatchMessage')?['correlationId']}",
+                                  "parentCorrelationId": "@{outputs('ComposeEngineDispatchMessage')?['parentCorrelationId']}",
                                   "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                                   "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                                   "runid": "@{workflow()['run']['name']}",
@@ -231,7 +234,8 @@
                   {
                     "data": {
                       "businessFlow": "@{appsetting('businessFlow')}",
-                      "correlationId": "@{triggerBody()?['userProperties']?['correlationId']}",
+                      "correlationId": "@{if(empty(triggerBody()?['userProperties']?['correlationId']), if(empty(triggerBody()?['correlationId']), trigger().clientTrackingId, triggerBody()?['correlationId']), triggerBody()?['userProperties']?['correlationId'])}",
+                      "parentCorrelationId": "@{triggerBody()?['userProperties']?['parentCorrelationId']}",
                       "logicAppName": "@{appsetting('WEBSITE_SITE_NAME')}",
                       "resourceGroup": "@{appsetting('WEBSITE_RESOURCE_GROUP')}",
                       "runid": "@{workflow()['run']['name']}",

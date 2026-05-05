@@ -158,17 +158,21 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
         const string sourceFileName = "movu-wmtoco-orderline-created-input.json";
         const string payload = """
             {
-              "notificationsType": "OrderLineCreated",
-              "notificationsId": "notif-created-001",
-              "timeStamp": "2026-04-23T06:01:14Z",
-              "contextType": "TransferOrder",
-              "payload": {
-                "id": "TO-4500098765",
-                "order": "O-1234",
-                "terminalId": "TERM-01",
-                "gateId": "GATE-01",
-                "handlingUnitId": "HU-20001"
-              }
+              "notification": {
+                "notificationType": "OrderLineCreated",
+                "notificationId": "notif-created-001",
+                "timeStamp": "2026-04-23T06:01:14Z",
+                "contextType": "TransferOrder",
+                "payload": {
+                  "id": "TO-4500098765",
+                  "order": "O-1234",
+                  "terminalId": "TERM-01",
+                  "gateId": "GATE-01",
+                  "handlingUnitId": "HU-20001"
+                }
+              },
+              "versionId": "1",
+              "collectionName": "notifications"
             }
             """;
         SeedInputBlob(

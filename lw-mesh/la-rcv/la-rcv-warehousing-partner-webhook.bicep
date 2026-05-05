@@ -101,9 +101,6 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                 partnerKey: {
                   type: 'string'
                 }
-                webhookType: {
-                  type: 'string'
-                }
                 correlationId: {
                   type: 'string'
                 }
@@ -118,8 +115,6 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
               }
               required: [
                 'partnerKey'
-                'webhookType'
-                'correlationId'
               ]
             }
           }
@@ -141,9 +136,6 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                     partnerKey: {
                       type: 'string'
                     }
-                    webhookType: {
-                      type: 'string'
-                    }
                     correlationId: {
                       type: 'string'
                     }
@@ -158,8 +150,6 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                   }
                   required: [
                     'partnerKey'
-                    'webhookType'
-                    'correlationId'
                   ]
                 }
               }
@@ -175,15 +165,14 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
               inputs: {
                 correlationId: '@body(\'ParseIncomingWebhookRequest\')?[\'correlationId\']'
                 partnerKey: '@toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\'])'
-                webhookType: '@toLower(body(\'ParseIncomingWebhookRequest\')?[\'webhookType\'])'
-                routeKey: '@concat(toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'.\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'webhookType\']))'
+                routeKey: '@toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\'])'
                 blobContainerName: blobContainerName
                 blobFileName: '@concat(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
-                blobName: '@concat(toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'webhookType\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
-                blobFilePath: '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'webhookType\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
+                blobName: '@concat(toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
+                blobFilePath: '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
                 blobContent: '@body(\'ParseIncomingWebhookRequest\')'
                 serviceBusContentData: {
-                  'blob-filePath': '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'webhookType\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
+                  'blob-filePath': '@concat(\'/${blobContainerName}/\', toLower(body(\'ParseIncomingWebhookRequest\')?[\'partnerKey\']), \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'), \'/\', body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
                   'blob-fileName': '@concat(body(\'ParseIncomingWebhookRequest\')?[\'correlationId\'], \'.json\')'
                 }
               }
@@ -200,7 +189,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
             }
             ValidateWebhookRouteExists: {
               type: 'If'
-              description: 'Validates that a route configuration exists for partnerKey.webhookType before executing blob and orchestrator dispatch.'
+              description: 'Validates that a route configuration exists for partnerKey before executing blob and orchestrator dispatch.'
               runAfter: {
                 ComposeAvailableWebhookRoutes: [
                   'Succeeded'
@@ -233,7 +222,6 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                           routeKey: '@{outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']}'
                           runid: '@{workflow()[\'run\'][\'name\']}'
                           subscriptionId: subscription().subscriptionId
-                          webhookType: '@{outputs(\'ComposeIncomingRequestContext\')?[\'webhookType\']}'
                           workflow: '@{workflow()[\'name\']}'
                         }
                         dataVersion: '1'
@@ -279,7 +267,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                     runStatus: 'Failed'
                     runError: {
                       code: 'UNKNOWN_WEBHOOK_ROUTE'
-                      message: 'No webhook route is configured for the incoming partner and webhook type.'
+                      message: 'No webhook route is configured for the incoming partner key.'
                     }
                   }
                 }
@@ -298,7 +286,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                       method: 'post'
                       path: '/v2/datasets/@{encodeURIComponent(encodeURIComponent(\'${blobStorageAccountName}\'))}/files'
                       queries: {
-                        folderPath: '@concat(\'/\', outputs(\'ComposeIncomingRequestContext\')?[\'blobContainerName\'], \'/\', outputs(\'ComposeIncomingRequestContext\')?[\'partnerKey\'], \'/\', outputs(\'ComposeIncomingRequestContext\')?[\'webhookType\'], \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'))'
+                        folderPath: '@concat(\'/\', outputs(\'ComposeIncomingRequestContext\')?[\'blobContainerName\'], \'/\', outputs(\'ComposeIncomingRequestContext\')?[\'partnerKey\'], \'/\', formatDateTime(utcNow(), \'yyyyMMdd\'))'
                         name: '@outputs(\'ComposeIncomingRequestContext\')?[\'blobFileName\']'
                         queryParametersSingleEncoded: true
                       }
@@ -310,7 +298,7 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                   }
                   SendWebhookRouteMessageToOrchestrator: {
                     type: 'ApiConnection'
-                    description: 'Publishes an orchestrator message with domain/action/service/version from the route configuration so the orchestrator can resolve the correct flow.'
+                    description: 'Publishes an orchestrator message using domain/action/service/version routing metadata so Cosmos can resolve the matching interface.'
                     runAfter: {
                       StoreWebhookPayloadInBlob: [
                         'Succeeded'
@@ -326,13 +314,14 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                       body: {
                         ContentData: '@base64(string(outputs(\'ComposeIncomingRequestContext\')?[\'serviceBusContentData\']))'
                         ContentType: 'application/json'
-                        CorrelationId: '@outputs(\'ComposeIncomingRequestContext\')?[\'correlationId\']'
-                        Label: '@concat(\'${receiverSubject}\', \'.\', outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?.service, \'.\', outputs(\'ComposeIncomingRequestContext\')?[\'correlationId\'])'
+                        correlationId: '@outputs(\'ComposeIncomingRequestContext\')?[\'correlationId\']'
+                        Label: '@concat(\'${receiverSubject}\', \'.\', outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\'], \'.\', outputs(\'ComposeIncomingRequestContext\')?[\'correlationId\'])'
                         Properties: {
-                          Domain: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?.domain'
-                          Action: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?.action'
-                          Service: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?.service'
-                          Version: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?.version'
+                          Domain: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'domain\']'
+                          Action: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'action\']'
+                          Service: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'service\']'
+                          Version: '@outputs(\'ComposeAvailableWebhookRoutes\')?[outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']]?[\'version\']'
+                          PartnerKey: '@outputs(\'ComposeIncomingRequestContext\')?[\'partnerKey\']'
                           correlationId: '@outputs(\'ComposeIncomingRequestContext\')?[\'correlationId\']'
                         }
                       }
@@ -367,7 +356,6 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                             routeKey: '@{outputs(\'ComposeIncomingRequestContext\')?[\'routeKey\']}'
                             runid: '@{workflow()[\'run\'][\'name\']}'
                             subscriptionId: subscription().subscriptionId
-                            webhookType: '@{outputs(\'ComposeIncomingRequestContext\')?[\'webhookType\']}'
                             workflow: '@{workflow()[\'name\']}'
                           }
                           dataVersion: '1'
@@ -431,7 +419,6 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                       resourceGroup: resourceGroup().name
                       runid: '@{workflow()[\'run\'][\'name\']}'
                       subscriptionId: subscription().subscriptionId
-                      webhookType: '@{triggerBody()?[\'webhookType\']}'
                       workflow: '@{workflow()[\'name\']}'
                     }
                     dataVersion: '1'

@@ -1,5 +1,3 @@
-using System.Xml.Serialization;
-using System.Text.Json;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.Common.FlowPlatform.Abstractions;
 using AppInt.Common.FlowPlatform.Interfaces;
@@ -11,16 +9,16 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers;
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 
 /// <summary>
 /// Flow execution handler that maps SAP WMCAID01 IDOC to a Movu order line cancellation call.
 /// </summary>
-public sealed class MovuCancelOrderLineFlowExecutionHandler(
+public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
     IBlobStorageGateway blobStorageGateway,
     IOptions<MapperStorageOptions> storageOptions,
-    ILogger<MovuCancelOrderLineFlowExecutionHandler> logger)
+    ILogger<MovuOutboundCancelOrderLineFlowExecutionHandler> logger)
     : FlowInputHandlerBase<WmcaId01Idoc, MovuCancelOrderLineFlowResult>
 {
     private const string SourceRootElementName = "WMCAID01";
@@ -38,12 +36,14 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
         var requestedAt = DateTimeOffset.UtcNow;
         context.SetTrackedProperties(BuildTrackedProperties(idoc));
         TraceSourceReceived(context);
+        var incomingIdocXml = MovuFlowHelper.SerializeXml(idoc);
+        context.StoreArtifact("incomingSapCancelIdocXml", incomingIdocXml, "application/xml");
 
         var cancellationRequest = BuildCancellationRequest(idoc);
         context.SetTrackedProperties(BuildTrackedProperties(idoc, cancellationRequest.OrderId, cancellationRequest.OrderLineId));
         TraceCancellationRequestMapped(context, cancellationRequest);
 
-        var requestPayload = SerializeToXml(idoc);
+        var requestPayload = incomingIdocXml;
         context.StoreArtifact("mappedCancelOrderLineXml", requestPayload, "application/xml");
         TraceSerialization(context, cancellationRequest, requestPayload);
         var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
@@ -109,25 +109,7 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
 
     private static void StoreMovuApiArtifacts(FlowExecutionContext context, MovuApiResponse response)
     {
-        var exchanges = response.Exchanges;
-        if (exchanges is null || exchanges.Count == 0)
-        {
-            return;
-        }
-
-        for (var index = 0; index < exchanges.Count; index++)
-        {
-            var exchange = exchanges[index];
-            var sequence = (index + 1).ToString("D2");
-            context.StoreArtifact(
-                $"movuApiRequest_{sequence}",
-                JsonSerializer.Serialize(new { sequence, method = exchange.Method, url = exchange.Url, body = exchange.RequestBody }),
-                "application/json");
-            context.StoreArtifact(
-                $"movuApiResponse_{sequence}",
-                JsonSerializer.Serialize(new { sequence, statusCode = exchange.StatusCode, reasonPhrase = exchange.ReasonPhrase, body = exchange.ResponseBody }),
-                "application/json");
-        }
+        MovuFlowHelper.StoreMovuApiExchangeArtifacts(context, response.Exchanges);
     }
 
     private static IReadOnlyDictionary<string, string> BuildTrackedProperties(
@@ -245,15 +227,4 @@ public sealed class MovuCancelOrderLineFlowExecutionHandler(
 
     private sealed record CancellationRequest(string OrderId, string OrderLineId);
 
-    private static string SerializeToXml(WmcaId01Idoc idoc)
-    {
-        using var stringWriter = new StringWriter();
-        using var xmlWriter = System.Xml.XmlWriter.Create(stringWriter, new System.Xml.XmlWriterSettings
-        {
-            Indent = true
-        });
-        var serializer = new XmlSerializer(typeof(WmcaId01Idoc));
-        serializer.Serialize(xmlWriter, idoc);
-        return stringWriter.ToString();
-    }
 }

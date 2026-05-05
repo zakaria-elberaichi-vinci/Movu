@@ -28,6 +28,12 @@ resource movuEngineOutboundQueue 'Microsoft.ServiceBus/namespaces/queues@2022-10
   name: 'movu-engine-outbound'
 }
 
+resource sapEngineOutboundQueue 'Microsoft.ServiceBus/namespaces/queues@2022-10-01-preview' = {
+  parent: serviceBusNamespace
+  name: 'sap-engine-outbound'
+}
+
 output orchestratorTopicName string = orchestratorTopic.name
 output movuEngineInboundQueueName string = movuEngineInboundQueue.name
 output movuEngineOutboundQueueName string = movuEngineOutboundQueue.name
+output sapEngineOutboundQueueName string = sapEngineOutboundQueue.name

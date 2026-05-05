@@ -3,7 +3,7 @@ param serviceBusNamespaceName string
 param environment string
 param sapForwardTopicName string
 
-module serviceBusTopics 'servicebus/servicebus-topics.bicep' = {
+module serviceBusTopics 'servicebus/servicebus-entities.bicep' = {
   name: '${deployment().name}_sbt'
   scope: resourceGroup(subscription().subscriptionId, serviceBusResourceGroupName)
   params: {
@@ -12,7 +12,7 @@ module serviceBusTopics 'servicebus/servicebus-topics.bicep' = {
   }
 }
 
-module serviceBusSubscriptions 'servicebus/servicebus-mesh.bicep' = {
+module serviceBusSubscriptions 'servicebus/servicebus-subs.bicep' = {
   name: '${deployment().name}_sbs'
   scope: resourceGroup(subscription().subscriptionId, serviceBusResourceGroupName)
   params: {
@@ -27,3 +27,4 @@ output orchestratorTopicName string = serviceBusTopics.outputs.orchestratorTopic
 output orchestratorSubscriptionName string = serviceBusSubscriptions.outputs.orchestratorSubscriptionName
 output movuEngineInboundQueueName string = serviceBusTopics.outputs.movuEngineInboundQueueName
 output movuEngineOutboundQueueName string = serviceBusTopics.outputs.movuEngineOutboundQueueName
+output sapEngineOutboundQueueName string = serviceBusTopics.outputs.sapEngineOutboundQueueName
