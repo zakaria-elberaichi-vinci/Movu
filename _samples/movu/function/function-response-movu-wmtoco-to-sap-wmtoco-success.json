@@ -1,7 +1,7 @@
 {
   "status": "Succeeded",
   "flow": {
-    "key": "movu-wmtoco-to-sap-wmtoco",
+    "key": "cdm-in-notification-to-sap-wmtoco",
     "name": "Map Movu webhook notifications to SAP WMTOCO confirmation IDOC",
     "version": "1.0.0"
   },

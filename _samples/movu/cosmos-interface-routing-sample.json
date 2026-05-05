@@ -4,13 +4,13 @@
     "active": true,
     "docType": "meshFlow",
     "schemaVersion": "1.0",
-    "name": "movu-inbound-route-notifications",
+    "name": "movu-notifications-to-cdm",
     "domain": "movuInbound",
     "action": "notificationReceived",
     "service": "webhookNotification",
     "partnerKey": "movu-inbound",
     "version": "1.0",
-    "flowKey": "movu-inbound-route-notifications",
+    "flowKey": "movu-notifications-to-cdm",
     "routing": {
       "engine": {
         "targetEngine": "movu-engine-inbound",
@@ -28,13 +28,13 @@
     "active": true,
     "docType": "meshFlow",
     "schemaVersion": "1.0",
-    "name": "movu-wmtoco-to-sap-wmtoco",
+    "name": "cdm-in-notification-to-sap-wmtoco",
     "domain": "movuInbound",
     "action": "notificationTransformed",
     "service": "webhookNotification",
     "partnerKey": "movu-wmtoco",
     "version": "1.0",
-    "flowKey": "movu-wmtoco-to-sap-wmtoco",
+    "flowKey": "cdm-in-notification-to-sap-wmtoco",
     "routing": {
       "engine": {
         "targetEngine": "sap-engine-outbound",

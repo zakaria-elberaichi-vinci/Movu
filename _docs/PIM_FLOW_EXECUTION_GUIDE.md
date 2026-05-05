@@ -35,7 +35,7 @@ The new flow must:
 
 Important:
 
-- `movu-wmtoco-to-sap-wmtoco` already exists. Do not reuse it for the new PIM flow.
+- `cdm-in-notification-to-sap-wmtoco` already exists. Do not reuse it for the new PIM flow.
 - Use a new unique flow key (example: `sap-message-to-pim-product`).
 
 ## 1. Prerequisites (Visual Studio)
@@ -125,6 +125,7 @@ public sealed class PimBase64Input
 ```
 
 Why `JsonPropertyName`:
+
 - JSON field is `content-type` (with a hyphen), which is not a valid C# property name.
 
 ## 6. Build the Handler (Typed Pattern)
