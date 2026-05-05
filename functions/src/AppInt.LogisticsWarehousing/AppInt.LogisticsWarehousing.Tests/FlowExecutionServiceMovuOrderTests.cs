@@ -70,7 +70,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         result.Success.Should().BeTrue();
         result.MovuOrderId.Should().Be("O-12345");
         result.OrderLineCount.Should().Be(1);
-        outcome.Traces.Select(trace => trace.Message).Should().Contain("Mapped Movu order payload written to blob storage");
+        outcome.Traces.Select(trace => trace.Message).Should().Contain("Serialized Movu order to JSON");
     }
 
     [Fact]
@@ -740,8 +740,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
         response.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("sourceSystem");
         response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("sap");
-        response.Traces.Select(trace => trace.Message).Should().Contain("Mapped Movu order payload written to blob storage");
-        response.Traces.Select(trace => trace.Message).Should().Contain("Mapped payload claim-check is available for troubleshooting");
+        response.Traces.Select(trace => trace.Message).Should().Contain("Serialized Movu order to JSON");
 
         var serialized = JsonSerializer.Serialize(response, MapperJsonSerializer.Options);
         using var jsonDocument = JsonDocument.Parse(serialized);
