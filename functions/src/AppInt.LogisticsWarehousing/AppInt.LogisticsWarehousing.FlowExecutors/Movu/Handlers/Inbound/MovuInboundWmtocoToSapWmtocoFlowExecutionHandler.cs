@@ -26,9 +26,23 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
     IOptions<MapperStorageOptions> storageOptions)
     : FlowInputHandlerBase<CdmNotificationEnvelope, MovuWmtocoToSapWmtocoFlowResult>
 {
-    private const string WarehouseNumber = "112", TransferOrderItem = "0001", YesFlag = "X", RejectDestinationBin = "MOVUREJECT", PendingCorrelation = "PENDING_CORRELATION";
+    private const string WarehouseNumber = "112",
+        TransferOrderItem = "0001",
+        YesFlag = "X",
+        RejectDestinationBin = "MOVUREJECT",
+        DiscardDestinationBin = "MOVUDISCAR",
+        PendingCorrelation = "PENDING_CORRELATION";
+
+    private const string HandlingUnitDiscardedNotificationType = "HandlingUnitDiscarded";
     private const string SenderPartnerType = "LS", SenderPartnerName = "BEMOVU1120", MessageType = "WMTOCO", BasicType = "WMTCID03";
-    private static readonly HashSet<string> SupportedNotificationTypes = new(StringComparer.OrdinalIgnoreCase) { "OrderLineFinished", "OrderLineProcessed", "OrderLineRejected" };
+
+    private static readonly HashSet<string> SupportedNotificationTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "OrderLineFinished",
+        "OrderLineProcessed",
+        "OrderLineRejected",
+        "HandlingUnitDiscarded"
+    };
 
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
 
@@ -44,7 +58,7 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
 
         context.StoreArtifact("incomingWebhookPayload", JsonSerializer.Serialize(input), "application/json");
         context.SetTrackedProperties(BuildTrackedProperties(notificationType));
-        
+
         TraceInputReceived(context, notificationType);
         var idocDocument = TransformNotification(notification, context);
         var confirmationCount = idocDocument is null ? 0 : 1;
@@ -123,7 +137,7 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
         };
     }
 
-    private static void TraceInputReceived(FlowExecutionContext context, string notificationTypes) 
+    private static void TraceInputReceived(FlowExecutionContext context, string notificationTypes)
     {
         context.AddTrace("Received Movu webhook notification input", data: new Dictionary<string, string> { ["notificationType"] = notificationTypes });
         context.AddTrace("Transforming Movu webhook notifications to SAP WMTOCO confirmation IDOC");
@@ -183,25 +197,67 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
             return false;
         }
 
-        var transferOrderNumber = notification.Payload.Id.NormalizeWhitespace();
+        var payloadId = notification.Payload.Id.NormalizeWhitespace();
         var order = notification.Payload.Order.NormalizeWhitespace();
         var handlingUnitId = notification.Payload.HandlingUnitId.NormalizeWhitespace();
-        var referenceMessage = MovuFlowHelper.FirstNonEmpty((notification.NotificationsId ?? notification.NotificationId).NormalizeWhitespace(), transferOrderNumber, handlingUnitId) ?? string.Empty;
+        var referenceMessage = MovuFlowHelper.FirstNonEmpty((notification.NotificationsId ?? notification.NotificationId).NormalizeWhitespace(), payloadId, handlingUnitId) ?? string.Empty;
         var messageTimestamp = ParseTimestampOrUtcNow(notification.TimeStamp.NormalizeWhitespace());
+
+        // Excel rule: segment E1LTCOX must be filled for type In AND for notificationType "HandlingUnitDiscarded"
+        // => force HandlingUnitDiscarded into inbound mapping regardless of order prefix.
+        if (string.Equals(notificationType, HandlingUnitDiscardedNotificationType, StringComparison.OrdinalIgnoreCase))
+        {
+            return TryMapInboundNotification(notificationType, payloadId, handlingUnitId, messageTimestamp, referenceMessage, context, out idocData);
+        }
+
         if (order.StartsWith("I-", StringComparison.OrdinalIgnoreCase))
-            return TryMapInboundNotification(notificationType, handlingUnitId, messageTimestamp, referenceMessage, context, out idocData);
+            return TryMapInboundNotification(notificationType, payloadId, handlingUnitId, messageTimestamp, referenceMessage, context, out idocData);
 
         if (order.StartsWith("O-", StringComparison.OrdinalIgnoreCase))
-            return TryMapOutboundNotification(notificationType, transferOrderNumber, handlingUnitId, messageTimestamp, referenceMessage, context, out idocData);
+            return TryMapOutboundNotification(notificationType, payloadId, handlingUnitId, messageTimestamp, referenceMessage, context, out idocData);
 
         context.AddTrace($"Skipped webhook notification '{notificationType}' because payload.order '{order}' did not start with 'I-' or 'O-'.", level: "Warning");
         return false;
     }
 
-    private static bool TryMapInboundNotification(string notificationType, string? handlingUnitId, DateTimeOffset timestamp, string referenceMessage, FlowExecutionContext context, out WmtocoSendIdocData idocData)
+    private static bool TryMapInboundNotification(
+        string notificationType,
+        string? payloadId,
+        string? handlingUnitId,
+        DateTimeOffset timestamp,
+        string referenceMessage,
+        FlowExecutionContext context,
+        out WmtocoSendIdocData idocData)
     {
         idocData = default!;
-        if (string.IsNullOrWhiteSpace(handlingUnitId)) { context.AddTrace($"Skipped inbound webhook notification '{notificationType}' because payload.handlingUnitId was missing.", level: "Warning"); return false; }
+
+        // Excel rule: E1LTCOX-LENUM = handlingUnitId OR payload/{id} for notificationType "HandlingUnitDiscarded"
+        // User confirmed: priority handlingUnitId first, then payload.id
+        var lenum = MovuFlowHelper.FirstNonEmpty(handlingUnitId, payloadId)?.NormalizeWhitespace();
+        if (string.IsNullOrWhiteSpace(lenum))
+        {
+            context.AddTrace($"Skipped inbound webhook notification '{notificationType}' because payload.handlingUnitId and payload.id were missing.", level: "Warning");
+            return false;
+        }
+
+        // Excel rule: remove 'TO-' for notificationType "HandlingUnitDiscarded"
+        if (string.Equals(notificationType, HandlingUnitDiscardedNotificationType, StringComparison.OrdinalIgnoreCase))
+        {
+            lenum = NormalizeOutboundTransferOrderNumber(lenum);
+        }
+
+        // Excel rules for NLPLA:
+        // - only fill MOVUREJECT for notificationType "OrderLineRejected"
+        // - only fill MOVUDISCAR for notificationType "HandlingUnitDiscarded"
+        string? destinationBin = null;
+        if (string.Equals(notificationType, "OrderLineRejected", StringComparison.OrdinalIgnoreCase))
+        {
+            destinationBin = RejectDestinationBin;
+        }
+        else if (string.Equals(notificationType, HandlingUnitDiscardedNotificationType, StringComparison.OrdinalIgnoreCase))
+        {
+            destinationBin = DiscardDestinationBin;
+        }
 
         idocData = new WmtocoSendIdocData
         {
@@ -210,9 +266,9 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
             {
                 Segment = "1",
                 WarehouseNumber = WarehouseNumber,
-                HandlingUnitId = handlingUnitId,
+                HandlingUnitId = lenum,
                 StorageUnitConfirmed = YesFlag,
-                DestinationBin = string.Equals(notificationType, "OrderLineRejected", StringComparison.OrdinalIgnoreCase) ? RejectDestinationBin : null
+                DestinationBin = destinationBin
             }
         };
         return true;
