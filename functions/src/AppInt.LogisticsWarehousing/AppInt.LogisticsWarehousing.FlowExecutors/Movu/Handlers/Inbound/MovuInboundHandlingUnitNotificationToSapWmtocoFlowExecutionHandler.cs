@@ -104,7 +104,7 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
 
     private MovuWmtocoToSapWmtocoFlowResult BuildResult(FlowExecutionContext context, int confirmationCount, string notificationTypes, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
     {
-        // NOTE: colleague said return properties will change for this flow; keep current ones until provided.
+       
         context.SetServiceBusReturnProperties(new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: BasicType));
 
         return new MovuWmtocoToSapWmtocoFlowResult
@@ -211,15 +211,14 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
     {
         idocData = default!;
 
-        // Excel rule: LENUM = handlingUnitId (priority) OR payload.id
-        var lenum = MovuFlowHelper.FirstNonEmpty(handlingUnitId, payloadId)?.NormalizeWhitespace();
+        
+      var lenum = payloadId?.NormalizeWhitespace();
         if (string.IsNullOrWhiteSpace(lenum))
-        {
-            context.AddTrace("Skipped HandlingUnitDiscarded webhook notification because payload.handlingUnitId and payload.id were missing.", level: "Warning");
+            {
+            context.AddTrace("Skipped HandlingUnitDiscarded webhook notification because payload.id was missing.", level: "Warning");
             return false;
-        }
-
-        // Excel rule: remove 'TO-' if present
+            }   
+      
         lenum = NormalizeOutboundTransferOrderNumber(lenum);
 
         idocData = new WmtocoSendIdocData

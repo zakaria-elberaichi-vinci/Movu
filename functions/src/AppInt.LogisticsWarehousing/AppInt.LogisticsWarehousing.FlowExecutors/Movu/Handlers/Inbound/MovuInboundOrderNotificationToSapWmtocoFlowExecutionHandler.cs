@@ -20,7 +20,7 @@ using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Inbound;
 
-public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
+public sealed class MovuInboundOrderNotificationToSapWmtocoFlowExecutionHandler(
     IConfiguration configuration,
     IBlobStorageGateway blobStorageGateway,
     IOptions<MapperStorageOptions> storageOptions)
