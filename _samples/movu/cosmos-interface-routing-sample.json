@@ -28,13 +28,13 @@
     "active": true,
     "docType": "meshFlow",
     "schemaVersion": "1.0",
-    "name": "cdm-in-notification-to-sap-wmtoco",
+    "name": "cdm-in-ordernotification-to-sap-wmtoco",
     "domain": "movuInbound",
     "action": "notificationTransformed",
     "service": "webhookNotification",
     "partnerKey": "movu-wmtoco",
     "version": "1.0",
-    "flowKey": "cdm-in-notification-to-sap-wmtoco",
+    "flowKey": "cdm-in-ordernotification-to-sap-wmtoco",
     "routing": {
       "engine": {
         "targetEngine": "sap-engine-outbound",

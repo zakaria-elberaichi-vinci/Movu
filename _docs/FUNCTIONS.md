@@ -12,7 +12,7 @@ Current flows are defined in `FlowExecutionKeys`:
 - `movu-cancel-order-line`
 - `movu-update-handlingunit-storageprofile`
 - `movu-handlingunits-zsaldi`
-- `cdm-in-notification-to-sap-wmtoco`
+- `cdm-in-ordernotification-to-sap-wmtoco`
 
 ## Solution Structure
 
@@ -44,7 +44,7 @@ shared-code/
 
 ```json
 {
-  "flowKey": "cdm-in-notification-to-sap-wmtoco",
+  "flowKey": "cdm-in-ordernotification-to-sap-wmtoco",
   "input": {
     "fullFilePath": "mapper-input/incoming/webhooks/source.json"
   },
@@ -70,7 +70,7 @@ XML-based flows require a blob reference input so the payload can be read before
 {
   "status": "Succeeded",
   "flow": {
-    "key": "cdm-in-notification-to-sap-wmtoco",
+    "key": "cdm-in-ordernotification-to-sap-wmtoco",
     "name": "Map Movu webhook notifications to SAP WMTOCO confirmation IDOC",
     "version": "1.0.0"
   },

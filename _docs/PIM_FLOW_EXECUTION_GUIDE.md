@@ -35,7 +35,7 @@ The new flow must:
 
 Important:
 
-- `cdm-in-notification-to-sap-wmtoco` already exists. Do not reuse it for the new PIM flow.
+- `cdm-in-ordernotification-to-sap-wmtoco` already exists. Do not reuse it for the new PIM flow.
 - Use a new unique flow key (example: `sap-message-to-pim-product`).
 
 ## 1. Prerequisites (Visual Studio)

@@ -25,7 +25,7 @@ Detailed developer change scenarios and production playbooks are documented in:
 ## Handler Input Typing Status
 
 - `movu-cancel-order-line`: typed XML mapping (`WmcaId01Idoc`) is active.
-- `cdm-in-notification-to-sap-wmtoco`: typed JSON input (`WebhookNotificationEnvelope`).
+- `cdm-in-ordernotification-to-sap-wmtoco`: typed JSON input (`WebhookNotificationEnvelope`).
 - `movu-id-order-lines`: still `XDocument` input.
 - `movu-update-handlingunit-storageprofile`: still `XDocument` input.
 - `movu-handlingunits-zsaldi`: still `XDocument` input.
