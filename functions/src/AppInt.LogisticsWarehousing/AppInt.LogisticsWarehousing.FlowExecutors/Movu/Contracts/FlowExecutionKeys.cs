@@ -7,5 +7,6 @@ public static class FlowExecutionKeys
     public const string MovuCancelOrderLine = "movu-cancel-order-line";
     public const string MovuUpdateHandlingUnitStorageProfile = "movu-update-handlingunit-storageprofile";
     public const string MovuHandlingUnitsZsaldi = "movu-handlingunits-zsaldi";
-    public const string MovuWmtocoToSapWmtoco = "cdm-in-notification-to-sap-wmtoco";
+    public const string MovuWmtocoToSapWmtoco = "cdm-in-ordernotification-to-sap-wmtoco";
+    public const string MovuHandlingUnitNotificationToSapWmtoco = "cdm-in-handlingunitnotification-to-sap-wmtoco";
 }

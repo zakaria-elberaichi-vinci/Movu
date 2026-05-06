@@ -52,7 +52,7 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
         result.ConfirmationCount.Should().Be(1);
         result.NotificationType.Should().Contain(expectedNotificationType);
         result.Content.BlobFilePath.Should().StartWith($"/{ClaimCheckContainerName}/{result.ExecutedAtUtc:yyyyMMdd}/");
-        result.Content.BlobFileName.Should().Contain("cdm_in_notification_to_sap_wmtoco_");
+        result.Content.BlobFileName.Should().Contain("cdm_in_ordernotification_to_sap_wmtoco_");
         result.Content.BlobFileName.Should().EndWith(".xml");
         result.Content.BusinessFlow.Should().Be("bemovu1120");
 

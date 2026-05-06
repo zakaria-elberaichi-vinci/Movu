@@ -30,10 +30,8 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
         TransferOrderItem = "0001",
         YesFlag = "X",
         RejectDestinationBin = "MOVUREJECT",
-        DiscardDestinationBin = "MOVUDISCAR",
         PendingCorrelation = "PENDING_CORRELATION";
 
-    private const string HandlingUnitDiscardedNotificationType = "HandlingUnitDiscarded";
     private const string SenderPartnerType = "LS", SenderPartnerName = "BEMOVU1120", MessageType = "WMTOCO", BasicType = "WMTCID03";
 
     private static readonly HashSet<string> SupportedNotificationTypes = new(StringComparer.OrdinalIgnoreCase)
@@ -41,7 +39,6 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
         "OrderLineFinished",
         "OrderLineProcessed",
         "OrderLineRejected",
-        "HandlingUnitDiscarded"
     };
 
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
@@ -203,13 +200,6 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
         var referenceMessage = MovuFlowHelper.FirstNonEmpty((notification.NotificationsId ?? notification.NotificationId).NormalizeWhitespace(), payloadId, handlingUnitId) ?? string.Empty;
         var messageTimestamp = ParseTimestampOrUtcNow(notification.TimeStamp.NormalizeWhitespace());
 
-        // Excel rule: segment E1LTCOX must be filled for type In AND for notificationType "HandlingUnitDiscarded"
-        // => force HandlingUnitDiscarded into inbound mapping regardless of order prefix.
-        if (string.Equals(notificationType, HandlingUnitDiscardedNotificationType, StringComparison.OrdinalIgnoreCase))
-        {
-            return TryMapInboundNotification(notificationType, payloadId, handlingUnitId, messageTimestamp, referenceMessage, context, out idocData);
-        }
-
         if (order.StartsWith("I-", StringComparison.OrdinalIgnoreCase))
             return TryMapInboundNotification(notificationType, payloadId, handlingUnitId, messageTimestamp, referenceMessage, context, out idocData);
 
@@ -231,8 +221,6 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
     {
         idocData = default!;
 
-        // Excel rule: E1LTCOX-LENUM = handlingUnitId OR payload/{id} for notificationType "HandlingUnitDiscarded"
-        // User confirmed: priority handlingUnitId first, then payload.id
         var lenum = MovuFlowHelper.FirstNonEmpty(handlingUnitId, payloadId)?.NormalizeWhitespace();
         if (string.IsNullOrWhiteSpace(lenum))
         {
@@ -240,23 +228,10 @@ public sealed class MovuInboundWmtocoToSapWmtocoFlowExecutionHandler(
             return false;
         }
 
-        // Excel rule: remove 'TO-' for notificationType "HandlingUnitDiscarded"
-        if (string.Equals(notificationType, HandlingUnitDiscardedNotificationType, StringComparison.OrdinalIgnoreCase))
-        {
-            lenum = NormalizeOutboundTransferOrderNumber(lenum);
-        }
-
-        // Excel rules for NLPLA:
-        // - only fill MOVUREJECT for notificationType "OrderLineRejected"
-        // - only fill MOVUDISCAR for notificationType "HandlingUnitDiscarded"
         string? destinationBin = null;
         if (string.Equals(notificationType, "OrderLineRejected", StringComparison.OrdinalIgnoreCase))
         {
             destinationBin = RejectDestinationBin;
-        }
-        else if (string.Equals(notificationType, HandlingUnitDiscardedNotificationType, StringComparison.OrdinalIgnoreCase))
-        {
-            destinationBin = DiscardDestinationBin;
         }
 
         idocData = new WmtocoSendIdocData
