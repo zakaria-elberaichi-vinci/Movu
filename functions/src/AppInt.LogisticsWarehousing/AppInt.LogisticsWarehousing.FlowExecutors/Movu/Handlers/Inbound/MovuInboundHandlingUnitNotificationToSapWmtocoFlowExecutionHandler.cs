@@ -2,8 +2,8 @@ using System.Globalization;
 using System.IO;
 using System.Text.Json;
 using System.Xml;
-using AppInt.Common.FlowPlatform.Abstractions;
 using System.Xml.Serialization;
+using AppInt.Common.FlowPlatform.Abstractions;
 using AppInt.Common.FlowPlatform.Contracts;
 using AppInt.Common.FlowPlatform.Interfaces;
 using AppInt.Common.FlowPlatform.Models;
@@ -104,7 +104,6 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
 
     private MovuWmtocoToSapWmtocoFlowResult BuildResult(FlowExecutionContext context, int confirmationCount, string notificationTypes, BlobStorageReference claimCheck, string claimCheckFullFilePath, DateTimeOffset executedAtUtc)
     {
-       
         context.SetServiceBusReturnProperties(new ServiceBusProperties(Domain: "SAP", Action: "Send", Service: "IDocAsync", Version: "1.0", TopicName: BuildIntegrationTopicName(), MessageType: BasicType));
 
         return new MovuWmtocoToSapWmtocoFlowResult
@@ -194,16 +193,24 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
         }
 
         var payloadId = notification.Payload.Id.NormalizeWhitespace();
+        var order = notification.Payload.Order.NormalizeWhitespace();
         var handlingUnitId = notification.Payload.HandlingUnitId.NormalizeWhitespace();
+
+        
+        if (!order.StartsWith("I-", StringComparison.OrdinalIgnoreCase))
+        {
+            throw new InvalidOperationException(
+                $"For notificationType '{HandlingUnitDiscardedNotificationType}' we expect payload.order to be type 'In' starting with 'I-'. Actual payload.order: '{order}'.");
+        }
+
         var referenceMessage = MovuFlowHelper.FirstNonEmpty((notification.NotificationsId ?? notification.NotificationId).NormalizeWhitespace(), payloadId, handlingUnitId) ?? string.Empty;
         var messageTimestamp = ParseTimestampOrUtcNow(notification.TimeStamp.NormalizeWhitespace());
 
-        return TryMapInboundDiscardNotification(payloadId, handlingUnitId, messageTimestamp, referenceMessage, context, out idocData);
+        return TryMapInboundDiscardNotification(payloadId, messageTimestamp, referenceMessage, context, out idocData);
     }
 
     private static bool TryMapInboundDiscardNotification(
         string? payloadId,
-        string? handlingUnitId,
         DateTimeOffset timestamp,
         string referenceMessage,
         FlowExecutionContext context,
@@ -212,13 +219,14 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
         idocData = default!;
 
         
-      var lenum = payloadId?.NormalizeWhitespace();
+        var lenum = payloadId?.NormalizeWhitespace();
         if (string.IsNullOrWhiteSpace(lenum))
-            {
+        {
             context.AddTrace("Skipped HandlingUnitDiscarded webhook notification because payload.id was missing.", level: "Warning");
             return false;
-            }   
-      
+        }
+
+        //remove 'TO-' if present
         lenum = NormalizeOutboundTransferOrderNumber(lenum);
 
         idocData = new WmtocoSendIdocData
