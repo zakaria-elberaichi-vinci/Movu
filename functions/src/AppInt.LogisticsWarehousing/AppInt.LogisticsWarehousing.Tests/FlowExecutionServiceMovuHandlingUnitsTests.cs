@@ -246,17 +246,17 @@ public sealed class FlowExecutionServiceMovuHandlingUnitsTests : FlowExecutionSe
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be(docNum);
         outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuHandlingUnitsZsaldi);
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("messageType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("messageType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("ZSALDI");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType2").WhoseValue.Should().Be("idocType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("idocType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("ZZSALDI01");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("RCVPRN");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("RCVPRN");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("flowKey");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("flowKey");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuHandlingUnitsZsaldi);
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType5").WhoseValue.Should().Be("queryMode");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5Type").WhoseValue.Should().Be("queryMode");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be(expectedQueryMode);
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType6").WhoseValue.Should().Be("handlingUnitId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6Type").WhoseValue.Should().Be("handlingUnitId");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be(expectedHandlingUnitId);
     }
 

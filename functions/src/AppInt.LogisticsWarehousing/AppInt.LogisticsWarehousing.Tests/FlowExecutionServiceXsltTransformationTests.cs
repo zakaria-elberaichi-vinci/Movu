@@ -57,10 +57,10 @@ public sealed class FlowExecutionServiceXsltTransformationTests : FlowExecutionS
             "Loaded embedded XSLT stylesheet",
             "XSLT transformation completed successfully");
 
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("flowKey");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("flowKey");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be(ExampleFlowExecutionKeys.XsltTransformationTest);
         outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(ExampleFlowExecutionKeys.XsltTransformationTest);
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("orderId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("orderId");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("12345");
     }
 }

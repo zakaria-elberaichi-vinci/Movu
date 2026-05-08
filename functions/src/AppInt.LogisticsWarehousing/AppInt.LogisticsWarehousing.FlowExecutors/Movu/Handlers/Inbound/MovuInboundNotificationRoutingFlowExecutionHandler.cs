@@ -218,15 +218,15 @@ public sealed class MovuInboundNotificationRoutingFlowExecutionHandler(
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["flowKey"] = FlowExecutionKeys.MovuInboundRouteNotifications,
-            ["BusinessProcessIdType1"] = "flowKey",
+            ["BusinessProcessId1Type"] = "flowKey",
             ["BusinessProcessId1"] = FlowExecutionKeys.MovuInboundRouteNotifications,
-            ["BusinessProcessIdType2"] = "sourceSystem",
+            ["BusinessProcessId2Type"] = "sourceSystem",
             ["BusinessProcessId2"] = "movu",
-            ["BusinessProcessIdType3"] = "notificationTypes",
+            ["BusinessProcessId3Type"] = "notificationTypes",
             ["BusinessProcessId3"] = string.Join(",", notificationTypes),
-            ["BusinessProcessIdType4"] = "routedCount",
+            ["BusinessProcessId4Type"] = "routedCount",
             ["BusinessProcessId4"] = dispatches.Count.ToString(),
-            ["BusinessProcessIdType5"] = "skippedCount",
+            ["BusinessProcessId5Type"] = "skippedCount",
             ["BusinessProcessId5"] = skippedCount.ToString()
         };
     }
