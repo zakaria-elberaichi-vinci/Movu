@@ -82,6 +82,11 @@ public class E1LtorI
 
     [XmlElement("Z1LTORI")]
     public Z1LtorI? Z1LtorI { get; set; }
+    [XmlElement("VLPLA")]
+    public string? VlPla { get; set; }
+
+    [XmlElement("VLTYP")]
+    public string? VlTyp { get; set; }
 
     [XmlElement("ZMATMAS_CLAF")]
     public List<ZmatmasClaf>? ZmatmasClaf { get; set; }
