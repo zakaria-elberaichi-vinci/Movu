@@ -126,19 +126,19 @@ public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
         {
             ["flowKey"] = FlowExecutionKeys.MovuCancelOrderLine,
             ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
-            ["BusinessProcessIdType1"] = "messageType",
+            ["BusinessProcessId1Type"] = "messageType",
             ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessIdType2"] = "idocType",
+            ["BusinessProcessId2Type"] = "idocType",
             ["BusinessProcessId2"] = idocType,
-            ["BusinessProcessIdType3"] = "RCVPRN",
+            ["BusinessProcessId3Type"] = "RCVPRN",
             ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
-            ["BusinessProcessIdType4"] = "flowKey",
+            ["BusinessProcessId4Type"] = "flowKey",
             ["BusinessProcessId4"] = FlowExecutionKeys.MovuCancelOrderLine,
-            ["BusinessProcessIdType5"] = "orderId",
+            ["BusinessProcessId5Type"] = "orderId",
             ["BusinessProcessId5"] = orderId ?? string.Empty,
-            ["BusinessProcessIdType6"] = "orderLineId",
+            ["BusinessProcessId6Type"] = "orderLineId",
             ["BusinessProcessId6"] = orderLineId ?? string.Empty,
-            ["BusinessProcessIdType7"] = "sourceSystem",
+            ["BusinessProcessId7Type"] = "sourceSystem",
             ["BusinessProcessId7"] = "sap"
         };
     }

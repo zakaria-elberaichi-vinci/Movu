@@ -167,13 +167,13 @@ public sealed class MovuInboundOrderNotificationToSapWmtocoFlowExecutionHandler(
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["flowKey"] = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
-            ["BusinessProcessIdType1"] = "notificationType",
+            ["BusinessProcessId1Type"] = "notificationType",
             ["BusinessProcessId1"] = notificationTypes,
-            ["BusinessProcessIdType2"] = "flowKey",
+            ["BusinessProcessId2Type"] = "flowKey",
             ["BusinessProcessId2"] = FlowExecutionKeys.MovuWmtocoToSapWmtoco,
-            ["BusinessProcessIdType3"] = "messageType",
+            ["BusinessProcessId3Type"] = "messageType",
             ["BusinessProcessId3"] = MessageType,
-            ["BusinessProcessIdType4"] = "sourceSystem",
+            ["BusinessProcessId4Type"] = "sourceSystem",
             ["BusinessProcessId4"] = "movu"
         };
 

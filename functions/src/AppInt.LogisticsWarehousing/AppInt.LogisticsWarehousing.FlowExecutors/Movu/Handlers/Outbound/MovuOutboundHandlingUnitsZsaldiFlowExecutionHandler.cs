@@ -195,19 +195,19 @@ public sealed class MovuOutboundHandlingUnitsZsaldiFlowExecutionHandler(
         {
             ["flowKey"] = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
             ["idocNumber"] = idocNumber,
-            ["BusinessProcessIdType1"] = "messageType",
+            ["BusinessProcessId1Type"] = "messageType",
             ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessIdType2"] = "idocType",
+            ["BusinessProcessId2Type"] = "idocType",
             ["BusinessProcessId2"] = idocType,
-            ["BusinessProcessIdType3"] = "RCVPRN",
+            ["BusinessProcessId3Type"] = "RCVPRN",
             ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
-            ["BusinessProcessIdType4"] = "flowKey",
+            ["BusinessProcessId4Type"] = "flowKey",
             ["BusinessProcessId4"] = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
-            ["BusinessProcessIdType5"] = "queryMode",
+            ["BusinessProcessId5Type"] = "queryMode",
             ["BusinessProcessId5"] = queryMode,
-            ["BusinessProcessIdType6"] = "handlingUnitId",
+            ["BusinessProcessId6Type"] = "handlingUnitId",
             ["BusinessProcessId6"] = handlingUnitId ?? string.Empty,
-            ["BusinessProcessIdType7"] = "sourceSystem",
+            ["BusinessProcessId7Type"] = "sourceSystem",
             ["BusinessProcessId7"] = "sap"
         };
     }

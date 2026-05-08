@@ -87,7 +87,7 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
             "Sending transformed WMTOCO IDOC to blob storage",
             "Transformed WMTOCO IDOC written to blob storage");
         outcome.Traces.Should().NotContain(trace => trace.Level == "Warning");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("notificationType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("notificationType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Contain(expectedNotificationType);
         outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuWmtocoToSapWmtoco);
     }
@@ -133,12 +133,12 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
             "sbst-pubsub-app-integration-dev01",
             "WMTCID03"));
 
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType1").WhoseValue.Should().Be("notificationType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("notificationType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1");
         outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuWmtocoToSapWmtoco);
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType3").WhoseValue.Should().Be("messageType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("messageType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("WMTOCO");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessIdType4").WhoseValue.Should().Be("sourceSystem");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("sourceSystem");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("movu");
 
         var responseFactory = new FlowResponseFactory();
