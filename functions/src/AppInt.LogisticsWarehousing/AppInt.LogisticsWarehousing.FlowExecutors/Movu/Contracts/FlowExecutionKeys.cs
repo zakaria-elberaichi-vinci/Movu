@@ -9,4 +9,5 @@ public static class FlowExecutionKeys
     public const string MovuHandlingUnitsZsaldi = "movu-handlingunits-zsaldi";
     public const string MovuWmtocoToSapWmtoco = "cdm-in-ordernotification-to-sap-wmtoco";
     public const string MovuHandlingUnitNotificationToSapWmtoco = "cdm-in-handlingunitnotification-to-sap-wmtoco";
+    public const string MovuOrderNotificationToSapWmca = "cdm-in-ordernotification-to-sap-wmca"; //for OrderLineCancelled
 }

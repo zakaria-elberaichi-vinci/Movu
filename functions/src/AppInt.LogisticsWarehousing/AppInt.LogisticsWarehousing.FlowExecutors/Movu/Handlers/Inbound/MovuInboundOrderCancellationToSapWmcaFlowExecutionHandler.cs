@@ -1,0 +1,191 @@
+using AppInt.Common.FlowPlatform.Abstractions;
+using AppInt.Common.FlowPlatform.Interfaces;
+using AppInt.Common.FlowPlatform.Models;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Common;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Inbound;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Options;
+
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Inbound;
+
+public sealed class MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler(
+    IConfiguration configuration,
+    IBlobStorageGateway blobStorageGateway,
+    IOptions<MapperStorageOptions> storageOptions)
+    : FlowInputHandlerBase<CdmNotificationEnvelope, MovuWmcaToSapWmcaFlowResult>
+{
+    private const string DefaultBusinessFlow = "bemovu1120";
+
+    private const string NotificationTypeOrderLineCancelled = "OrderLineCancelled";
+
+    private const string MessageType = "WMCATO";
+    private const string BasicType = "WMCAID01";
+
+    private const string WarehouseNumber = "112";
+    private const string YesFlag = "X";
+    private const string FixedItemPosition = "0001";
+
+    private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
+
+    public override string FlowKey => FlowExecutionKeys.MovuOrderNotificationToSapWmca;
+    public override string DisplayName => "Map Movu OrderLineCancelled webhook to SAP WMCAID01";
+    public override string Version => "1.0.0";
+
+    public override async Task<MovuWmcaToSapWmcaFlowResult> HandleAsync(
+        CdmNotificationEnvelope input,
+        FlowExecutionContext context,
+        CancellationToken cancellationToken)
+    {
+        var executedAtUtc = DateTimeOffset.UtcNow;
+
+        context.StoreArtifact("incomingWebhookPayload", MovuJsonSerializer.Serialize(input), "application/json");
+
+        var notification = input.Notification;
+        var notificationType = NormalizeNotificationType(notification) ?? string.Empty;
+
+        context.SetTrackedProperties(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["flowKey"] = FlowKey,
+            ["sourceSystem"] = "movu",
+            ["notificationType"] = notificationType
+        });
+
+        if (notification is null)
+        {
+            context.AddTrace("Skipped webhook payload because notification is missing.", level: "Warning");
+            return BuildSkippedResult(notificationType, executedAtUtc);
+        }
+
+        if (!string.Equals(notificationType, NotificationTypeOrderLineCancelled, StringComparison.OrdinalIgnoreCase))
+        {
+            context.AddTrace($"Skipped webhook notification with unsupported type '{notificationType}'.", level: "Warning");
+            return BuildSkippedResult(notificationType, executedAtUtc);
+        }
+
+        if (notification.Payload is null)
+        {
+            context.AddTrace($"Skipped webhook notification '{notificationType}' because payload was missing.", level: "Warning");
+            return BuildSkippedResult(notificationType, executedAtUtc);
+        }
+
+        var payloadId = MovuFlowHelper.Normalize(notification.Payload.Id);
+        if (string.IsNullOrWhiteSpace(payloadId))
+        {
+            context.AddTrace($"Skipped webhook notification '{notificationType}' because payload.id was missing.", level: "Warning");
+            return BuildSkippedResult(notificationType, executedAtUtc);
+        }
+
+       
+        var tanum = RemoveToPrefix(payloadId);
+
+        var idoc = BuildWmcaIdoc(tanum);
+        var idocXml = MovuFlowHelper.SerializeXml(idoc);
+        context.StoreArtifact("mappedWmcaIdocXml", idocXml, "application/xml");
+
+        var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
+            blobStorageGateway,
+            _storageOptions,
+            context,
+            FlowKey,
+            executedAtUtc,
+            idocXml,
+            MovuFlowHelper.ClaimCheckFileExtension,
+            "application/xml",
+            "Sending mapped WMCAID01 payload to blob storage",
+            "Mapped WMCAID01 payload written to blob storage",
+            cancellationToken);
+
+       
+        context.SetServiceBusReturnProperties(new ServiceBusProperties(
+            Domain: "SAP",
+            Action: "Send",
+            Service: "IDocAsync",
+            Version: "1.0",
+            TopicName: MovuFlowHelper.BuildIntegrationTopicName(configuration),
+            MessageType: BasicType));
+
+        return new MovuWmcaToSapWmcaFlowResult
+        {
+            Success = true,
+            MessageType = MessageType,
+            BasicType = BasicType,
+            NotificationType = notificationType,
+            Content = new ClaimCheckContent(
+                claimCheckFullFilePath,
+                claimCheckReference.FileName ?? string.Empty,
+                ResolveBusinessFlow()),
+            ExecutedAtUtc = executedAtUtc
+        };
+    }
+
+    private static WmcaId01Idoc BuildWmcaIdoc(string tanum)
+    {
+        return new WmcaId01Idoc
+        {
+            Idoc = new WmcaId01IdocElement
+            {
+                ControlRecord = new ControlRecord
+                {
+                   
+                    MessageType = MessageType,
+                    IdocType = BasicType
+                   
+                },
+                E1Ltcah = new E1Ltcah
+                {
+                    
+                    LgNum = WarehouseNumber,
+                    TaNum = tanum,
+                    CanRq = YesFlag,
+
+                    OrderLines = new List<E1Ltcai>
+                    {
+                        new()
+                        {
+                            TaPos = FixedItemPosition
+                        }
+                    }
+                }
+            }
+        };
+    }
+
+    private static string? NormalizeNotificationType(WebhookNotification? notification)
+    {
+        return MovuFlowHelper.Normalize(notification?.NotificationsType)
+               ?? MovuFlowHelper.Normalize(notification?.NotificationType);
+    }
+
+    private static string RemoveToPrefix(string value)
+    {
+        var trimmed = value.Trim();
+
+        if (trimmed.StartsWith("TO", StringComparison.OrdinalIgnoreCase))
+        {
+            var normalized = trimmed[2..].TrimStart('-', '_', '/', ' ');
+            return string.IsNullOrWhiteSpace(normalized) ? trimmed : normalized;
+        }
+
+        return trimmed;
+    }
+
+    private string ResolveBusinessFlow() => MovuFlowHelper.ResolveBusinessFlow(configuration, DefaultBusinessFlow);
+
+    private static MovuWmcaToSapWmcaFlowResult BuildSkippedResult(string notificationType, DateTimeOffset executedAtUtc)
+    {
+        return new MovuWmcaToSapWmcaFlowResult
+        {
+            Success = true,
+            MessageType = MessageType,
+            BasicType = BasicType,
+            NotificationType = notificationType,
+            Content = new ClaimCheckContent(string.Empty, string.Empty, string.Empty),
+            ExecutedAtUtc = executedAtUtc
+        };
+    }
+}
