@@ -235,15 +235,15 @@ public sealed class MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHan
         {
             ["flowKey"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile,
             ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
-            ["BusinessProcessIdType1"] = "messageType",
+            ["BusinessProcessId1Type"] = "messageType",
             ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessIdType2"] = "idocType",
+            ["BusinessProcessId2Type"] = "idocType",
             ["BusinessProcessId2"] = idocType,
-            ["BusinessProcessIdType3"] = "RCVPRN",
+            ["BusinessProcessId3Type"] = "RCVPRN",
             ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
-            ["BusinessProcessIdType4"] = "flowKey",
+            ["BusinessProcessId4Type"] = "flowKey",
             ["BusinessProcessId4"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile,
-            ["BusinessProcessIdType5"] = "sourceSystem",
+            ["BusinessProcessId5Type"] = "sourceSystem",
             ["BusinessProcessId5"] = "sap"
         };
     }

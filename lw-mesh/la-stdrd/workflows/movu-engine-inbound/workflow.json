@@ -88,29 +88,7 @@
             "runAfter": {
               "ComposeFlowExecuteRequest": ["SUCCEEDED"]
             },
-            "trackedProperties": {
-              "flowKey": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['flowKey']",
-              "BusinessProcessIdType1": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType1']",
-              "BusinessProcessId1": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId1']",
-              "BusinessProcessIdType2": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType2']",
-              "BusinessProcessId2": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId2']",
-              "BusinessProcessIdType3": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType3']",
-              "BusinessProcessId3": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId3']",
-              "BusinessProcessIdType4": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType4']",
-              "BusinessProcessId4": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId4']",
-              "BusinessProcessIdType5": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType5']",
-              "BusinessProcessId5": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId5']",
-              "BusinessProcessIdType6": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType6']",
-              "BusinessProcessId6": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId6']",
-              "BusinessProcessIdType7": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType7']",
-              "BusinessProcessId7": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId7']",
-              "BusinessProcessIdType8": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType8']",
-              "BusinessProcessId8": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId8']",
-              "BusinessProcessIdType9": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType9']",
-              "BusinessProcessId9": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId9']",
-              "BusinessProcessIdType10": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessIdType10']",
-              "BusinessProcessId10": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']?['BusinessProcessId10']"
-            }
+            "trackedProperties": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']"
           },
           "ParseFlowExecutionResponse": {
             "type": "ParseJson",
