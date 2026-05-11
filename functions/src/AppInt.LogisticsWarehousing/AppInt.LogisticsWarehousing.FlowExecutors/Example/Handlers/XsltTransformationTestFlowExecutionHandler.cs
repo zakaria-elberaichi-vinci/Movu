@@ -41,11 +41,11 @@ public sealed class XsltTransformationTestFlowExecutionHandler(IXsltTransformati
         context.SetTrackedProperties(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["flowKey"] = FlowKey,
-            ["BusinessProcessIdType1"] = "flowKey",
+            ["BusinessProcessId1Type"] = "flowKey",
             ["BusinessProcessId1"] = FlowKey,
-            ["BusinessProcessIdType2"] = "testType",
+            ["BusinessProcessId2Type"] = "testType",
             ["BusinessProcessId2"] = "xslt-transformation",
-            ["BusinessProcessIdType3"] = "orderId",
+            ["BusinessProcessId3Type"] = "orderId",
             ["BusinessProcessId3"] = input.Id
         });
     }
