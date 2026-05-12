@@ -35,6 +35,9 @@ public class E1Ltorh
     [XmlElement("TANUM")]
     public string? TaNum { get; set; }
 
+    [XmlElement("SOLEX")]
+    public string? Solex { get; set; }
+
     [XmlElement("PLDAT")]
     public string? PlDat { get; set; }
 
@@ -82,6 +85,11 @@ public class E1LtorI
 
     [XmlElement("Z1LTORI")]
     public Z1LtorI? Z1LtorI { get; set; }
+    [XmlElement("VLPLA")]
+    public string? VlPla { get; set; }
+
+    [XmlElement("VLTYP")]
+    public string? VlTyp { get; set; }
 
     [XmlElement("ZMATMAS_CLAF")]
     public List<ZmatmasClaf>? ZmatmasClaf { get; set; }
