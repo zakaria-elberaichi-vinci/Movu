@@ -160,10 +160,10 @@ public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
         var taNum = RequireNormalized(header.TaNum, "Could not map cancellation marker from E1LTCAH/TANUM.");
         if (string.Equals(taNum, CloseOrderMarker, StringComparison.OrdinalIgnoreCase))
         {
-            var beTyp = RequireNormalized(header.BeTyp, "Could not map order type from E1LTCAH/BETYP for CLOSE request.");
-            var lzNum = RequireNormalized(header.LzNum, "Could not map additional reference from E1LTCAH/LZNUM for CLOSE request.");
-            var closeOrderId = $"{beTyp}-{lzNum}";
-            EnsureValidOrderId(closeOrderId, "Could not map cancellation order id from E1LTCAH/BETYP and E1LTCAH/LZNUM.");
+            var closeOrderId = RequireNormalized(
+                header.Solex,
+                "Could not map cancellation order id for CLOSE request from E1LTCAH/SOLEX.");
+            EnsureValidOrderId(closeOrderId, "Could not map cancellation order id for CLOSE request from E1LTCAH/SOLEX.");
             return new CancellationRequest(closeOrderId, OrderLineId: null, CancellationMode.CloseOrder);
         }
 

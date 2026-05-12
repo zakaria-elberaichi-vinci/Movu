@@ -164,6 +164,7 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
       <LZNUM>TO-0002242283</LZNUM>
       <TANUM>CLOSE</TANUM>
       <CANRQ>X</CANRQ>
+      <SOLEX>I-TO-0002242283</SOLEX>
     </E1LTCAH>
   </IDOC>
 </WMCAID01>
@@ -200,6 +201,62 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
 
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId8Type").WhoseValue.Should().Be("cancellationMode");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId8").WhoseValue.Should().Be("CloseOrder");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Close_Movu_Order_When_Tanum_Is_Close_And_Only_Solex_Is_Provided()
+    {
+        const string idocXml = """
+<?xml version="1.0" encoding="UTF-8"?>
+<WMCAID01>
+  <IDOC>
+    <EDI_DC40>
+      <DOCNUM>0000000273198725</DOCNUM>
+      <IDOCTYP>WMCAID01</IDOCTYP>
+      <MESTYP>WMCATO</MESTYP>
+      <RCVPOR>AZ_VARIOUS</RCVPOR>
+      <RCVPRN>BEMOVU1120</RCVPRN>
+    </EDI_DC40>
+    <E1LTCAH>
+      <TANUM>CLOSE</TANUM>
+      <CANRQ>X</CANRQ>
+      <SOLEX>I-PO-0009562139</SOLEX>
+      <E1LTCAI>
+        <TAPOS>0000</TAPOS>
+      </E1LTCAI>
+    </E1LTCAH>
+  </IDOC>
+</WMCAID01>
+""";
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "cancel-idoc-close-order-solex.xml", idocXml);
+
+        var requests = new List<(string Method, string Url)>();
+        var httpClientFactory = CreateHttpClientFactory(
+            onRequest: (request, _) =>
+            {
+                requests.Add((
+                    request.Method.Method,
+                    request.RequestUri?.ToString() ?? string.Empty));
+            },
+            responses: [CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/cancel-success.json", "OK")]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(blobStorageGateway, httpClientFactory: httpClientFactory);
+        var executionService = ResolveExecutionService(serviceProvider);
+
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuCancelOrderLine, "cancel-idoc-close-order-solex.xml"),
+            CreateMetadata("movu-cancel-close-order-solex"),
+            CancellationToken.None);
+
+        var result = outcome.Result.Should().BeOfType<MovuCancelOrderLineFlowResult>().Subject;
+        result.Success.Should().BeTrue();
+        result.OrderId.Should().Be("I-PO-0009562139");
+        result.OrderLineId.Should().BeEmpty();
+
+        requests.Select(r => r.Method).Should().Equal("POST");
+        requests.Select(r => r.Url).Should().Equal($"{MovuOrdersBaseUrl}/I-PO-0009562139/close");
     }
 
     [Fact]
