@@ -278,7 +278,7 @@ public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
             Type = orderType,
             Due = dueValue,
 
-            OrderDemands = null, //[]
+            OrderDemands = new List<object>(),
 
             OrderLines = mappedLines
         };
