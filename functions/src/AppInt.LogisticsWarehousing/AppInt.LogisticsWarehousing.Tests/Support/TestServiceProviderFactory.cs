@@ -34,7 +34,7 @@ internal static class TestServiceProviderFactory
         services.AddSingleton<IConfiguration>(configuration);
         services.AddSingleton<IMovuOutboundApiClient, MovuOutboundApiClient>();
         services.AddGenericFlowPlatform(configuration);
-        services.AddFlowExecutionHandlers(typeof(MovuOutboundIdOrderLinesFlowExecutionHandler).Assembly);
+        services.AddFlowExecutionHandlers(typeof(MovuOutboundSapWmtordToMovuOrderFlowExecutionHandler).Assembly);
 
         if (blobStorageGateway is not null)
         {

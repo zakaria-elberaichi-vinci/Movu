@@ -48,12 +48,7 @@ public sealed class MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler(
         var notification = input.Notification;
         var notificationType = NormalizeNotificationType(notification) ?? string.Empty;
 
-        context.SetTrackedProperties(new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
-        {
-            ["flowKey"] = FlowKey,
-            ["sourceSystem"] = "movu",
-            ["notificationType"] = notificationType
-        });
+        context.SetTrackedProperties(BuildTrackedProperties(notificationType, string.Empty));
 
         if (notification is null)
         {
@@ -80,8 +75,15 @@ public sealed class MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler(
             return BuildSkippedResult(notificationType, executedAtUtc);
         }
 
-       
         var tanum = RemoveToPrefix(payloadId);
+        context.SetTrackedProperties(BuildTrackedProperties(notificationType, tanum));
+        context.AddTrace(
+            "Mapped OrderLineCancelled notification to SAP WMCA cancellation payload",
+            data: new Dictionary<string, string>
+            {
+                ["notificationType"] = notificationType,
+                ["orderLineId"] = tanum
+            });
 
         var idoc = BuildWmcaIdoc(tanum);
         var idocXml = MovuFlowHelper.SerializeXml(idoc);
@@ -175,6 +177,24 @@ public sealed class MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler(
     }
 
     private string ResolveBusinessFlow() => MovuFlowHelper.ResolveBusinessFlow(configuration, DefaultBusinessFlow);
+
+    private static IReadOnlyDictionary<string, string> BuildTrackedProperties(string notificationType, string orderLineId)
+    {
+        return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
+        {
+            ["flowKey"] = FlowExecutionKeys.MovuOrderNotificationToSapWmca,
+            ["BusinessProcessIdType1"] = "notificationType",
+            ["BusinessProcessId1"] = notificationType,
+            ["BusinessProcessIdType2"] = "flowKey",
+            ["BusinessProcessId2"] = FlowExecutionKeys.MovuOrderNotificationToSapWmca,
+            ["BusinessProcessIdType3"] = "messageType",
+            ["BusinessProcessId3"] = MessageType,
+            ["BusinessProcessIdType4"] = "orderLineId",
+            ["BusinessProcessId4"] = orderLineId,
+            ["BusinessProcessIdType5"] = "sourceSystem",
+            ["BusinessProcessId5"] = "movu"
+        };
+    }
 
     private static MovuWmcaToSapWmcaFlowResult BuildSkippedResult(string notificationType, DateTimeOffset executedAtUtc)
     {

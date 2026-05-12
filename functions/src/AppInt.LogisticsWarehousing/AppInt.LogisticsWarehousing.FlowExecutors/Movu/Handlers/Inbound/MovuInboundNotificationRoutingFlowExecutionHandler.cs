@@ -25,7 +25,7 @@ public sealed class MovuInboundNotificationRoutingFlowExecutionHandler(
     ["OrderLineRejected"] = new("movuInbound", "notificationTransformed", "orderWebhookNotification", "1.0", "movu-wmtoco"),
     ["HandlingUnitDiscarded"] = new("movuInbound", "notificationTransformed", "handlingUnitWebhookNotification", "1.0", "movu-wmtoco"),
 
-    ["OrderLineCancelled"] = new("movuInbound", "notificationTransformed", "orderWebhookNotification", "1.0", "movu-wmcato"),
+    ["OrderLineCancelled"] = new("movuInbound", "notificationTransformed", "orderCancellationWebhookNotification", "1.0", "movu-wmcato"),
     };
 
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;

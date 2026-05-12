@@ -2,371 +2,254 @@
 
 ## Purpose
 
-This guide is a practical playbook for changing the Logistics Warehousing flow function safely.
-It explains where to edit code for common production requests and what to validate before deployment.
+This guide is the practical reference for changing the Logistics Warehousing function flows safely.
+It reflects the current typed-handler setup, CDM notification routing, and Logic App orchestration pattern.
 
 Use this file when you need to:
 
 - change a mapping
-- change response fields
-- change Service Bus dispatch behavior
-- add or change tracked properties
-- migrate handlers to typed models
-- troubleshoot production errors quickly
+- add a new notification type
+- change DAS routing values (`Domain`, `Action`, `Service`, `Version`)
+- change tracked properties
+- change claim-check/artifact behavior
+- troubleshoot production flow behavior
 
-## Current Runtime Architecture
+## Current Architecture
 
 ### Projects
 
-- Function host bootstrap:
+- Function host:
   - `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FunctionApp`
-- Business flow handlers and flow-specific models:
+- Flow handlers and flow models:
   - `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors`
-- Shared runtime package source (NuGet package origin):
-  - `shared-code/AppInt.Common.FlowPlatform`
-- Logic Apps and mesh integration:
-  - `lw-mesh/la-stdrd/workflows`
+- Logic Apps mesh:
   - `lw-mesh/la-rcv`
+  - `lw-mesh/la-stdrd/workflows`
 
-### Execution pipeline
+### Runtime package
 
-1. Logic App engine reads claim-check message from Service Bus.
-2. Engine builds request for `POST /api/flows/execute`.
-3. `ExecuteFlowFunction` parses and validates request.
-4. `FlowExecutionService` resolves handler by `flowKey`.
-5. Handler executes mapping and optional side effects (for example blob write).
-6. Runtime returns standardized envelope with:
-   - `result`
-   - `trackedProperties`
-   - optional top-level `serviceBusProperties`
+The shared flow runtime (`ExecuteFlowFunction`, `FlowExecutionService`, response factory, context model) is consumed via NuGet package (`AppInt.Common.FlowPlatform`).
+Its source is not maintained in this repository.
 
-### Where this is implemented
+### End-to-end execution path
 
-- Function endpoint:
-  - `shared-code/AppInt.Common.FlowPlatform/Functions/ExecuteFlowFunction.cs`
-- Runtime orchestration and response factory:
-  - `shared-code/AppInt.Common.FlowPlatform/Services/FlowFrameworkServices.cs`
-- Context and service bus return model:
-  - `shared-code/AppInt.Common.FlowPlatform/Models/FlowPlatformModels.cs`
-- Public response contract:
-  - `shared-code/AppInt.Common.FlowPlatform/Contracts/FlowExecutionContracts.cs`
+1. Partner webhook lands in LA receiver (`la-rcv`).
+2. Receiver writes incoming payload to blob and dispatches to orchestrator Service Bus.
+3. Orchestrator resolves target flow from Cosmos interface document.
+4. Engine workflow calls function `ExecuteFlowFunction` with `flowKey` + claim-check input.
+5. Flow handler executes typed mapping, stores artifacts, sets tracked properties, and optionally sets service bus return properties.
+6. Engine optionally dispatches follow-up message to orchestrator based on returned routing data.
 
 ## Active Flow Keys
 
 Source:
 `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Contracts/FlowExecutionKeys.cs`
 
-- `movu-id-order-lines`
+- `movu-notifications-to-cdm`
+- `sap-out-wmtoid01-to-movu-order`
 - `movu-cancel-order-line`
 - `movu-update-handlingunit-storageprofile`
 - `movu-handlingunits-zsaldi`
 - `cdm-in-ordernotification-to-sap-wmtoco`
+- `cdm-in-handlingunitnotification-to-sap-wmtoco`
+- `cdm-in-ordernotification-to-sap-wmca`
 
-## Source Map For Fast Changes
+Important:
 
-### Handler entrypoints
+- `FlowExecutionKeys` symbol names may evolve for readability.
+- Keep the string values stable unless you intentionally migrate external routing (Cosmos, Logic Apps, APIM/test payloads).
 
-- `MovuIdOrderLinesFlowExecutionHandler.cs`
-- `MovuCancelOrderLineFlowExecutionHandler.cs`
-- `MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler.cs`
-- `MovuHandlingUnitsZsaldiFlowExecutionHandler.cs`
-- `MovuWmtocoToSapWmtocoFlowExecutionHandler.cs`
+## Handler Map
+
+### Inbound handlers
 
 Path:
-`functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Handlers`
+`functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Handlers/Inbound`
 
-### Outbound API client
+- `MovuInboundNotificationRoutingFlowExecutionHandler.cs`
+  - Flow key: `movu-notifications-to-cdm`
+  - Purpose: split webhook bundle/single into per-notification CDM envelopes and assign DAS/partner route
+- `MovuInboundOrderNotificationToSapWmtocoFlowExecutionHandler.cs`
+  - Flow key: `cdm-in-ordernotification-to-sap-wmtoco`
+  - Purpose: map order notification CDM event to SAP WMTOCO
+- `MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler.cs`
+  - Flow key: `cdm-in-handlingunitnotification-to-sap-wmtoco`
+  - Purpose: map `HandlingUnitDiscarded` CDM event to SAP WMTOCO
+- `MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler.cs`
+  - Flow key: `cdm-in-ordernotification-to-sap-wmca`
+  - Purpose: map `OrderLineCancelled` CDM event to SAP WMCAID01
 
-- `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Services/MovuOutboundApiClient.cs`
+### Outbound handlers
 
-### Shared helper conventions
+Path:
+`functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Handlers/Outbound`
 
-- `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Helpers/MovuFlowHelper.cs`
-- `shared-code/AppInt.Common.FlowPlatform/Services/BlobStoragePathBuilder.cs`
+- `MovuOutboundSapWmtordToMovuOrderFlowExecutionHandler.cs`
+  - Flow key: `sap-out-wmtoid01-to-movu-order`
+  - Purpose: map SAP WMTORD IDOC to Movu order create/update or close/cancel path
+- `MovuOutboundCancelOrderLineFlowExecutionHandler.cs`
+  - Flow key: `movu-cancel-order-line`
+  - Purpose: map SAP WMCA to Movu order line cancel API
+- `MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHandler.cs`
+  - Flow key: `movu-update-handlingunit-storageprofile`
+  - Purpose: map SAP WMMBXY to Movu storage profile update API
+- `MovuOutboundHandlingUnitsZsaldiFlowExecutionHandler.cs`
+  - Flow key: `movu-handlingunits-zsaldi`
+  - Purpose: query Movu handling units and map to SAP ZSALDI output
 
-### Tests
+## CDM Notification Envelope
+
+Inbound split routing uses this envelope shape:
+
+```json
+{
+  "notification": {
+    "notificationType": "OrderLineProcessed",
+    "notificationId": "...",
+    "timeStamp": "...",
+    "contextType": "...",
+    "payload": {
+      "id": "...",
+      "order": "...",
+      "handlingUnitId": "..."
+    }
+  },
+  "versionId": "1",
+  "collectionName": "notifications"
+}
+```
+
+## Current Inbound DAS Routing (from splitter)
+
+Configured in:
+`MovuInboundNotificationRoutingFlowExecutionHandler.cs`
+
+- `OrderLineFinished` -> `movuInbound` / `notificationTransformed` / `orderWebhookNotification` / `1.0` / `movu-wmtoco`
+- `OrderLineProcessed` -> `movuInbound` / `notificationTransformed` / `orderWebhookNotification` / `1.0` / `movu-wmtoco`
+- `OrderLineRejected` -> `movuInbound` / `notificationTransformed` / `orderWebhookNotification` / `1.0` / `movu-wmtoco`
+- `HandlingUnitDiscarded` -> `movuInbound` / `notificationTransformed` / `handlingUnitWebhookNotification` / `1.0` / `movu-wmtoco`
+- `OrderLineCancelled` -> `movuInbound` / `notificationTransformed` / `orderCancellationWebhookNotification` / `1.0` / `movu-wmcato`
+
+If you change these values, matching Cosmos interface routing documents must be updated in lockstep.
+
+## Tracked Properties Convention
+
+All flows should keep:
+
+- `flowKey`
+- `BusinessProcessIdTypeN` + `BusinessProcessIdN` pairs
+
+Guidelines:
+
+- Use stable semantic keys in `BusinessProcessIdTypeN` (for example `notificationType`, `messageType`, `operation`, `orderId`).
+- Avoid random renaming of existing keys used by monitoring queries.
+- Keep failure paths setting tracked properties as early as possible.
+
+## Artifacts And Claim-Check
+
+Current practice:
+
+- use `context.StoreArtifact(...)` for incoming payloads, mapped payloads, and external API exchanges
+- do not rely on oversized inline `result` payloads for debugging
+- keep claim-check output in blob for downstream transport where needed
+
+For outbound API flows, artifacts should include:
+
+- mapped request payload
+- dispatched request payload (if transformed per endpoint path)
+- API response payload
+- API exchange details when available
+
+## Change Playbooks
+
+## 1) Add a new inbound webhook notification type
+
+1. Add mapping entry in `MovuInboundNotificationRoutingFlowExecutionHandler.cs`.
+2. Decide target `partnerKey` and DAS (`Domain`/`Action`/`Service`/`Version`).
+3. Add or update downstream consumer flow key handler.
+4. Add/update Cosmos interface route document.
+5. Add tests:
+   - routing test validates notification is not skipped
+   - consumer flow test validates expected output mapping
+
+## 2) Change SAP -> Movu order mapping (`sap-out-wmtoid01-to-movu-order`)
+
+1. Update mapping logic in `MovuOutboundSapWmtordToMovuOrderFlowExecutionHandler.cs`.
+2. Update request model in `Movu/Models/Outbound` if needed.
+3. Keep tracked properties updated for operation mode (`orderUpsert` vs `orderCancel`).
+4. Update `FlowExecutionServiceMovuOrderTests.cs` fixtures and assertions.
+
+## 3) Change Movu webhook -> SAP XML mapping
+
+1. Update matching inbound handler (`...ToSapWmtoco` or `...ToSapWmca`).
+2. Keep typed XML model compatibility in `Movu/Models/Sap`.
+3. Store mapped XML as artifact.
+4. Keep service bus return properties only when SAP dispatch is required.
+5. Update corresponding flow tests.
+
+## 4) Change DAS values
+
+1. Update DAS assignment in function handler.
+2. Update Cosmos routing documents to match.
+3. Validate orchestrator query still resolves exact flow key.
+4. Validate with integration test run through orchestrator path.
+
+## 5) Change response or error handling behavior
+
+1. Keep top-level contract (`result`, `trackedProperties`, optional `serviceBusProperties`, `artifactUrls`) backward-compatible unless coordinated.
+2. Update engine Parse JSON schemas and expressions when contract changes.
+3. Validate catch scope message extraction behavior in Logic Apps.
+
+## 6) Change file naming or claim-check strategy
+
+1. Prefer centralized helper changes (for example flow-key normalization patterns) over per-handler duplication.
+2. Keep deterministic naming to preserve debug traceability.
+3. Update tests that assert filename fragments.
+
+## Test Coverage Map
+
+Path:
+`functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.Tests`
+
+Primary suites:
 
 - `FlowExecutionServiceMovuOrderTests.cs`
 - `FlowExecutionServiceMovuCancelOrderLineTests.cs`
 - `FlowExecutionServiceMovuHandlingUnitsTests.cs`
 - `FlowExecutionServiceMovuWmtocoTests.cs`
-- `FlowResponseFactoryTests.cs`
+- `FlowExecutionServiceMovuInboundRoutingTests.cs`
 
-Path:
-`functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.Tests`
+When changing mappings, always update fixtures in:
+`functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.Tests/Fixtures`
 
-### Flow samples
+## Troubleshooting Quick Reference
 
-- `lw-mesh/samples/flow-input-samples`
-- `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.Tests/Fixtures`
+### "XML root was not expected"
 
-## Change Playbooks
+- Typed model root or namespace mismatch with real payload.
+- Validate `[XmlRoot]`, `[XmlElement]`, and namespace usage against real sample.
 
-## 1) Business asks for mapping changes
+### "No flow is registered for key"
 
-Typical request:
+- Missing or mismatched `flowKey` in request.
+- Verify orchestrator-resolved flow key in Cosmos interface document.
 
-- "field X must map to Y"
-- "output XML segment must change"
-- "skip processing for unsupported event types"
+### Orchestrator resolves wrong or no route
 
-Where to change:
+- DAS mismatch between produced message and Cosmos interface record.
+- Validate exact casing and values for `domain`, `action`, `service`, `version`.
 
-1. Update transformation logic in the matching handler in `Movu/Handlers`.
-2. If shape changes, update model classes in `Movu/Models`.
-3. If XML parsing behavior changes, update typed XML model attributes.
-4. Update tests in the corresponding `FlowExecutionService...Tests.cs` file.
-5. Update fixtures in `Tests/Fixtures` when needed.
+### Service Bus dispatch skipped unexpectedly
 
-Production guardrails:
+- No `serviceBusProperties` returned, or engine dispatch condition blocks because properties are empty.
+- Validate parse schema path and dispatch condition.
 
-- keep `flowKey` stable
-- keep envelope structure stable unless explicitly agreed
-- keep existing tracked properties unless change is intentional and communicated
+### Blob read/write failures
 
-## 2) Changing Service Bus return type
+- Validate managed identity configuration and RBAC on target storage account.
+- Validate expected storage account/container path values from settings.
 
-Typical request:
+## Related Docs
 
-- "route follow-up to another topic"
-- "messageType for dispatch must be basic type instead of message type"
-
-Where to change:
-
-1. In handler, update `context.SetServiceBusReturnProperties(new ServiceBusProperties(...))`.
-2. Keep in mind this is emitted top-level as `serviceBusProperties`, not under `result`.
-3. Verify Logic App schema and expressions read from `body('ParseFlowExecutionResponse')?['serviceBusProperties']`.
-
-Files to verify:
-
-- handler file in `Movu/Handlers`
-- `lw-mesh/la-stdrd/workflows/movu-engine-outbound/workflow.json`
-- `lw-mesh/la-stdrd/workflows/movu-engine-inbound/workflow.json`
-
-## 3) Adding extra Service Bus properties
-
-Current platform model has fixed fields:
-
-- Domain
-- Action
-- Service
-- Version
-- TopicName
-- MessageType
-
-Source:
-`shared-code/AppInt.Common.FlowPlatform/Models/FlowPlatformModels.cs`
-
-If you add new fields:
-
-1. Extend `ServiceBusProperties` record in FlowPlatform source.
-2. Rebuild/publish FlowPlatform package.
-3. Consume updated package version in FlowExecutors.
-4. Update Logic App `ParseFlowExecutionResponse` schema for inbound and outbound engines.
-5. Update dispatch compose/action mappings in both engine workflows.
-6. Add tests that assert serialization and downstream use.
-
-High risk area:
-
-- Logic App Parse JSON failures due schema drift.
-
-## 4) Changing trackedProperties
-
-Typical request:
-
-- "new business process id"
-- "rename tracking key"
-
-Where to change:
-
-1. Handler method that builds tracked properties.
-2. Tests asserting tracked properties.
-3. Any Event Grid payload mapping in Logic Apps that forwards tracked properties.
-
-Recommendation:
-
-- prefer additive changes
-- avoid removing keys used by monitoring, dashboards, or correlators
-
-## 5) Migrating from XDocument handler to typed handler
-
-Typed migration pattern:
-
-1. Replace `XDocument` input with typed model in handler generic type.
-2. Add/adjust typed models in `Movu/Models`.
-3. Ensure XML root and namespaces match real payloads exactly.
-4. Keep output contract backward compatible unless planned change.
-
-Common failure:
-
-- `XmlSerializer` error `... was not expected` when root element/namespace mismatches.
-
-Use real samples:
-
-- validate against `lw-mesh/samples/flow-input-samples`
-- keep tests with real-life payload variants
-
-## 6) Changing claim-check blob naming
-
-Current filename logic is centralized via:
-
-- `MovuFlowHelper.ClaimCheckFileNamePattern`
-- `BlobStoragePathBuilder.BuildClaimCheckReference(...)`
-
-If business asks for clearer file names:
-
-1. Prefer changing pattern/helpers, not each handler separately.
-2. Keep extension and folder partition predictable.
-3. Verify Logic Apps only depend on path and file, not specific pattern parsing.
-
-Current convention includes flow key and source file base name.
-
-## 7) Changing function error behavior
-
-Current behavior:
-
-- handler/runtime throws platform exceptions
-- response returns standardized failed envelope
-- Logic App catch scopes extract message from:
-  - `result.errorMessage`
-  - fallback `error.message`
-  - fallback action error message
-
-Where to change:
-
-- FlowPlatform error creation:
-  - `FlowResponseFactory` in `FlowFrameworkServices.cs`
-- Logic App terminate message expressions:
-  - inbound and outbound workflow catch scopes
-
-Guideline:
-
-- do not remove `result.errorMessage` unless all consumers are updated.
-
-## 8) Changing APIM subscription key usage for Movu outbound calls
-
-Function outbound client uses config key:
-
-- `MovuApimSubscriptionKey`
-
-Source:
-
-- `MovuOutboundApiClient.cs`
-
-Infra wiring:
-
-- Key Vault secret reference in `functions/infrastructure/_main.bicep`
-
-If APIM subscription/secret names change:
-
-1. Update APIM bicep modules and params.
-2. Update function infra secret reference.
-3. Redeploy APIM first, then function infra.
-
-## 9) Logic App adjustments after response contract changes
-
-When function response fields move or rename:
-
-1. Update `ParseFlowExecutionResponse` schema.
-2. Update all expressions that read changed fields.
-3. Re-check `If` conditions that gate Service Bus dispatch.
-4. Re-check compose action for dispatch payload generation.
-
-Current important contract:
-
-- `serviceBusProperties` is top-level, not nested under `result`.
-
-## 10) Storage and identity changes
-
-For blob read/write with managed identity, verify all three:
-
-1. Correct account configuration (`MapperPlatform__Storage__DefaultAccountName`).
-2. Correct managed identity client id (`MapperPlatform__Storage__ManagedIdentityClientId`).
-3. Identity RBAC on storage account.
-
-Infra source:
-
-- `functions/infrastructure/_main.bicep`
-
-Typical production error:
-
-- `ManagedIdentityCredential authentication failed: Unable to load the proper Managed Identity`.
-
-## 11) Production-safe release checklist
-
-Before merge:
-
-1. Run targeted tests for touched flows.
-2. Validate tracked properties assertions.
-3. Validate serviceBusProperties serialization assertions when touched.
-4. Validate sample compatibility for changed typed models.
-
-Before deploy:
-
-1. Deploy APIM or infra prerequisites first if contract/secrets changed.
-2. Deploy function/logic app changes.
-3. Run smoke test with a real sample claim-check payload.
-
-After deploy:
-
-1. Check function traces for expected steps.
-2. Check Logic App run history for Parse JSON and dispatch actions.
-3. Check Event Grid success/error events for correlation and tracked properties.
-
-## Troubleshooting quick reference
-
-### Error: XML root not expected
-
-Meaning:
-
-- typed XML model root name or namespace does not match payload.
-
-Check:
-
-1. typed model attributes
-2. actual sample root element
-3. namespace handling
-
-### Error: cancellation order id could not be mapped
-
-Meaning:
-
-- required source field (for example `E1LTCAH/CNAME`) was missing or moved.
-
-Check:
-
-1. real SAP sample payload
-2. typed model field mapping
-3. normalization/required checks in handler
-
-### Error: service bus message not sent
-
-Meaning:
-
-- `serviceBusProperties.topicName` is empty or parse expression points to wrong path.
-
-Check:
-
-1. function response includes top-level `serviceBusProperties`
-2. Logic App condition and dispatch compose expressions
-
-### Error: function can read request but fails blob read
-
-Meaning:
-
-- MI selection or RBAC issue.
-
-Check:
-
-1. function app settings for managed identity client id
-2. storage RBAC assignments
-3. target account/container/path
-
-## Related docs
-
-- Platform and runtime context:
-  - `docs/FLOW_PLATFORM_CONTEXT.md`
-- Function endpoint and local run basics:
-  - `docs/FUNCTIONS.md`
-- PIM onboarding path for new typed flow:
-  - `docs/PIM_FLOW_EXECUTION_GUIDE.md`
+- [FUNCTIONS.md](/C:/Work/Puratos/AppInt-LogisticsWarehousing/_docs/FUNCTIONS.md)
+- [FLOW_PLATFORM_CONTEXT.md](/C:/Work/Puratos/AppInt-LogisticsWarehousing/_docs/FLOW_PLATFORM_CONTEXT.md)

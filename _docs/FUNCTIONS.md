@@ -8,11 +8,14 @@ The platform exposes a single HTTP endpoint that executes a registered flow by k
 
 Current flows are defined in `FlowExecutionKeys`:
 
-- `movu-id-order-lines`
+- `movu-notifications-to-cdm`
+- `sap-out-wmtoid01-to-movu-order`
 - `movu-cancel-order-line`
 - `movu-update-handlingunit-storageprofile`
 - `movu-handlingunits-zsaldi`
 - `cdm-in-ordernotification-to-sap-wmtoco`
+- `cdm-in-handlingunitnotification-to-sap-wmtoco`
+- `cdm-in-ordernotification-to-sap-wmca`
 
 ## Solution Structure
 
@@ -23,15 +26,13 @@ functions/
     ├── AppInt.LogisticsWarehousing.FunctionApp/
     ├── AppInt.LogisticsWarehousing.FlowExecutors/
     └── AppInt.LogisticsWarehousing.Tests/
-shared-code/
-└── AppInt.Common.FlowPlatform/
 ```
 
 ## Architecture
 
 - The Function App is intentionally thin and only bootstraps the host through one extension method.
-- The shared NuGet package project (`shared-code/AppInt.Common.FlowPlatform`) contains contracts, runtime, middleware, OpenAPI config, and the `ExecuteFlowFunction` endpoint.
-- The FlowExecutors project contains the actual business flow handlers and supporting flow-specific services, and is auto-discovered at startup.
+- The shared runtime (`AppInt.Common.FlowPlatform`) is consumed as a NuGet package and contains contracts, runtime, middleware, OpenAPI config, and the `ExecuteFlowFunction` endpoint.
+- The FlowExecutors project contains business flow handlers and flow-specific models/services, and handlers are auto-discovered at startup.
 - The Tests project exercises the execution pipeline end to end at service level.
 
 ## API
@@ -139,6 +140,6 @@ When the Function App is running locally, the API is available through:
 
 - The platform is flow-oriented and no longer contains a separate mapping execution path.
 - The function reads input from Blob Storage when a blob reference is supplied and writes transformed output back to Blob Storage for the executing flow.
-- Detailed production change playbooks (mapping updates, service bus return changes, tracked properties, logic app contract alignment, troubleshooting) are documented in `docs/FUNCTION_DEVELOPER_GUIDE.md`.
-- Runtime/setup context and handler typing status are documented in `docs/FLOW_PLATFORM_CONTEXT.md`.
-- Intern onboarding guide for creating a base64 XML -> typed PIM flow is documented in `docs/PIM_FLOW_EXECUTION_GUIDE.md`.
+- Detailed production change playbooks are in `_docs/FUNCTION_DEVELOPER_GUIDE.md`.
+- Runtime/setup context and typing status are in `_docs/FLOW_PLATFORM_CONTEXT.md`.
+- Intern onboarding for base64 XML to typed PIM flow is in `_docs/PIM_FLOW_EXECUTION_GUIDE.md`.
