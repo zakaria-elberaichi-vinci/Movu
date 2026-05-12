@@ -16,16 +16,16 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 /// Flow execution handler that maps SAP ZWMTOID01_EWMS IDOC to Movu order format and sends it to the Movu outbound API.
 /// Based on: movu/la-stdrd/workflows/Artifacts/Maps/DataMapIdOrderLines.xslt
 /// </summary>
-public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
+public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
-    ILogger<MovuOutboundIdOrderLinesFlowExecutionHandler> logger)
-    : FlowInputHandlerBase<Zwmtoid01EwmsIdoc, MovuIdOrderLinesFlowResult>
+    ILogger<MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler> logger)
+    : FlowInputHandlerBase<Zwmtoid01EwmsIdoc, SapOutWmtoid01ToMovuOrderFlowResult>
 {
-    public override string FlowKey => FlowExecutionKeys.MovuIdOrderLines;
+    public override string FlowKey => FlowExecutionKeys.SapOutWmtoid01ToMovuOrder;
     public override string DisplayName => "Map SAP IDOC to Movu Order";
     public override string Version => "1.0.0";
 
-    public override async Task<MovuIdOrderLinesFlowResult> HandleAsync(Zwmtoid01EwmsIdoc idoc, FlowExecutionContext context, CancellationToken cancellationToken)
+    public override async Task<SapOutWmtoid01ToMovuOrderFlowResult> HandleAsync(Zwmtoid01EwmsIdoc idoc, FlowExecutionContext context, CancellationToken cancellationToken)
     {
         var requestedAt = DateTimeOffset.UtcNow;
         context.SetTrackedProperties(ExtractTrackedPropertiesFromIdoc(idoc));
@@ -48,7 +48,7 @@ public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
             context.StoreArtifact("movuApiResponse", cancellationResponse.ResponseBody, "application/json");
             context.StoreArtifact("movuCancelOrderLineResponse", cancellationResponse.ResponseBody, "application/json");
 
-            return new MovuIdOrderLinesFlowResult(
+            return new SapOutWmtoid01ToMovuOrderFlowResult(
                 Success: true,
                 MovuOrderId: cancellationRequest.OrderId,
                 OrderLineCount: 0,
@@ -158,7 +158,7 @@ public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
         MovuFlowHelper.StoreMovuApiExchangeArtifacts(context, response.Exchanges);
     }
 
-    private static MovuIdOrderLinesFlowResult BuildResult(DateTimeOffset requestedAt, MovuOrder movuOrder)
+    private static SapOutWmtoid01ToMovuOrderFlowResult BuildResult(DateTimeOffset requestedAt, MovuOrder movuOrder)
     {
         return new(
             Success: true,
@@ -225,7 +225,7 @@ public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
         var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["flowKey"] = FlowExecutionKeys.MovuIdOrderLines,
+            ["flowKey"] = FlowExecutionKeys.SapOutWmtoid01ToMovuOrder,
             ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
             ["BusinessProcessId1Type"] = "messageType",
             ["BusinessProcessId1"] = messageType,
