@@ -8,7 +8,7 @@ The platform exposes a single HTTP endpoint that executes a registered flow by k
 
 Current flows are defined in `FlowExecutionKeys`:
 
-- `movu-id-order-lines`
+- `sap-out-wmtoid01-to-movu-order`
 - `movu-cancel-order-line`
 - `movu-update-handlingunit-storageprofile`
 - `movu-handlingunits-zsaldi`

@@ -56,7 +56,7 @@ Use this file when you need to:
 Source:
 `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Contracts/FlowExecutionKeys.cs`
 
-- `movu-id-order-lines`
+- `sap-out-wmtoid01-to-movu-order`
 - `movu-cancel-order-line`
 - `movu-update-handlingunit-storageprofile`
 - `movu-handlingunits-zsaldi`
@@ -66,7 +66,7 @@ Source:
 
 ### Handler entrypoints
 
-- `MovuIdOrderLinesFlowExecutionHandler.cs`
+- `MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler.cs`
 - `MovuCancelOrderLineFlowExecutionHandler.cs`
 - `MovuUpdateHandlingUnitStorageProfileFlowExecutionHandler.cs`
 - `MovuHandlingUnitsZsaldiFlowExecutionHandler.cs`
