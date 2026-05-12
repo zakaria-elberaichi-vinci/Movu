@@ -18,11 +18,14 @@ public sealed class MovuInboundNotificationRoutingFlowExecutionHandler(
     : FlowInputHandlerBase<WebhookNotificationEnvelope, MovuInboundRoutingFlowResult>
 {
     private const string DefaultBusinessFlow = "bemovu1120";
-    private static readonly Dictionary<string, DispatchRoute> NotificationTypeToRoute = new(StringComparer.OrdinalIgnoreCase)
+  private static readonly Dictionary<string, DispatchRoute> NotificationTypeToRoute = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["OrderLineFinished"] = new("movuInbound", "notificationTransformed", "webhookNotification", "1.0", "movu-wmtoco"),
-        ["OrderLineProcessed"] = new("movuInbound", "notificationTransformed", "webhookNotification", "1.0", "movu-wmtoco"),
-        ["OrderLineRejected"] = new("movuInbound", "notificationTransformed", "webhookNotification", "1.0", "movu-wmtoco")
+    ["OrderLineFinished"] = new("movuInbound", "notificationTransformed", "orderWebhookNotification", "1.0", "movu-wmtoco"),
+    ["OrderLineProcessed"] = new("movuInbound", "notificationTransformed", "orderWebhookNotification", "1.0", "movu-wmtoco"),
+    ["OrderLineRejected"] = new("movuInbound", "notificationTransformed", "orderWebhookNotification", "1.0", "movu-wmtoco"),
+    ["HandlingUnitDiscarded"] = new("movuInbound", "notificationTransformed", "handlingUnitWebhookNotification", "1.0", "movu-wmtoco"),
+
+    ["OrderLineCancelled"] = new("movuInbound", "notificationTransformed", "orderWebhookNotification", "1.0", "movu-wmcato"),
     };
 
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;

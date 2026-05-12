@@ -1,0 +1,18 @@
+using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Common;
+
+namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
+
+public sealed class MovuWmcaToSapWmcaFlowResult
+{
+    public bool Success { get; init; }
+
+    public required string MessageType { get; init; }
+
+    public required string BasicType { get; init; }
+
+    public string? NotificationType { get; init; }
+
+    public required ClaimCheckContent Content { get; init; }
+
+    public DateTimeOffset ExecutedAtUtc { get; init; }
+}

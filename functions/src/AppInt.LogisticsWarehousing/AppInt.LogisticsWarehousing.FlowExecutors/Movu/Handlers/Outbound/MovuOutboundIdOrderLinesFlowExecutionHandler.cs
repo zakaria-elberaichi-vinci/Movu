@@ -217,9 +217,11 @@ public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
             Id = orderId,
             Type = orderType,
             Due = dueValue,
-            OrderDemands = null,
+
+            OrderDemands = null, //[]
+
             OrderLines = mappedLines
-        };
+        };  
     }
 
     private static string? BuildOrderId(E1Ltorh header)
@@ -272,7 +274,8 @@ public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
         var huId = ResolveHandlingUnitId(line, orderType);
         var gateValue = MovuFlowHelper.FirstNonEmpty(gateHdr, MovuFlowHelper.Normalize(line.LgTor));
         var storageProfile = ResolveStorageProfile(line, orderType, len, wid, hei);
-        var barcodes = ResolveBarcodes(orderType, destinationStorageUnitNumber);
+
+        var barcodes = ResolveBarcodes(orderType, line, destinationStorageUnitNumber);
 
         return new MovuOrderLine
         {
@@ -288,19 +291,31 @@ public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
         };
     }
 
-    private static List<object> ResolveBarcodes(string orderType, string? destinationStorageUnitNumber)
+    private static List<object> ResolveBarcodes(string orderType, E1LtorI line, string? destinationStorageUnitNumber)
     {
+        // Excel: only to be filled for type In
         if (!string.Equals(orderType, "In", StringComparison.OrdinalIgnoreCase))
         {
             return new List<object>();
         }
 
-        if (string.IsNullOrWhiteSpace(destinationStorageUnitNumber))
+        // Primary: E1LTORI-NLENR
+        if (!string.IsNullOrWhiteSpace(destinationStorageUnitNumber))
         {
-            return new List<object>();
+            return new List<object> { destinationStorageUnitNumber };
         }
 
-        return new List<object> { destinationStorageUnitNumber };
+       
+        var sourceStorageType = MovuFlowHelper.Normalize(line.VlTyp); 
+        var sourceStorageBin = MovuFlowHelper.Normalize(line.VlPla);  
+
+        if (string.Equals(sourceStorageType, "MOP", StringComparison.OrdinalIgnoreCase) &&
+            !string.IsNullOrWhiteSpace(sourceStorageBin))
+        {
+            return new List<object> { sourceStorageBin };
+        }
+
+        return new List<object>();
     }
 
     private static string? ResolveHandlingUnitId(E1LtorI line, string orderType)
@@ -350,9 +365,6 @@ public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
             return null;
         }
 
-        // Business rule:
-        // - no leading zeroes (01..09 => 1..9)
-        // - 00 is treated as null
         if (slotValue == "00")
         {
             return null;

@@ -60,7 +60,7 @@ Source:
 - `movu-cancel-order-line`
 - `movu-update-handlingunit-storageprofile`
 - `movu-handlingunits-zsaldi`
-- `cdm-in-notification-to-sap-wmtoco`
+- `cdm-in-ordernotification-to-sap-wmtoco`
 
 ## Source Map For Fast Changes
 
