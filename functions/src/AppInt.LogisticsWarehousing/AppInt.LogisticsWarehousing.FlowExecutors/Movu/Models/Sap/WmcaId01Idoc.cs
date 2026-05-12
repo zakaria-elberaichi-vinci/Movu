@@ -29,6 +29,12 @@ public class E1Ltcah
     [XmlElement("LGNUM")]
     public string? LgNum { get; set; }
 
+    [XmlElement("BETYP")]
+    public string? BeTyp { get; set; }
+
+    [XmlElement("LZNUM")]
+    public string? LzNum { get; set; }
+
     [XmlElement("CNAME")]
     public string? CName { get; set; }
 

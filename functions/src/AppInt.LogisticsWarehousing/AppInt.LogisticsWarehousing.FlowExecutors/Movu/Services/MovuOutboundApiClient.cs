@@ -14,6 +14,7 @@ public interface IMovuOutboundApiClient
     Task<MovuApiResponse> GetHandlingUnitsAsync(CancellationToken cancellationToken = default);
     Task<MovuApiResponse> GetHandlingUnitByIdAsync(string handlingUnitId, CancellationToken cancellationToken = default);
     Task<MovuApiResponse> PatchHandlingUnitStorageProfileAsync(string handlingUnitId, string requestBody, CancellationToken cancellationToken = default);
+    Task<MovuApiResponse> CloseOrderAsync(string orderId, CancellationToken cancellationToken = default);
     Task<MovuApiResponse> CancelOrderLineAsync(string orderId, string orderLineId, CancellationToken cancellationToken = default);
     Task<MovuApiResponse> UpsertOrderAsync(string orderId, string requestBody, CancellationToken cancellationToken = default);
 }
@@ -93,6 +94,16 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
             throw new InvalidOperationException("Movu order line id is required for outbound cancellation.");
 
         var url = $"{BuildOrdersBaseUrl()}/{Uri.EscapeDataString(orderId)}/orderlines/{Uri.EscapeDataString(orderLineId)}/cancel";
+        var response = await SendAsync(HttpMethod.Post, url, body: null, cancellationToken);
+        return EnsureSuccess(HttpMethod.Post, url, response);
+    }
+
+    public async Task<MovuApiResponse> CloseOrderAsync(string orderId, CancellationToken cancellationToken = default)
+    {
+        if (string.IsNullOrWhiteSpace(orderId))
+            throw new InvalidOperationException("Movu order id is required for outbound close.");
+
+        var url = $"{BuildOrdersBaseUrl()}/{Uri.EscapeDataString(orderId)}/close";
         var response = await SendAsync(HttpMethod.Post, url, body: null, cancellationToken);
         return EnsureSuccess(HttpMethod.Post, url, response);
     }
