@@ -35,6 +35,9 @@ public class E1Ltorh
     [XmlElement("TANUM")]
     public string? TaNum { get; set; }
 
+    [XmlElement("SOLEX")]
+    public string? Solex { get; set; }
+
     [XmlElement("PLDAT")]
     public string? PlDat { get; set; }
 

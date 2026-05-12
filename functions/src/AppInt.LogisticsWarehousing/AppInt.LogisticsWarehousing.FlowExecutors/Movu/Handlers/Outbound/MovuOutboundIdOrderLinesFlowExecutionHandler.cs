@@ -33,6 +33,28 @@ public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
         TraceInputReceived(context);
         context.StoreArtifact("incomingSapOrderIdocXml", MovuFlowHelper.SerializeXml(idoc), "application/xml");
 
+        if (IsCloseOrderRequest(idoc))
+        {
+            var cancellationRequest = BuildCloseCancellationRequest(idoc);
+            context.AddTrace("Detected CLOSE request in SAP IDOC; switching to Movu order line cancellation flow.");
+            context.AddTrace("Mapped SAP CLOSE request to Movu cancel request", data: new Dictionary<string, string>
+            {
+                ["orderId"] = cancellationRequest.OrderId,
+                ["orderLineId"] = cancellationRequest.OrderLineId
+            });
+
+            var cancellationResponse = await SendCancellationAsync(cancellationRequest, context, cancellationToken);
+            StoreMovuApiArtifacts(context, cancellationResponse);
+            context.StoreArtifact("movuApiResponse", cancellationResponse.ResponseBody, "application/json");
+            context.StoreArtifact("movuCancelOrderLineResponse", cancellationResponse.ResponseBody, "application/json");
+
+            return new MovuIdOrderLinesFlowResult(
+                Success: true,
+                MovuOrderId: cancellationRequest.OrderId,
+                OrderLineCount: 0,
+                ExecutedAtUtc: requestedAt);
+        }
+
         var movuOrder = MapIdocToMovuOrder(idoc, context);
         WarnIfMultipleOrderLines(movuOrder, context);
         var requestBody = MovuJsonSerializer.Serialize(movuOrder);
@@ -87,6 +109,44 @@ public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
             context.AddTrace("Movu API call failed", level: "Error", data: new Dictionary<string, string>
             {
                 ["orderId"] = movuOrder.Id ?? string.Empty,
+                ["error"] = exception.Message
+            });
+            throw;
+        }
+    }
+
+    private async Task<MovuApiResponse> SendCancellationAsync(
+        CancellationRequest cancellationRequest,
+        FlowExecutionContext context,
+        CancellationToken cancellationToken)
+    {
+        context.AddTrace("Sending cancellation request to Movu outbound API via APIM");
+        try
+        {
+            var response = await apiClient.CancelOrderLineAsync(cancellationRequest.OrderId, cancellationRequest.OrderLineId, cancellationToken);
+            context.AddTrace("Movu cancellation API call successful", data: new Dictionary<string, string>
+            {
+                ["statusCode"] = ((int)response.StatusCode).ToString()
+            });
+            return response;
+        }
+        catch (MovuApiRequestException exception)
+        {
+            StoreMovuApiArtifacts(context, exception.Response);
+            context.AddTrace("Movu cancellation API call failed", level: "Error", data: new Dictionary<string, string>
+            {
+                ["orderId"] = cancellationRequest.OrderId,
+                ["orderLineId"] = cancellationRequest.OrderLineId,
+                ["error"] = exception.Message
+            });
+            throw;
+        }
+        catch (HttpRequestException exception)
+        {
+            context.AddTrace("Movu cancellation API call failed", level: "Error", data: new Dictionary<string, string>
+            {
+                ["orderId"] = cancellationRequest.OrderId,
+                ["orderLineId"] = cancellationRequest.OrderLineId,
                 ["error"] = exception.Message
             });
             throw;
@@ -229,6 +289,20 @@ public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
         var bety = MovuFlowHelper.Normalize(header.BeTyp);
         var lznu = MovuFlowHelper.Normalize(header.LzNum);
         return !string.IsNullOrEmpty(bety) && !string.IsNullOrEmpty(lznu) ? $"{bety}-{lznu}" : null;
+    }
+
+    private static bool IsCloseOrderRequest(Zwmtoid01EwmsIdoc idoc)
+    {
+        var tanum = MovuFlowHelper.Normalize(idoc.Header?.TaNum);
+        return string.Equals(tanum, "CLOSE", StringComparison.OrdinalIgnoreCase);
+    }
+
+    private static CancellationRequest BuildCloseCancellationRequest(Zwmtoid01EwmsIdoc idoc)
+    {
+        var header = idoc.Header ?? throw new InvalidOperationException("Could not find E1LTORH element in IDOC.");
+        var orderId = RequireNormalized(header.Solex, "Could not map cancellation order id from E1LTORH/SOLEX.");
+        var orderLineNumber = RequireNormalized(header.TaNum, "Could not map cancellation order line id from E1LTORH/TANUM.");
+        return new CancellationRequest(orderId, EnsureToPrefix(orderLineNumber));
     }
 
     private static string DetermineOrderType(E1Ltorh header)
@@ -508,4 +582,18 @@ public sealed class MovuOutboundIdOrderLinesFlowExecutionHandler(
 
     private static string RegexReplace(string input, string pattern, string replacement) =>
         System.Text.RegularExpressions.Regex.Replace(input, pattern, replacement);
+
+    private static string RequireNormalized(string? value, string errorMessage)
+    {
+        return MovuFlowHelper.Normalize(value) ?? throw new InvalidOperationException(errorMessage);
+    }
+
+    private static string EnsureToPrefix(string value)
+    {
+        return value.StartsWith("TO-", StringComparison.OrdinalIgnoreCase)
+            ? value
+            : $"TO-{value}";
+    }
+
+    private sealed record CancellationRequest(string OrderId, string OrderLineId);
 }
