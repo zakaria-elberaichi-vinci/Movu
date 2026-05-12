@@ -14,10 +14,10 @@ namespace AppInt.LogisticsWarehousing.Tests;
 public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTestBase
 {
     private const string OrderSuccessInputFixture = "Fixtures/Inputs/sap_wmtoid01_to_movu_order/sap-wmtoid01-order-success-input.xml";
-    private const string ClaimsCheckMinimalInputFixture = "Fixtures/Inputs/flow_execution/sap_out_wmtoid01_to_movu_order/claimscheck-minimal-input.xml";
-    private const string ControlRecordTemplateFixture = "Fixtures/Inputs/flow_execution/sap_out_wmtoid01_to_movu_order/control-record-template.xml";
-    private const string QuantityTemplateFixture = "Fixtures/Inputs/flow_execution/sap_out_wmtoid01_to_movu_order/quantity-template.xml";
-    private const string NoDuePriorityFixture = "Fixtures/Inputs/flow_execution/sap_out_wmtoid01_to_movu_order/no-due-priority-input.xml";
+    private const string ClaimsCheckMinimalInputFixture = "Fixtures/Inputs/flow_execution/movu_id_order_lines/claimscheck-minimal-input.xml";
+    private const string ControlRecordTemplateFixture = "Fixtures/Inputs/flow_execution/movu_id_order_lines/control-record-template.xml";
+    private const string QuantityTemplateFixture = "Fixtures/Inputs/flow_execution/movu_id_order_lines/quantity-template.xml";
+    private const string NoDuePriorityFixture = "Fixtures/Inputs/flow_execution/movu_id_order_lines/no-due-priority-input.xml";
     private const string OrderFlowSuccessOutputFixture = "Fixtures/Outputs/sap_wmtoid01_to_movu_order/movu-order-flow-success.json";
 
     [Fact]
