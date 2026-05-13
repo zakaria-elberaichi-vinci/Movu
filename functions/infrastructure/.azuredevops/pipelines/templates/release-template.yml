@@ -75,7 +75,7 @@ steps:
       displayName: 'Upload Cosmos interfaces documents'
       inputs:
         azureSubscription: ${{ parameters.azureServiceConnection }}
-        ScriptPath: '$(Build.SourcesDirectory)/_scripts/Azure-UploadCosmosDocuments.ps1'
+        ScriptPath: '$(Build.xSourcesDirectory)/_scripts/Azure-UploadCosmosDocuments.ps1'
         ScriptArguments: "-CosmosDbDatabaseName '${{ parameters.cosmosDatabaseName }}' `
                           -CosmosDbServerName '${{ parameters.cosmosAccountName }}' `
                           -CosmosDbPrimaryKeySecretName '${{ parameters.cosmosPrimaryKeySecretName }}' `
