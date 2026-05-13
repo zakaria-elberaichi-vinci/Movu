@@ -70,7 +70,7 @@ steps:
           --parameters "$(Pipeline.Workspace)/functions/_main_${{ parameters.environment }}.bicepparam" \
           --resource-group "${{ parameters.azureResourceGroupName }}"
 
- - ${{ if eq(parameters.deployDocuments, true) }}:
+  - ${{ if eq(parameters.deployDocuments, true) }}:
     - task: AzurePowerShell@5
       displayName: 'Upload Cosmos interfaces documents'
       inputs:
