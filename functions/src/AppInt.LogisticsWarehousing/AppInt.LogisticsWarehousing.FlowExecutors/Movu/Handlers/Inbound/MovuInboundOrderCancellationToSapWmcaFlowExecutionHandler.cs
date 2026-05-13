@@ -32,7 +32,7 @@ public sealed class MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler(
 
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
 
-    public override string FlowKey => FlowExecutionKeys.MovuOrderNotificationToSapWmca;
+    public override string FlowKey => FlowExecutionKeys.MovuOrderNotificationToSapWmcato;
     public override string DisplayName => "Map Movu OrderLineCancelled webhook to SAP WMCAID01";
     public override string Version => "1.0.0";
 
@@ -182,11 +182,11 @@ public sealed class MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler(
     {
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["flowKey"] = FlowExecutionKeys.MovuOrderNotificationToSapWmca,
+            ["flowKey"] = FlowExecutionKeys.MovuOrderNotificationToSapWmcato,
             ["BusinessProcessIdType1"] = "notificationType",
             ["BusinessProcessId1"] = notificationType,
             ["BusinessProcessIdType2"] = "flowKey",
-            ["BusinessProcessId2"] = FlowExecutionKeys.MovuOrderNotificationToSapWmca,
+            ["BusinessProcessId2"] = FlowExecutionKeys.MovuOrderNotificationToSapWmcato,
             ["BusinessProcessIdType3"] = "messageType",
             ["BusinessProcessId3"] = MessageType,
             ["BusinessProcessIdType4"] = "orderLineId",

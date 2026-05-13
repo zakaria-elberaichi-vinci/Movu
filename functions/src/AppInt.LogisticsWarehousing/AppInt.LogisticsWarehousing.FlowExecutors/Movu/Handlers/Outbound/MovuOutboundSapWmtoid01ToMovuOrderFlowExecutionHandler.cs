@@ -21,7 +21,7 @@ public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
     ILogger<MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler> logger)
     : FlowInputHandlerBase<Zwmtoid01EwmsIdoc, SapOutWmtoid01ToMovuOrderFlowResult>
 {
-    public override string FlowKey => FlowExecutionKeys.SapOutWmtoid01ToMovuOrder;
+    public override string FlowKey => FlowExecutionKeys.MovuSapOrderToMovuOrder;
     public override string DisplayName => "Map SAP IDOC to Movu Order";
     public override string Version => "1.0.0";
 
@@ -165,7 +165,7 @@ public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
         var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
-            ["flowKey"] = FlowExecutionKeys.SapOutWmtoid01ToMovuOrder,
+            ["flowKey"] = FlowExecutionKeys.MovuSapOrderToMovuOrder,
             ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
             ["BusinessProcessId1Type"] = "messageType",
             ["BusinessProcessId1"] = messageType,
