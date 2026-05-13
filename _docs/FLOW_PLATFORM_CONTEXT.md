@@ -33,7 +33,7 @@ From:
 - `movu-handlingunits-zsaldi`
 - `cdm-in-ordernotification-to-sap-wmtoco`
 - `cdm-in-handlingunitnotification-to-sap-wmtoco`
-- `cdm-in-ordernotification-to-sap-wmca`
+- `cdm-in-ordernotification-to-sap-wmcato`
 
 ## Handler Input Typing Status
 
@@ -46,7 +46,7 @@ All active flows are typed:
 - `movu-handlingunits-zsaldi`: `ZsaldiRequestIdoc` input
 - `cdm-in-ordernotification-to-sap-wmtoco`: `CdmNotificationEnvelope` input
 - `cdm-in-handlingunitnotification-to-sap-wmtoco`: `CdmNotificationEnvelope` input
-- `cdm-in-ordernotification-to-sap-wmca`: `CdmNotificationEnvelope` input
+- `cdm-in-ordernotification-to-sap-wmcato`: `CdmNotificationEnvelope` input
 
 ## End-to-End Message Path
 

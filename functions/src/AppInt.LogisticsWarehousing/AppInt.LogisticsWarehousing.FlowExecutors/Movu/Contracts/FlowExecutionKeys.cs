@@ -3,7 +3,7 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 public static class FlowExecutionKeys
 {
     // sap-engine-outbound
-    public const string MovuOrderNotificationToSapWmca = "cdm-in-ordernotification-to-sap-wmca"; // OrderLine Notification (Cancelled)
+    public const string MovuOrderNotificationToSapWmcato = "cdm-in-ordernotification-to-sap-wmcato"; // OrderLine Notification (Cancelled)
     public const string MovuWmtocoToSapWmtoco = "cdm-in-ordernotification-to-sap-wmtoco"; // OrderLine Notification (Finished, Rejected, Processed)
     public const string MovuHandlingUnitNotificationToSapWmtoco = "cdm-in-handlingunitnotification-to-sap-wmtoco"; // HandlingUnit Notification (Discarded)
     // movu-engine-inbound

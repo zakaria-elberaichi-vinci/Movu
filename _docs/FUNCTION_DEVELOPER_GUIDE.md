@@ -52,7 +52,7 @@ Source:
 - `movu-handlingunits-zsaldi`
 - `cdm-in-ordernotification-to-sap-wmtoco`
 - `cdm-in-handlingunitnotification-to-sap-wmtoco`
-- `cdm-in-ordernotification-to-sap-wmca`
+- `cdm-in-ordernotification-to-sap-wmcato`
 
 Important:
 
@@ -76,7 +76,7 @@ Path:
   - Flow key: `cdm-in-handlingunitnotification-to-sap-wmtoco`
   - Purpose: map `HandlingUnitDiscarded` CDM event to SAP WMTOCO
 - `MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler.cs`
-  - Flow key: `cdm-in-ordernotification-to-sap-wmca`
+  - Flow key: `cdm-in-ordernotification-to-sap-wmcato`
   - Purpose: map `OrderLineCancelled` CDM event to SAP WMCAID01
 
 ### Outbound handlers

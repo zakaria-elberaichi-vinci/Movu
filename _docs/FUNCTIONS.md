@@ -15,7 +15,7 @@ Current flows are defined in `FlowExecutionKeys`:
 - `movu-handlingunits-zsaldi`
 - `cdm-in-ordernotification-to-sap-wmtoco`
 - `cdm-in-handlingunitnotification-to-sap-wmtoco`
-- `cdm-in-ordernotification-to-sap-wmca`
+- `cdm-in-ordernotification-to-sap-wmcato`
 
 ## Solution Structure
 
