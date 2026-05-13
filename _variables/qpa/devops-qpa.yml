@@ -1,7 +1,6 @@
 variables:
   APPINT_APIMSERVICE_RESOURCEGROUP: "rg-appint-qpa-we-infra"
   APPINT_AZURESUBSCRIPTION_NAME: "Puratos Group Integration QPA"
-  APPINT_COMMON_RESOURCEGROUP: "rg-appint-qpa-we-common"
   APPINT_ENVIRONMENT_SHORTNAME: "qpa"
   APPINT_LOCATION_ABREVIATION: "we"
   APPINT_LOCATION_NAME: "westeurope"
