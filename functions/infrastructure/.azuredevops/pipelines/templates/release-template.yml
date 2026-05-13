@@ -80,7 +80,7 @@ steps:
                           -CosmosDbServerName '${{ parameters.cosmosAccountName }}' `
                           -CosmosDbPrimaryKeySecretName '${{ parameters.cosmosPrimaryKeySecretName }}' `
                           -KeyVaultName '${{ parameters.keyVaultName }}' `
-                          -DocumentsRootPath '$(Build.SourcesDirectory)/cosmos/documents' `
+                          -DocumentsRootPath '$(Build.SourcesDirectory)/functions/documents' `
                           -TopicsToDeploy '${{ join(',', parameters.topicsToDeploy) }}' `
                           -ContainerName 'interfaces' `
                           -PartitionKeyPropertyName 'domain'"

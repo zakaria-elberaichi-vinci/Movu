@@ -1,0 +1,22 @@
+[
+  {
+    "id": "movu-in-webhook-to-inbound-router",
+    "active": true,
+    "docType": "",
+    "schemaVersion": "1.0",
+    "name": "movu-inbound-route-notifications",
+    "domain": "movuinbound",
+    "action": "notificationreceived",
+    "service": "webhooknotification",
+    "version": "1.0",
+    "partnerKey": "movu-inbound",
+    "flowKey": "movu-inbound-route-notifications",
+    "routing": {
+      "engine": {
+        "targetEngine": "movu-engine-inbound",
+        "queueName": "movu-engine-inbound",
+        "label": "movu.inbound.route.notifications"
+      }
+    }
+  }
+]
