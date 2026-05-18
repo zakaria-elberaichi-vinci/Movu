@@ -250,8 +250,7 @@ public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
     private static string? ResolveTerminal(E1Ltorh header)
     {
         var refnr = MovuFlowHelper.Normalize(header.RefNr);
-        var lznu = MovuFlowHelper.Normalize(header.LzNum);
-        return !string.IsNullOrEmpty(refnr) ? refnr : lznu;
+        return !string.IsNullOrEmpty(refnr) ? refnr : null;
     }
 
     private int? ResolvePriority(E1Ltorh header, string? dueValue, string? orderId)
