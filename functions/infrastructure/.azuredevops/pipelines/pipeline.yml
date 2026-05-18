@@ -10,12 +10,6 @@ trigger:
       - _variables/
 
 parameters:
-  - name: deploy_containers
-    type: boolean
-    default: true
-  - name: deploy_documents
-    type: boolean
-    default: true
   - name: "Deploy_mode"
     displayName: Deploy Mode 🧩
     type: string
