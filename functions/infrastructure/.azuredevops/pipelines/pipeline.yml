@@ -27,6 +27,7 @@ parameters:
     default: incremental
     values:
       - incremental
+      
     
 
 variables:
@@ -95,6 +96,7 @@ stages:
                     cosmosAccountName: ${{ variables['APPINT_COMMON_COSMOS_ACCOUNTNAME'] }}
                     cosmosDatabaseName: ${{ variables['APPINT_COMMON_COSMOS_DATABASENAME'] }}
                     cosmosPrimaryKeySecretName: ${{ variables['APPINT_COMMON_COSMOS_PRIMARYKEYSECRETNAME'] }}
+                    keyVaultName: ${{ variables['APPINT_KEYVAULT_NAME'] }}
                     
 
   - stage: deploy_qpa
