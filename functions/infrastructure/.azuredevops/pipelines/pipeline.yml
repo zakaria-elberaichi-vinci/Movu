@@ -20,7 +20,6 @@ parameters:
     type: object
     default:
       - bemovu1120
-      - akeneo
   - name: "Deploy_mode"
     displayName: Deploy Mode 🧩
     type: string
