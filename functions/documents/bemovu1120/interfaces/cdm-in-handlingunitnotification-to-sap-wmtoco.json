@@ -1,0 +1,20 @@
+[
+  {
+    "id": "cdm-in-handlingunitnotification-to-sap-wmtoco",
+    "active": true,
+    "schemaVersion": "1.0",
+    "name": "cdm-in-handlingunitnotification-to-sap-wmtoco",
+    "domain": "movuinbound",
+    "action": "notificationtransformed",
+    "service": "handlingunitwebhooknotification",
+    "version": "1.0",
+    "flowKey": "cdm-in-handlingunitnotification-to-sap-wmtoco",
+    "routing": {
+      "engine": {
+        "label": "sap.outbound.wmtoco",
+        "queueName": "lw-sap-engine-outbound",
+        "targetEngine": "sap-engine-outbound"
+      }
+    }
+  }
+]

@@ -67,20 +67,18 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
             "Serialized SAP cancellation IDOC to XML",
             "Sending cancellation request to Movu outbound API via APIM",
             "Movu cancellation API call successful");
-        outcome.Traces.Select(trace => trace.Message).Should().Contain("Mapped cancellation payload written to blob storage");
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041614");
         outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuCancelOrderLine);
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("idocType");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMCAID01");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("RCVPRN");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("flowKey");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuCancelOrderLine);
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5Type").WhoseValue.Should().Be("orderId");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("I-TO-0002242283");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6Type").WhoseValue.Should().Be("orderLineId");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("TO-4500098765");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("orderId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("I-TO-0002242283");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("transferOrderNumber");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("4500098765");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("orderLineId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("TO-4500098765");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("cancellationMode");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("CancelOrderLine");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5Type").WhoseValue.Should().Be("warehouseNumber");
     }
 
     [Fact]
@@ -199,8 +197,14 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
         requests.Select(r => r.Method).Should().Equal("POST");
         requests.Select(r => r.Url).Should().Equal($"{MovuOrdersBaseUrl}/I-TO-0002242283/close");
 
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId8Type").WhoseValue.Should().Be("cancellationMode");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId8").WhoseValue.Should().Be("CloseOrder");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("orderId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("I-TO-0002242283");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("transferOrderNumber");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("CLOSE");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("orderLineId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().BeEmpty();
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("cancellationMode");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("CloseOrder");
     }
 
     [Fact]
@@ -291,12 +295,13 @@ public sealed class FlowExecutionServiceMovuCancelOrderLineTests : FlowExecution
 
         response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041616");
         response.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuCancelOrderLine);
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMCAID01");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be(FlowExecutionKeys.MovuCancelOrderLine);
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("I-TO-0002242283");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("TO-4500098765");
-        response.Traces.Select(trace => trace.Message).Should().Contain("Mapped cancellation payload written to blob storage");
-        response.Traces.Select(trace => trace.Message).Should().Contain("Mapped payload claim-check is available for troubleshooting");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("orderId");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("I-TO-0002242283");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("transferOrderNumber");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("4500098765");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("orderLineId");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("TO-4500098765");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("cancellationMode");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("CancelOrderLine");
     }
 }

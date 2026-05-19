@@ -3,7 +3,6 @@ using System.IO;
 using System.Text.RegularExpressions;
 using System.Text.Json;
 using System.Xml;
-using System.Xml.Linq;
 using System.Xml.Serialization;
 using AppInt.Common.FlowPlatform.Contracts;
 using AppInt.Common.FlowPlatform.Interfaces;
@@ -29,14 +28,6 @@ public static class MovuFlowHelper
     public static string? Normalize(string? value) => string.IsNullOrWhiteSpace(value) ? null : value.Trim();
 
     public static string NormalizeOrEmpty(string? value) => string.IsNullOrWhiteSpace(value) ? string.Empty : value.Trim();
-
-    public static XElement? GetIdocElement(XDocument inputDocument)
-    {
-        var root = inputDocument.Root;
-        if (root is null) return null;
-        if (root.Name.LocalName == "IDOC") return root;
-        return root.Element("IDOC") ?? root;
-    }
 
     public static string BuildIntegrationTopicName(IConfiguration configuration)
     {
@@ -154,13 +145,13 @@ public static class MovuFlowHelper
                 sequence,
                 exchange.Method,
                 exchange.Url,
-                exchange.RequestBody);
+                ToArtifactBody(exchange.RequestBody));
 
             var responseArtifact = new MovuApiResponseArtifact(
                 sequence,
                 exchange.StatusCode,
                 exchange.ReasonPhrase,
-                exchange.ResponseBody);
+                ToArtifactBody(exchange.ResponseBody));
 
             context.StoreArtifact(
                 $"{requestArtifactPrefix}_{artifactSuffix}",
@@ -172,6 +163,17 @@ public static class MovuFlowHelper
                 JsonSerializer.Serialize(responseArtifact),
                 "application/json");
         }
+    }
+
+    private static object? ToArtifactBody(string? body)
+    {
+        var jsonBody = TryParseJsonElement(body);
+        if (jsonBody is not null)
+        {
+            return jsonBody.Value;
+        }
+
+        return string.IsNullOrWhiteSpace(body) ? null : body;
     }
 
     public static async Task<(BlobStorageReference Reference, string FullFilePath)> UploadMappedPayloadClaimCheckAsync(

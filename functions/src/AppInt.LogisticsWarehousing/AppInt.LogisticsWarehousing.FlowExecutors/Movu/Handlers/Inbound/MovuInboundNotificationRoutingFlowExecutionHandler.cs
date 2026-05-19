@@ -18,11 +18,14 @@ public sealed class MovuInboundNotificationRoutingFlowExecutionHandler(
     : FlowInputHandlerBase<WebhookNotificationEnvelope, MovuInboundRoutingFlowResult>
 {
     private const string DefaultBusinessFlow = "bemovu1120";
-    private static readonly Dictionary<string, DispatchRoute> NotificationTypeToRoute = new(StringComparer.OrdinalIgnoreCase)
+  private static readonly Dictionary<string, DispatchRoute> NotificationTypeToRoute = new(StringComparer.OrdinalIgnoreCase)
     {
-        ["OrderLineFinished"] = new("movuInbound", "notificationTransformed", "webhookNotification", "1.0", "movu-wmtoco"),
-        ["OrderLineProcessed"] = new("movuInbound", "notificationTransformed", "webhookNotification", "1.0", "movu-wmtoco"),
-        ["OrderLineRejected"] = new("movuInbound", "notificationTransformed", "webhookNotification", "1.0", "movu-wmtoco")
+    ["OrderLineFinished"] = new("movuInbound", "notificationTransformed", "orderWebhookNotification", "1.0", "movu-wmtoco"),
+    ["OrderLineProcessed"] = new("movuInbound", "notificationTransformed", "orderWebhookNotification", "1.0", "movu-wmtoco"),
+    ["OrderLineRejected"] = new("movuInbound", "notificationTransformed", "orderWebhookNotification", "1.0", "movu-wmtoco"),
+    ["HandlingUnitDiscarded"] = new("movuInbound", "notificationTransformed", "handlingUnitWebhookNotification", "1.0", "movu-wmtoco"),
+
+    ["OrderLineCancelled"] = new("movuInbound", "notificationTransformed", "orderCancellationWebhookNotification", "1.0", "movu-wmcato"),
     };
 
     private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
@@ -214,20 +217,51 @@ public sealed class MovuInboundNotificationRoutingFlowExecutionHandler(
             .Where(static value => !string.IsNullOrWhiteSpace(value))
             .Distinct(StringComparer.OrdinalIgnoreCase)
             .ToArray();
+        var notificationIds = notifications
+            .Select(notification => MovuFlowHelper.FirstNonEmpty(notification.NotificationId, notification.NotificationsId))
+            .Where(static value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var contextTypes = notifications
+            .Select(notification => MovuFlowHelper.Normalize(notification.ContextType))
+            .Where(static value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var payloadIds = notifications
+            .Select(notification => MovuFlowHelper.Normalize(notification.Payload?.Id))
+            .Where(static value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var orderIds = notifications
+            .Select(notification => MovuFlowHelper.Normalize(notification.Payload?.Order))
+            .Where(static value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
+        var handlingUnitIds = notifications
+            .Select(notification => MovuFlowHelper.Normalize(notification.Payload?.HandlingUnitId))
+            .Where(static value => !string.IsNullOrWhiteSpace(value))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToArray();
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["flowKey"] = FlowExecutionKeys.MovuInboundRouteNotifications,
-            ["BusinessProcessId1Type"] = "flowKey",
-            ["BusinessProcessId1"] = FlowExecutionKeys.MovuInboundRouteNotifications,
-            ["BusinessProcessId2Type"] = "sourceSystem",
-            ["BusinessProcessId2"] = "movu",
-            ["BusinessProcessId3Type"] = "notificationTypes",
-            ["BusinessProcessId3"] = string.Join(",", notificationTypes),
-            ["BusinessProcessId4Type"] = "routedCount",
-            ["BusinessProcessId4"] = dispatches.Count.ToString(),
-            ["BusinessProcessId5Type"] = "skippedCount",
-            ["BusinessProcessId5"] = skippedCount.ToString()
+            ["BusinessProcessId1Type"] = "notificationTypes",
+            ["BusinessProcessId1"] = string.Join(",", notificationTypes),
+            ["BusinessProcessId2Type"] = "routedCount",
+            ["BusinessProcessId2"] = dispatches.Count.ToString(),
+            ["BusinessProcessId3Type"] = "skippedCount",
+            ["BusinessProcessId3"] = skippedCount.ToString(),
+            ["BusinessProcessId4Type"] = "notificationIds",
+            ["BusinessProcessId4"] = string.Join(",", notificationIds),
+            ["BusinessProcessId5Type"] = "contextTypes",
+            ["BusinessProcessId5"] = string.Join(",", contextTypes),
+            ["BusinessProcessId6Type"] = "payloadIds",
+            ["BusinessProcessId6"] = string.Join(",", payloadIds),
+            ["BusinessProcessId7Type"] = "orderIds",
+            ["BusinessProcessId7"] = string.Join(",", orderIds),
+            ["BusinessProcessId8Type"] = "handlingUnitIds",
+            ["BusinessProcessId8"] = string.Join(",", handlingUnitIds)
         };
     }
 

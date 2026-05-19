@@ -41,7 +41,7 @@ public sealed class MovuOrder
     public string? Due { get; set; }
 
     [JsonPropertyName("orderDemands")]
-    public object? OrderDemands { get; set; }
+    public List<object>? OrderDemands { get; set; }
 
     [JsonPropertyName("orderLines")]
     public List<MovuOrderLine>? OrderLines { get; set; }

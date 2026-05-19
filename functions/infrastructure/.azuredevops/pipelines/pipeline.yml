@@ -6,16 +6,25 @@ trigger:
       - prd
   paths:
     include:
-      - functions/infrastructure/
-      - _variables/
+      - functions/infrastructure/*
+      
 
 parameters:
+  - name: deploy_documents
+    type: boolean
+    default: true
+  - name: topics_to_deploy
+    type: object
+    default:
+      - bemovu1120
   - name: "Deploy_mode"
     displayName: Deploy Mode 🧩
     type: string
     default: incremental
     values:
       - incremental
+      
+    
 
 variables:
   System.Debug: false
@@ -77,6 +86,13 @@ stages:
                     azureResourceGroupName: ${{ variables['APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP'] }}
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
                     date: ${{ variables['Date'] }}
+                    deployDocuments: ${{ parameters.deploy_documents }}
+                    topicsToDeploy: ${{ parameters.topics_to_deploy }}
+                    cosmosAccountName: ${{ variables['APPINT_COMMON_COSMOS_ACCOUNTNAME'] }}
+                    cosmosDatabaseName: ${{ variables['APPINT_COMMON_COSMOS_DATABASENAME'] }}
+                    cosmosPrimaryKeySecretName: ${{ variables['APPINT_COMMON_COSMOS_PRIMARYKEYSECRETNAME'] }}
+                    keyVaultName: ${{ variables['APPINT_KEYVAULT_NAME'] }}
+                    
 
   - stage: deploy_qpa
     displayName: "🎯 QPA"
@@ -101,6 +117,12 @@ stages:
                     azureResourceGroupName: ${{ variables['APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP'] }}
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
                     date: ${{ variables['Date'] }}
+                    deployDocuments: ${{ parameters.deploy_documents }}
+                    topicsToDeploy: ${{ parameters.topics_to_deploy }}
+                    cosmosAccountName: ${{ variables['APPINT_COMMON_COSMOS_ACCOUNTNAME'] }}
+                    cosmosDatabaseName: ${{ variables['APPINT_COMMON_COSMOS_DATABASENAME'] }}
+                    cosmosPrimaryKeySecretName: ${{ variables['APPINT_COMMON_COSMOS_PRIMARYKEYSECRETNAME'] }}
+                    keyVaultName: ${{ variables['APPINT_KEYVAULT_NAME'] }}
 
   - stage: deploy_prd
     displayName: "🚀 PRD"
@@ -125,3 +147,12 @@ stages:
                     azureResourceGroupName: ${{ variables['APPINT_LOGISTICSWAREHOUSING_RESOURCEGROUP'] }}
                     location: ${{ variables['APPINT_LOCATION_NAME'] }}
                     date: ${{ variables['Date'] }}
+                    deployDocuments: ${{ parameters.deploy_documents }}
+                    topicsToDeploy: ${{ parameters.topics_to_deploy }}
+                    cosmosAccountName: ${{ variables['APPINT_COMMON_COSMOS_ACCOUNTNAME'] }}
+                    cosmosDatabaseName: ${{ variables['APPINT_COMMON_COSMOS_DATABASENAME'] }}
+                    cosmosPrimaryKeySecretName: ${{ variables['APPINT_COMMON_COSMOS_PRIMARYKEYSECRETNAME'] }}
+                    keyVaultName: ${{ variables['APPINT_KEYVAULT_NAME'] }}
+
+
+

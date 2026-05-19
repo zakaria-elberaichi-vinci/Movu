@@ -31,3 +31,5 @@ TestResults/
 
 functions/src/AppInt.LogisticsWarehousing/.idea/.idea.AppInt.LogisticsWarehousing/.idea/indexLayout.xml
 functions/src/AppInt.LogisticsWarehousing/.idea/.idea.AppInt.LogisticsWarehousing/.idea/vcs.xml
+
+.tmp-test-results/*

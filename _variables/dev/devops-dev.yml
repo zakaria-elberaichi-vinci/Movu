@@ -10,4 +10,10 @@ variables:
   APPINT_SERVICECONNECTION_NAME: "PuratosIntegration-DEV-Pipeline"
   APPINT_SERVICECONNECTION_SPN_OBJECTID: "39e9a8b2-70ac-4b0b-82e3-d296b69f17e5"
   APPINT_SUBSCRIPTION_ID: "69a1daaf-34db-4105-9a3d-4d2a46fd6800"
+  APPINT_APPCONFIG_ENDPOINT: "https://ac-we-dev-1efc.azconfig.io"
+  APPINT_COMMON_XML_APPSERVICEPLAN_NAME: "asp-appint-dev-we-common03"
+  APPINT_COMMON_COSMOS_ACCOUNTNAME: "cdbs-appint-dev-we-common"
+  APPINT_COMMON_COSMOS_DATABASENAME: "cdb-appint-dev-we-common"
+  APPINT_COMMON_COSMOS_PRIMARYKEYSECRETNAME: "CommonFileShareCosmosDbPrimaryKey"
+  APPINT_KEYVAULT_NAME: "kv-app-integration-dev01"
 

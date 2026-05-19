@@ -1,11 +1,15 @@
+using System.Text.Json.Serialization;
+
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Inbound;
 
 public abstract class WebhookNotificationBase
 {
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? NotificationsType { get; init; }
 
     public string? NotificationType { get; init; }
 
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
     public string? NotificationsId { get; init; }
 
     public string? NotificationId { get; init; }

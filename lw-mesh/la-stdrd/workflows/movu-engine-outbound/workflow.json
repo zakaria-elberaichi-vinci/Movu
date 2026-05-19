@@ -88,7 +88,12 @@
             "runAfter": {
               "ComposeFlowExecuteRequest": ["SUCCEEDED"]
             },
-            "trackedProperties": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']"
+            "trackedProperties": "@outputs('ExecuteFlowFunction')?['body']?['trackedProperties']",
+            "runtimeConfiguration": {
+              "retryPolicy": {
+                "type": "None"
+              }
+            }
           },
           "ParseFlowExecutionResponse": {
             "type": "ParseJson",
@@ -255,6 +260,8 @@
                 },
                 "runAfter": {
                   "ComposeServiceBusDispatchMessage": ["SUCCEEDED"]
+                },
+                "runtimeConfiguration": {
                 }
               }
             },
@@ -301,6 +308,8 @@
             },
             "runAfter": {
               "CheckServiceBusDispatchRequired": ["SUCCEEDED"]
+            },
+            "runtimeConfiguration": {
             }
           }
         },
@@ -344,6 +353,8 @@
                 "operationId": "publishEvents",
                 "serviceProviderId": "/serviceProviders/eventGridPublisher"
               }
+            },
+            "runtimeConfiguration": {
             }
           },
           "TerminateOutboundEngineFailure": {

@@ -14,6 +14,24 @@ parameters:
   - name: date
     type: string
     default: ""
+  - name: deployDocuments
+    type: boolean
+    default: true
+  - name: topicsToDeploy
+    type: object
+    default: []
+  - name: cosmosAccountName
+    type: string
+    default: ''
+  - name: cosmosDatabaseName
+    type: string
+    default: ''
+  - name: cosmosPrimaryKeySecretName
+    type: string
+    default: ''
+  - name: keyVaultName
+    type: string
+    default: ''
 
 steps:
   - checkout: self
@@ -48,3 +66,19 @@ steps:
           --template-file "$(Pipeline.Workspace)/functions/_main.bicep" \
           --parameters "$(Pipeline.Workspace)/functions/_main_${{ parameters.environment }}.bicepparam" \
           --resource-group "${{ parameters.azureResourceGroupName }}"
+
+  - ${{ if eq(parameters.deployDocuments, true) }}:
+    - task: AzurePowerShell@5
+      displayName: 'Upload Cosmos interfaces documents'
+      inputs:
+        azureSubscription: ${{ parameters.azureServiceConnection }}
+        ScriptPath: "$(Build.SourcesDirectory)/_scripts/Azure-UploadCosmosDocuments.ps1"
+        ScriptArguments: "-CosmosDbDatabaseName '${{ parameters.cosmosDatabaseName }}' `
+                          -CosmosDbServerName '${{ parameters.cosmosAccountName }}' `
+                          -CosmosDbPrimaryKeySecretName '${{ parameters.cosmosPrimaryKeySecretName }}' `
+                          -KeyVaultName '${{ parameters.keyVaultName }}' `
+                          -DocumentsRootPath '$(Build.SourcesDirectory)/functions/documents' `
+                          -TopicsToDeploy '${{ join(',', parameters.topicsToDeploy) }}' `
+                          -ContainerName 'interfaces' `
+                          -PartitionKeyPropertyName 'domain'"
+        azurePowerShellVersion: LatestVersion
