@@ -37,7 +37,7 @@
             "type": "Compose",
             "description": "Normalizes orchestrator user properties into domain/action/service/version lookup criteria for Cosmos.",
             "inputs": {
-              "domain": "@{if(empty(triggerBody()?['userProperties']?['rcvprn']),toLower(triggerBody()?['userProperties']?['domain']),toLower(triggerBody()?['userProperties']?['rcvprn']))}",
+              "domain": "@{if(empty(triggerBody()?['userProperties']?['rcvprn']),toLower(triggerBody()?['userProperties']?['Domain']),toLower(triggerBody()?['userProperties']?['rcvprn']))}",
               "action": "@{toLower(triggerBody()?['userProperties']?['Action'])}",
               "service": "@{toLower(triggerBody()?['userProperties']?['Service'])}",
               "version": "@{string(triggerBody()?['userProperties']?['Version'])}"
