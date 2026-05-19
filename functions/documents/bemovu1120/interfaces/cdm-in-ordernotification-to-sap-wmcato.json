@@ -1,0 +1,20 @@
+[
+  {
+    "id": "cdm-in-ordernotification-to-sap-wmcato",
+    "active": true,
+    "schemaVersion": "1.0",
+    "name": "cdm-in-ordernotification-to-sap-wmcato",
+    "domain": "movuinbound",
+    "action": "notificationtransformed",
+    "service": "ordercancellationwebhooknotification",
+    "version": "1.0",
+    "flowKey": "cdm-in-ordernotification-to-sap-wmcato",
+    "routing": {
+      "engine": {
+        "label": "sap.outbound.wmcato",
+        "queueName": "lw-sap-engine-outbound",
+        "targetEngine": "sap-engine-outbound"
+      }
+    }
+  }
+]

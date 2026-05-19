@@ -31,11 +31,11 @@ The new flow must:
 - Existing flow keys are in:
   `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Contracts/FlowExecutionKeys.cs`
 - Broader production change scenarios for existing flows are documented in:
-  `docs/FUNCTION_DEVELOPER_GUIDE.md`
+  `_docs/FUNCTION_DEVELOPER_GUIDE.md`
 
 Important:
 
-- `cdm-in-notification-to-sap-wmtoco` already exists. Do not reuse it for the new PIM flow.
+- `cdm-in-ordernotification-to-sap-wmtoco` already exists. Do not reuse it for the new PIM flow.
 - Use a new unique flow key (example: `sap-message-to-pim-product`).
 
 ## 1. Prerequisites (Visual Studio)

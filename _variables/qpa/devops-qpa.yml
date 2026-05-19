@@ -1,7 +1,6 @@
 variables:
   APPINT_APIMSERVICE_RESOURCEGROUP: "rg-appint-qpa-we-infra"
   APPINT_AZURESUBSCRIPTION_NAME: "Puratos Group Integration QPA"
-  APPINT_COMMON_RESOURCEGROUP: "rg-appint-qpa-we-common"
   APPINT_ENVIRONMENT_SHORTNAME: "qpa"
   APPINT_LOCATION_ABREVIATION: "we"
   APPINT_LOCATION_NAME: "westeurope"
@@ -10,3 +9,9 @@ variables:
   APPINT_SERVICECONNECTION_NAME: "PuratosIntegration-QPA-Pipeline"
   APPINT_SERVICECONNECTION_SPN_OBJECTID: "c56f73d2-d883-4df6-a8d9-6d214446d2bc"
   APPINT_SUBSCRIPTION_ID: "3c8c2084-9a93-462b-aa5c-e52ff20db9bc"
+  APPINT_COMMON_RESOURCEGROUP: "rg-appint-qpa-we-common"
+  APPINT_COMMON_XML_APPSERVICEPLAN_NAME: "asp-appint-qpa-we-common03"
+  APPINT_COMMON_COSMOS_ACCOUNTNAME: "cdbs-appint-qpa-we-common"
+  APPINT_COMMON_COSMOS_DATABASENAME: "cdb-appint-qpa-we-common"
+  APPINT_COMMON_COSMOS_PRIMARYKEYSECRETNAME: "CommonFileShareCosmosDbPrimaryKey"
+  APPINT_KEYVAULT_NAME: "kv-app-integration-qpa01"

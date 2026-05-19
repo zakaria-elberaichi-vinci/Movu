@@ -1,0 +1,20 @@
+[
+  {
+    "id": "sap-out-wmcaid01-to-movu-cancel-order-line",
+    "active": true,
+    "schemaVersion": "1.0",
+    "name": "sap-wmcaid01-to-movu-cancel-order-line",
+    "domain": "bemovu1120",
+    "action": "receiveidoc",
+    "service": "wmcaid01",
+    "version": "1.0",
+    "flowKey": "movu-cancel-order-line",
+    "routing": {
+      "engine": {
+        "label": "engine.sap-wmcaid01-to-movu-cancel-order-line",
+        "queueName": "movu-engine-outbound",
+        "targetEngine": "movu-engine-outbound"
+      }
+    }
+  }
+]

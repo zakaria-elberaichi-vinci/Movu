@@ -35,7 +35,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         var action = async () => await executionService.ExecuteAsync(
             new FlowExecutionRequest
             {
-                FlowKey = FlowExecutionKeys.SapOutWmtoid01ToMovuOrder,
+                FlowKey = FlowExecutionKeys.MovuSapOrderToMovuOrder,
                 Input = JsonSerializer.SerializeToElement(new { idocXml })
             },
             CreateMetadata("movu"),
@@ -62,7 +62,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc.xml"),
             CreateMetadata("movu-blob"),
             CancellationToken.None);
 
@@ -80,7 +80,16 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
             ControlRecordTemplateFixture,
             ("DOCNUM", "0000000224041613"),
             ("BETYP", "I"),
-            ("LZNUM", "TO-0002242283"));
+            ("LZNUM", "PO-0009580431"))
+            .Replace("</LZNUM>", """
+</LZNUM>
+      <TANUM>0002560902</TANUM>
+      <E1LTORI>
+        <MATNR>000000000004000671</MATNR>
+        <CHARG>0020134712</CHARG>
+        <NLENR>00154106876200002006</NLENR>
+      </E1LTORI>
+""", StringComparison.Ordinal);
 
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         SeedInputBlob(blobStorageGateway, "idoc.xml", idocXml);
@@ -99,20 +108,28 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         var executionService = ResolveExecutionService(serviceProvider);
 
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc.xml"),
             CreateMetadata("movu-tracked"),
             CancellationToken.None);
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
-        outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder);
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("messageType");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMTORD");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("idocType");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMTOID01");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("RCVPRN");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("sourceSystem");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("sap");
+        outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuSapOrderToMovuOrder);
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("orderId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("I-PO-0009580431");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("orderReference");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("PO-0009580431");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("orderType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("In");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("materialNumber");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("000000000004000671");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5Type").WhoseValue.Should().Be("transferOrderNumber");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("0002560902");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6Type").WhoseValue.Should().Be("handlingUnitId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("00154106876200002006");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId7Type").WhoseValue.Should().Be("batch");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId7").WhoseValue.Should().Be("0020134712");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId8Type").WhoseValue.Should().Be("receiverPartner");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId8").WhoseValue.Should().Be("bemovu1120");
 
         var responseFactory = new FlowResponseFactory();
         var response = responseFactory.CreateSuccess(outcome, CreateMetadata("movu-tracked"));
@@ -148,7 +165,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc.xml"),
             CreateMetadata("movu-post-orderlines"),
             CancellationToken.None);
 
@@ -175,6 +192,97 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         var customProperties = orderLinesPayload.RootElement.GetProperty("storageProfile").GetProperty("customProperties");
         customProperties.GetProperty("Slaving").GetBoolean().Should().BeTrue();
         customProperties.GetProperty("MaxLevel").GetString().Should().Be("3");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Map_First_NonEmpty_MovCrtyp_As_CarrierType()
+    {
+        var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"))
+            .Replace("<MOV_STCAT>CAT1</MOV_STCAT>\r\n          <MOV_CRTYP>EURO</MOV_CRTYP>", "<MOV_STCAT>Allergens</MOV_STCAT>\r\n          <MOV_CPROP>Allergen:coconut</MOV_CPROP>", StringComparison.Ordinal)
+            .Replace("<MOV_CPROP>Slaving:true</MOV_CPROP>", "<MOV_STCAT>Liquids</MOV_STCAT>\r\n          <MOV_CPROP>Slaving:true;MaxLevel:3</MOV_CPROP>\r\n          <MOV_CRTYP>C4</MOV_CRTYP>", StringComparison.Ordinal)
+            .Replace("<MOV_CPROP>MaxLevel:3</MOV_CPROP>", "<MOV_STCAT>Ambient</MOV_STCAT>\r\n          <MOV_CPROP>Priority:High</MOV_CPROP>", StringComparison.Ordinal);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "idoc-crtyp-second-stcat.xml", idocXml);
+
+        string? capturedRequestBody = null;
+        var httpClientFactory = CreateHttpClientFactory(
+            onRequest: (_, requestBody) => capturedRequestBody = requestBody,
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.NotFound, "Fixtures/Outputs/http/movu/not-found.json", "Not Found"),
+                CreateJsonResponse(HttpStatusCode.Created, "Fixtures/Outputs/http/movu/created.json", "Created")
+            ]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = ResolveExecutionService(serviceProvider);
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc-crtyp-second-stcat.xml"),
+            CreateMetadata("movu-crtyp-second-stcat"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<SapOutWmtoid01ToMovuOrderFlowResult>();
+        capturedRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var payloadDocument = JsonDocument.Parse(capturedRequestBody!);
+        var storageProfile = payloadDocument.RootElement
+            .GetProperty("orderLines")[0]
+            .GetProperty("storageProfile");
+
+        storageProfile.GetProperty("carrierType").GetString().Should().Be("C4");
+        storageProfile.GetProperty("categories").EnumerateArray().Select(category => category.GetString()).Should().Equal("Allergens", "Liquids", "Ambient");
+        var customProperties = storageProfile.GetProperty("customProperties");
+        customProperties.GetProperty("Allergen").GetString().Should().Be("coconut");
+        customProperties.GetProperty("Slaving").GetBoolean().Should().BeTrue();
+        customProperties.GetProperty("MaxLevel").GetString().Should().Be("3");
+        customProperties.GetProperty("Priority").GetString().Should().Be("High");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Use_Ablad_As_Barcode_When_SourceStorageType_Is_Mop_For_Inbound_Order()
+    {
+        var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"))
+            .Replace("<NLENR>HU-IN-001</NLENR>", """
+        <NLENR>HU-IN-001</NLENR>
+        <VLPLA>MOVU-PAL</VLPLA>
+        <ABLAD>MOP-ABLOAD-BIN</ABLAD>
+        <VLTYP>MOP</VLTYP>
+        """, StringComparison.Ordinal);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "idoc-mop-ablad.xml", idocXml);
+
+        var requests = new List<(string Method, string Url, string? Body)>();
+        var httpClientFactory = CreateHttpClientFactory(
+            onRequest: (request, requestBody) =>
+            {
+                requests.Add((request.Method.Method, request.RequestUri?.ToString() ?? string.Empty, requestBody));
+            },
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/order-exists.json", "OK"),
+                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/orderlines-created.json", "OK")
+            ]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = ResolveExecutionService(serviceProvider);
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc-mop-ablad.xml"),
+            CreateMetadata("movu-mop-ablad"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<SapOutWmtoid01ToMovuOrderFlowResult>();
+        var orderLinesRequestBody = requests.Single(request => request.Method == "POST").Body;
+        orderLinesRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var orderLinesPayload = JsonDocument.Parse(orderLinesRequestBody!);
+        orderLinesPayload.RootElement.GetProperty("barcodes")[0].GetString().Should().Be("MOP-ABLOAD-BIN");
     }
 
     [Fact]
@@ -206,7 +314,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc-slot-existing-order.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc-slot-existing-order.xml"),
             CreateMetadata("movu-post-orderlines-slot"),
             CancellationToken.None);
 
@@ -248,7 +356,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc.xml"),
             CreateMetadata("movu-post"),
             CancellationToken.None);
 
@@ -292,7 +400,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc-slot-out.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc-slot-out.xml"),
             CreateMetadata("movu-slot-out"),
             CancellationToken.None);
 
@@ -338,7 +446,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc-slot-out-second-zero.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc-slot-out-second-zero.xml"),
             CreateMetadata("movu-slot-out-ten"),
             CancellationToken.None);
 
@@ -384,7 +492,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc-slot-out-zero-zero.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc-slot-out-zero-zero.xml"),
             CreateMetadata("movu-slot-out-zero-zero"),
             CancellationToken.None);
 
@@ -491,7 +599,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc-real-slot.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc-real-slot.xml"),
             CreateMetadata("movu-real-slot"),
             CancellationToken.None);
 
@@ -509,39 +617,39 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
     }
 
     [Fact]
-    public async Task ExecuteAsync_Should_Fail_When_Create_Order_Returns_Conflict()
-    {
-        var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"));
-        var blobStorageGateway = new InMemoryBlobStorageGateway();
-        SeedInputBlob(blobStorageGateway, "idoc.xml", idocXml);
+  public async Task ExecuteAsync_Should_Fail_When_Create_Order_Returns_Conflict()
+{
+    var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"));
+    var blobStorageGateway = new InMemoryBlobStorageGateway();
+    SeedInputBlob(blobStorageGateway, "idoc.xml", idocXml);
 
-        var requests = new List<(string Method, string Url)>();
-        var httpClientFactory = CreateHttpClientFactory(
-            onRequest: (request, _) => requests.Add((request.Method.Method, request.RequestUri?.ToString() ?? string.Empty)),
-            responses:
-            [
-                CreateJsonResponse(HttpStatusCode.NotFound, "Fixtures/Outputs/http/movu/not-found.json", "Not Found"),
-                CreateJsonResponse(HttpStatusCode.Conflict, "Fixtures/Outputs/http/movu/already-exists.json", "Conflict")
-            ]);
+    var requests = new List<(string Method, string Url)>();
+    var httpClientFactory = CreateHttpClientFactory(
+        onRequest: (request, _) => requests.Add((request.Method.Method, request.RequestUri?.ToString() ?? string.Empty)),
+        responses:
+        [
+            CreateJsonResponse(HttpStatusCode.NotFound, "Fixtures/Outputs/http/movu/not-found.json", "Not Found"),
+            CreateJsonResponse(HttpStatusCode.Conflict, "Fixtures/Outputs/http/movu/already-exists.json", "Conflict")
+        ]);
 
-        await using var serviceProvider = TestServiceProviderFactory.Create(
-            blobStorageGateway,
-            httpClientFactory: httpClientFactory);
+    await using var serviceProvider = TestServiceProviderFactory.Create(
+        blobStorageGateway,
+        httpClientFactory: httpClientFactory);
 
-        var executionService = ResolveExecutionService(serviceProvider);
-        var action = async () => await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc.xml"),
-            CreateMetadata("movu-create-conflict"),
-            CancellationToken.None);
+    var executionService = ResolveExecutionService(serviceProvider);
+    var action = async () => await executionService.ExecuteAsync(
+        CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc.xml"),
+        CreateMetadata("movu-create-conflict"),
+        CancellationToken.None);
 
-        var exception = await action.Should().ThrowAsync<FlowExecutionException>();
-        exception.Which.Message.Should().Contain("409");
+    var exception = await action.Should().ThrowAsync<FlowExecutionException>();
+    exception.Which.Message.Should().Contain("409");
 
-        requests.Select(r => r.Method).Should().Equal("GET", "POST");
-        requests.Select(r => r.Url).Should().Equal(
-            $"{MovuOrdersBaseUrl}/I-TO-12345",
-            MovuOrdersBaseUrl);
-    }
+    requests.Select(r => r.Method).Should().Equal("GET", "POST");
+    requests.Select(r => r.Url).Should().Equal(
+        $"{MovuOrdersBaseUrl}/I-TO-12345",
+        MovuOrdersBaseUrl);
+}
 
     [Theory]
     [InlineData("100", true, 100)]
@@ -570,7 +678,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc.xml"),
             CreateMetadata($"movu-quantity-{quantity}"),
             CancellationToken.None);
 
@@ -618,7 +726,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc.xml"),
             CreateMetadata("movu-priority"),
             CancellationToken.None);
 
@@ -632,7 +740,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
     }
 
     [Theory]
-    [InlineData(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder)]
+    [InlineData(FlowExecutionKeys.MovuSapOrderToMovuOrder)]
     [InlineData(FlowExecutionKeys.MovuCancelOrderLine)]
     [InlineData(FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile)]
     [InlineData(FlowExecutionKeys.MovuHandlingUnitsZsaldi)]
@@ -679,7 +787,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         var metadata = CreateMetadata("movu-order-success");
 
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc-success.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc-success.xml"),
             metadata,
             CancellationToken.None);
 
@@ -705,7 +813,16 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
             ControlRecordTemplateFixture,
             ("DOCNUM", "0000000224041613"),
             ("BETYP", "I"),
-            ("LZNUM", "TO-0002242283"));
+            ("LZNUM", "PO-0009580431"))
+            .Replace("</LZNUM>", """
+</LZNUM>
+      <TANUM>0002560902</TANUM>
+      <E1LTORI>
+        <MATNR>000000000004000671</MATNR>
+        <CHARG>0020134712</CHARG>
+        <NLENR>00154106876200002006</NLENR>
+      </E1LTORI>
+""", StringComparison.Ordinal);
 
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         SeedInputBlob(blobStorageGateway, "idoc.xml", idocXml);
@@ -722,7 +839,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         var metadata = CreateMetadata("movu-fail");
 
         var action = async () => await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc.xml"),
             metadata,
             CancellationToken.None);
 
@@ -731,15 +848,23 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
         var response = responseFactory.CreateError(exception.Which, metadata, includeExceptionDetails: false);
 
         response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
-        response.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder);
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("messageType");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMTORD");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("idocType");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMTOID01");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("RCVPRN");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("sourceSystem");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("sap");
+        response.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuSapOrderToMovuOrder);
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("orderId");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("I-PO-0009580431");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("orderReference");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("PO-0009580431");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("orderType");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("In");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("materialNumber");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("000000000004000671");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId5Type").WhoseValue.Should().Be("transferOrderNumber");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("0002560902");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId6Type").WhoseValue.Should().Be("handlingUnitId");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("00154106876200002006");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId7Type").WhoseValue.Should().Be("batch");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId7").WhoseValue.Should().Be("0020134712");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId8Type").WhoseValue.Should().Be("receiverPartner");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId8").WhoseValue.Should().Be("bemovu1120");
         response.Traces.Select(trace => trace.Message).Should().Contain("Serialized Movu order to JSON");
 
         var serialized = JsonSerializer.Serialize(response, MapperJsonSerializer.Options);

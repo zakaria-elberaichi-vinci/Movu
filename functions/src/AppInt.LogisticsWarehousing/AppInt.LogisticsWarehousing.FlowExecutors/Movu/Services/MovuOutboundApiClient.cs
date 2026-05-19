@@ -132,6 +132,8 @@ public sealed class MovuOutboundApiClient : IMovuOutboundApiClient
         if (getResponse.StatusCode == HttpStatusCode.NotFound)
         {
             _logger.LogInformation("Movu order {OrderId} not found, creating order with mapped order lines.", orderId);
+
+            // IMPORTANT: Tests and current Movu contract expect POST /orders (not PUT /orders/{id})
             var postResponse = await SendAsync(httpClient, HttpMethod.Post, ordersBaseUrl, requestBody, cancellationToken);
             if (postResponse.StatusCode is >= HttpStatusCode.OK and < HttpStatusCode.MultipleChoices)
             {

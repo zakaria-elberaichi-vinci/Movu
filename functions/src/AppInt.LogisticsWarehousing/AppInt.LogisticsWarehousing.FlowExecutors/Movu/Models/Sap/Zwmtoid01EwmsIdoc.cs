@@ -88,6 +88,9 @@ public class E1LtorI
     [XmlElement("VLPLA")]
     public string? VlPla { get; set; }
 
+    [XmlElement("ABLAD")]
+    public string? Ablad { get; set; }
+
     [XmlElement("VLTYP")]
     public string? VlTyp { get; set; }
 

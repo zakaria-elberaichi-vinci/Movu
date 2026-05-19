@@ -1,58 +1,79 @@
 # Flow Platform Context (Current Setup)
 
-Detailed developer change scenarios and production playbooks are documented in:
+Detailed production change scenarios are documented in:
 
-- `docs/FUNCTION_DEVELOPER_GUIDE.md`
+- `_docs/FUNCTION_DEVELOPER_GUIDE.md`
 
 ## Runtime Bootstrapping
 
-- `AppInt.LogisticsWarehousing.FunctionApp` is now a thin host bootstrap only.
+- `AppInt.LogisticsWarehousing.FunctionApp` is a thin host bootstrap only.
 - Startup is done via `AddLogisticsWarehousingFlowPlatform()` in:
   - `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FunctionApp/Program.cs`
-- The shared runtime comes from NuGet package:
-  - `AppInt.Common.FlowPlatform` (currently `0.0.2`)
-  - configured in `AppInt.LogisticsWarehousing.FlowExecutors.csproj`
+- Shared runtime is consumed via NuGet package:
+  - `AppInt.Common.FlowPlatform`
 - NuGet sources are configured in:
   - `functions/src/AppInt.LogisticsWarehousing/NuGet.Config`
 
 ## Where Core Flow Logic Lives
 
-- Business handlers remain in:
+- Business handlers:
   - `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Handlers`
-- Shared execution context, contracts and middleware are provided by the FlowPlatform package.
-- Handler registration is assembly-scanned through the FlowPlatform DI extension.
+- Shared execution context, contracts, and middleware come from `AppInt.Common.FlowPlatform`.
+- Handler registration is assembly-scanned via the FlowPlatform DI extension.
+
+## Active Flow Keys
+
+From:
+`functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Contracts/FlowExecutionKeys.cs`
+
+- `movu-notifications-to-cdm`
+- `sap-out-wmtoid01-to-movu-order`
+- `movu-cancel-order-line`
+- `movu-update-handlingunit-storageprofile`
+- `movu-handlingunits-zsaldi`
+- `cdm-in-ordernotification-to-sap-wmtoco`
+- `cdm-in-handlingunitnotification-to-sap-wmtoco`
+- `cdm-in-ordernotification-to-sap-wmcato`
 
 ## Handler Input Typing Status
 
-- `movu-cancel-order-line`: typed XML mapping (`WmcaId01Idoc`) is active.
-- `cdm-in-notification-to-sap-wmtoco`: typed JSON input (`WebhookNotificationEnvelope`).
-- `sap-out-wmtoid01-to-movu-order`: typed XML mapping (`Zwmtoid01EwmsIdoc`) is active.
-- `movu-update-handlingunit-storageprofile`: still `XDocument` input.
-- `movu-handlingunits-zsaldi`: still `XDocument` input.
+All active flows are typed:
+
+- `movu-notifications-to-cdm`: `WebhookNotificationEnvelope` input
+- `sap-out-wmtoid01-to-movu-order`: `Zwmtoid01EwmsIdoc` input
+- `movu-cancel-order-line`: `WmcaId01Idoc` input
+- `movu-update-handlingunit-storageprofile`: `Zwmmbxy01EwmsIdoc` input
+- `movu-handlingunits-zsaldi`: `ZsaldiRequestIdoc` input
+- `cdm-in-ordernotification-to-sap-wmtoco`: `CdmNotificationEnvelope` input
+- `cdm-in-handlingunitnotification-to-sap-wmtoco`: `CdmNotificationEnvelope` input
+- `cdm-in-ordernotification-to-sap-wmcato`: `CdmNotificationEnvelope` input
 
 ## End-to-End Message Path
 
 1. Receiver Logic App accepts partner webhook and stores raw payload in blob.
 2. Receiver publishes normalized route metadata to orchestrator topic.
-3. Orchestrator resolves flow config (Cosmos callback) and dispatches to engine topic.
+3. Orchestrator resolves flow config from Cosmos and dispatches to engine queue.
 4. Engine Logic App calls `POST /api/flows/execute`.
-5. Flow handler runs and may emit follow-up `serviceBusProperties` for Service Bus dispatch.
+5. Flow handler executes typed mapping and emits:
+   - `result`
+   - `trackedProperties`
+   - optional `serviceBusProperties`
+   - `artifactUrls`
 
-## Logic App Naming/Description Conventions (Applied)
+## Logic App Conventions (Current)
 
-- Action names are explicit about intent (parse/compose/validate/dispatch/publish/terminate).
-- Complex `Compose` and `If` actions include short `description` text.
-- In receiver webhook flow:
-  - request normalization is split into two actions:
-    - `ComposeIncomingRequestContext`
-    - `ComposeAvailableWebhookRoutes`
-  - route validation reads from the separate routes compose output.
+- Action names are explicit and functional.
+- Complex compose/condition actions include short descriptions.
+- Receiver request normalization is split into:
+  - `ComposeIncomingRequestContext`
+  - `ComposeAvailableWebhookRoutes`
+- Engine workflows parse function response and set tracked properties from that parsed payload.
 
-## Practical Next Step For Upcoming Handler Refactors
+## Practical Rule For Future Refactors
 
-When migrating remaining handlers to typed mappings, keep:
+When changing handlers:
 
-- `FlowKey`, `DisplayName`, output contract unchanged.
-- trackedProperties keys stable (`BusinessProcessId*`, `flowKey`, `idocNumber` etc.).
-- claim-check conventions unchanged (`blob-filePath`, `blob-fileName`).
-- engine/orchestrator message contract unchanged.
+- keep `flowKey` string stable unless migration is intentional
+- keep tracked property keys stable where monitoring depends on them
+- keep claim-check and artifact behavior deterministic
+- update Cosmos routing when DAS values change

@@ -254,23 +254,6 @@ resource receiverLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
                     }
                   }
                 }
-                TerminateUnknownWebhookRoute: {
-                  type: 'Terminate'
-                  runAfter: {
-                    ReturnRejectedResponse: [
-                      'Succeeded'
-                      'Failed'
-                      'TimedOut'
-                    ]
-                  }
-                  inputs: {
-                    runStatus: 'Failed'
-                    runError: {
-                      code: 'UNKNOWN_WEBHOOK_ROUTE'
-                      message: 'No webhook route is configured for the incoming partner key.'
-                    }
-                  }
-                }
               }
               else: {
                 actions: {

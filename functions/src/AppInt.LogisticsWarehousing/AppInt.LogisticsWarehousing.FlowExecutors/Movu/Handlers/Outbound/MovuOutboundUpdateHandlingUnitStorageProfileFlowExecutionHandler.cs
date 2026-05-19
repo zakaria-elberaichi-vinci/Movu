@@ -6,10 +6,8 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.Common.FlowPlatform.Abstractions;
-using AppInt.Common.FlowPlatform.Interfaces;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 
@@ -18,13 +16,9 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 /// </summary>
 public sealed class MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
-    IBlobStorageGateway blobStorageGateway,
-    IOptions<MapperStorageOptions> storageOptions,
     ILogger<MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHandler> logger)
     : FlowInputHandlerBase<Zwmmbxy01EwmsIdoc, MovuUpdateHandlingUnitStorageProfileFlowResult>
 {
-    private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
-
     public override string FlowKey => FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile;
     public override string DisplayName => "Update Movu Handling Unit Storage Profile";
     public override string Version => "1.0.0";
@@ -43,20 +37,7 @@ public sealed class MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHan
 
         var requestPayload = MovuJsonSerializer.Serialize(updates);
         context.StoreArtifact("mappedHandlingUnitStorageProfileUpdates", requestPayload, "application/json");
-        var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
-            blobStorageGateway,
-            _storageOptions,
-            context,
-            FlowKey,
-            requestedAt,
-            requestPayload,
-            ".json",
-            "application/json",
-            "Sending mapped handling unit storage profile payload to blob storage",
-            "Mapped handling unit storage profile payload written to blob storage",
-            cancellationToken);
-        TraceClaimCheckReference(context, claimCheckReference.FileName, claimCheckFullFilePath);
-        var responses = await ExecutePatchesAsync(updates, requestPayload, claimCheckReference.FileName, claimCheckFullFilePath, context, cancellationToken);
+        var responses = await ExecutePatchesAsync(updates, requestPayload, context, cancellationToken);
         var responsePayload = MovuJsonSerializer.Serialize(responses);
         context.StoreArtifact("movuStorageProfilePatchResponses", responsePayload, "application/json");
 
@@ -74,8 +55,6 @@ public sealed class MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHan
     private async Task<List<HandlingUnitStorageProfilePatchResponse>> ExecutePatchesAsync(
         List<HandlingUnitStorageProfilePatchRequest> updates,
         string requestPayload,
-        string? claimCheckFileName,
-        string claimCheckFullFilePath,
         FlowExecutionContext context,
         CancellationToken cancellationToken)
     {
@@ -84,7 +63,7 @@ public sealed class MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHan
         var responses = new List<HandlingUnitStorageProfilePatchResponse>();
         foreach (var update in updates)
         {
-            var patchResponse = await ExecuteSinglePatchAsync(update, claimCheckFileName, claimCheckFullFilePath, context, cancellationToken);
+            var patchResponse = await ExecuteSinglePatchAsync(update, context, cancellationToken);
             responses.Add(patchResponse);
         }
         return responses;
@@ -92,8 +71,6 @@ public sealed class MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHan
 
     private async Task<HandlingUnitStorageProfilePatchResponse> ExecuteSinglePatchAsync(
         HandlingUnitStorageProfilePatchRequest update,
-        string? claimCheckFileName,
-        string claimCheckFullFilePath,
         FlowExecutionContext context,
         CancellationToken cancellationToken)
     {
@@ -123,15 +100,6 @@ public sealed class MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHan
                 ["handlingUnitId"] = update.HandlingUnitId,
                 ["error"] = exception.Message
             });
-            context.AddTrace("Mapped payload claim-check is available for troubleshooting", level: "Error", data: new Dictionary<string, string>
-            {
-                ["blobFilePath"] = claimCheckFullFilePath,
-                ["blobFileName"] = claimCheckFileName ?? string.Empty
-            });
-            logger.LogError(
-                "Mapped handling unit payload claim-check available for failed patch {HandlingUnitId}: {BlobFilePath}",
-                update.HandlingUnitId,
-                claimCheckFullFilePath);
             throw;
         }
         catch (HttpRequestException exception)
@@ -142,15 +110,6 @@ public sealed class MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHan
                 ["handlingUnitId"] = update.HandlingUnitId,
                 ["error"] = exception.Message
             });
-            context.AddTrace("Mapped payload claim-check is available for troubleshooting", level: "Error", data: new Dictionary<string, string>
-            {
-                ["blobFilePath"] = claimCheckFullFilePath,
-                ["blobFileName"] = claimCheckFileName ?? string.Empty
-            });
-            logger.LogError(
-                "Mapped handling unit payload claim-check available for failed patch {HandlingUnitId}: {BlobFilePath}",
-                update.HandlingUnitId,
-                claimCheckFullFilePath);
             throw;
         }
     }
@@ -161,16 +120,6 @@ public sealed class MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHan
             context,
             response.Exchanges,
             artifactKeyPrefix: handlingUnitArtifactKey);
-    }
-
-    private void TraceClaimCheckReference(FlowExecutionContext context, string? claimCheckFileName, string claimCheckFullFilePath)
-    {
-        context.AddTrace("Mapped payload claim-check reference prepared", data: new Dictionary<string, string>
-        {
-            ["blobFilePath"] = claimCheckFullFilePath,
-            ["blobFileName"] = claimCheckFileName ?? string.Empty
-        });
-        logger.LogInformation("Mapped handling unit payload claim-check reference prepared at {BlobFilePath}", claimCheckFullFilePath);
     }
 
     private static void TraceInputReceived(FlowExecutionContext context) =>
@@ -228,24 +177,45 @@ public sealed class MovuOutboundUpdateHandlingUnitStorageProfileFlowExecutionHan
     private static IReadOnlyDictionary<string, string> ExtractTrackedPropertiesFromIdoc(Zwmmbxy01EwmsIdoc idoc)
     {
         var controlRecord = idoc.ControlRecord;
-        var messageType = MovuFlowHelper.Normalize(controlRecord?.MessageType) ?? string.Empty;
-        var idocType = MovuFlowHelper.Normalize(controlRecord?.IdocType) ?? string.Empty;
-        var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
+        var segments = idoc.Segments ?? [];
+        var eligibleSegments = segments
+            .Where(segment => string.Equals(MovuFlowHelper.Normalize(segment.Shkzg), "S", StringComparison.OrdinalIgnoreCase))
+            .ToList();
+        var eligibleHandlingUnitIds = eligibleSegments
+            .Select(ExtractHandlingUnitId)
+            .Where(value => !string.IsNullOrWhiteSpace(value))
+            .Select(value => value!)
+            .ToList();
+        var uniqueHandlingUnitIds = eligibleHandlingUnitIds
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+        var stockCategories = eligibleSegments
+            .Select(segment => MapQuality(MovuFlowHelper.Normalize(segment.Insmk)))
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["flowKey"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile,
             ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
-            ["BusinessProcessId1Type"] = "messageType",
-            ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessId2Type"] = "idocType",
-            ["BusinessProcessId2"] = idocType,
-            ["BusinessProcessId3Type"] = "RCVPRN",
-            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
-            ["BusinessProcessId4Type"] = "flowKey",
-            ["BusinessProcessId4"] = FlowExecutionKeys.MovuUpdateHandlingUnitStorageProfile,
-            ["BusinessProcessId5Type"] = "sourceSystem",
-            ["BusinessProcessId5"] = "sap"
+            ["BusinessProcessId1Type"] = "segmentCount",
+            ["BusinessProcessId1"] = segments.Count.ToString(CultureInfo.InvariantCulture),
+            ["BusinessProcessId2Type"] = "eligibleUpdateCount",
+            ["BusinessProcessId2"] = eligibleHandlingUnitIds.Count.ToString(CultureInfo.InvariantCulture),
+            ["BusinessProcessId3Type"] = "uniqueHandlingUnitCount",
+            ["BusinessProcessId3"] = uniqueHandlingUnitIds.Count.ToString(CultureInfo.InvariantCulture),
+            ["BusinessProcessId4Type"] = "handlingUnitIds",
+            ["BusinessProcessId4"] = string.Join(",", uniqueHandlingUnitIds),
+            ["BusinessProcessId5Type"] = "stockCategories",
+            ["BusinessProcessId5"] = string.Join(",", stockCategories)
         };
+    }
+
+    private static string? ExtractHandlingUnitId(E1MbxyI segment)
+    {
+        return MovuFlowHelper.FirstNonEmpty(
+            MovuFlowHelper.Normalize(segment.Z1MbxyI?.ExIdv),
+            MovuFlowHelper.Normalize(segment.ExIdv));
     }
 
     private sealed class HandlingUnitStorageProfilePatchRequest

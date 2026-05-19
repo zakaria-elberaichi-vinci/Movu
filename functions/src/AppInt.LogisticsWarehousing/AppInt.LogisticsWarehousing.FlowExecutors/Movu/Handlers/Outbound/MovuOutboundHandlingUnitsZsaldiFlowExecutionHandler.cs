@@ -186,29 +186,18 @@ public sealed class MovuOutboundHandlingUnitsZsaldiFlowExecutionHandler(
     private static IReadOnlyDictionary<string, string> BuildTrackedProperties(ZsaldiRequestIdoc idoc, string? handlingUnitId, string queryMode)
     {
         var controlRecord = idoc.ControlRecord;
-        var messageType = MovuFlowHelper.Normalize(controlRecord?.MessageType) ?? MessageType;
-        var idocType = MovuFlowHelper.Normalize(controlRecord?.IdocType) ?? string.Empty;
-        var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
         var idocNumber = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty;
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["flowKey"] = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
             ["idocNumber"] = idocNumber,
-            ["BusinessProcessId1Type"] = "messageType",
-            ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessId2Type"] = "idocType",
-            ["BusinessProcessId2"] = idocType,
-            ["BusinessProcessId3Type"] = "RCVPRN",
-            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
-            ["BusinessProcessId4Type"] = "flowKey",
-            ["BusinessProcessId4"] = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
-            ["BusinessProcessId5Type"] = "queryMode",
-            ["BusinessProcessId5"] = queryMode,
-            ["BusinessProcessId6Type"] = "handlingUnitId",
-            ["BusinessProcessId6"] = handlingUnitId ?? string.Empty,
-            ["BusinessProcessId7Type"] = "sourceSystem",
-            ["BusinessProcessId7"] = "sap"
+            ["BusinessProcessId1Type"] = "queryMode",
+            ["BusinessProcessId1"] = queryMode,
+            ["BusinessProcessId2Type"] = "handlingUnitId",
+            ["BusinessProcessId2"] = string.Equals(queryMode, "single", StringComparison.OrdinalIgnoreCase)
+                ? handlingUnitId ?? string.Empty
+                : string.Empty
         };
     }
 
@@ -354,13 +343,15 @@ public sealed class MovuOutboundHandlingUnitsZsaldiFlowExecutionHandler(
     {
         var serializer = new XmlSerializer(typeof(ZsaldiSendIdoc));
         var namespaces = new XmlSerializerNamespaces();
-        namespaces.Add(string.Empty, ZsaldiSendIdoc.SendNamespace);
+        namespaces.Add("ns0", ZsaldiSendIdoc.SendNamespace);
+        namespaces.Add("ns1", ZsaldiSendIdoc.TypesNamespace);
+        namespaces.Add("ns2", ZsaldiSendIdoc.CommonNamespace);
 
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
         using var xmlWriter = XmlWriter.Create(writer, new XmlWriterSettings
         {
             OmitXmlDeclaration = true,
-            Indent = false
+            Indent = true
         });
         serializer.Serialize(xmlWriter, idoc, namespaces);
         return writer.ToString();

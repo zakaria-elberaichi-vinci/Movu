@@ -1,0 +1,20 @@
+[
+  {
+    "id": "sap-out-wmtoid01-to-movu-order",
+    "active": true,
+    "schemaVersion": "1.0",
+    "name": "sap-wmtoid01-to-movu-order",
+    "domain": "bemovu1120",
+    "action": "receiveidoc",
+    "service": "wmtoid01",
+    "version": "1.0",
+    "flowKey": "sap-out-wmtoid01-to-movu-order",
+    "routing": {
+      "engine": {
+        "label": "engine.sap-wmtoid01-to-movu-order",
+        "queueName": "movu-engine-outbound",
+        "targetEngine": "movu-engine-outbound"
+      }
+    }
+  }
+]
