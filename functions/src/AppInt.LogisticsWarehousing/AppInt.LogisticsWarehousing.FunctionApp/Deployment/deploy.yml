@@ -93,7 +93,7 @@ stages:
   - stage: QPA
     displayName: "🎯 QPA"
     dependsOn: DEV
-    condition: succeeded('Build')
+    condition: and(succeeded('Build'), eq(variables['Build.SourceBranch'], 'refs/heads/qpa'))
     variables:
       - template: ../../../../../_variables/qpa/devops-qpa.yml
     jobs:
