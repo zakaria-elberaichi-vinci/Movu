@@ -343,13 +343,15 @@ public sealed class MovuOutboundHandlingUnitsZsaldiFlowExecutionHandler(
     {
         var serializer = new XmlSerializer(typeof(ZsaldiSendIdoc));
         var namespaces = new XmlSerializerNamespaces();
-        namespaces.Add(string.Empty, ZsaldiSendIdoc.SendNamespace);
+        namespaces.Add("ns0", ZsaldiSendIdoc.SendNamespace);
+        namespaces.Add("ns1", ZsaldiSendIdoc.TypesNamespace);
+        namespaces.Add("ns2", ZsaldiSendIdoc.CommonNamespace);
 
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
         using var xmlWriter = XmlWriter.Create(writer, new XmlWriterSettings
         {
             OmitXmlDeclaration = true,
-            Indent = false
+            Indent = true
         });
         serializer.Serialize(xmlWriter, idoc, namespaces);
         return writer.ToString();

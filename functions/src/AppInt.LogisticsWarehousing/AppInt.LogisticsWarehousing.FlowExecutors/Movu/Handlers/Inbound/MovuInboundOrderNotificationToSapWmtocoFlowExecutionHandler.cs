@@ -315,13 +315,15 @@ public sealed class MovuInboundOrderNotificationToSapWmtocoFlowExecutionHandler(
     {
         var serializer = new XmlSerializer(typeof(WmtocoSendIdoc));
         var namespaces = new XmlSerializerNamespaces();
-        namespaces.Add(string.Empty, WmtocoSendIdoc.SendNamespace);
+        namespaces.Add("ns0", WmtocoSendIdoc.SendNamespace);
+        namespaces.Add("ns1", WmtocoSendIdoc.TypesNamespace);
+        namespaces.Add("ns2", WmtocoSendIdoc.CommonNamespace);
 
         using var writer = new StringWriter(CultureInfo.InvariantCulture);
         using var xmlWriter = XmlWriter.Create(writer, new XmlWriterSettings
         {
             OmitXmlDeclaration = true,
-            Indent = false
+            Indent = true
         });
         serializer.Serialize(xmlWriter, idoc, namespaces);
         return writer.ToString();

@@ -57,6 +57,30 @@ public sealed class FlowExecutionServiceMovuCdmNotificationTests : FlowExecution
         var result = outcome.Result.Should().BeOfType<MovuWmcaToSapWmcaFlowResult>().Subject;
         result.Success.Should().BeTrue();
         result.NotificationType.Should().Be("OrderLineCancelled");
+        var writtenBlob = blobStorageGateway.GetText(new BlobStorageReference
+        {
+            AccountName = ClaimCheckStorageAccountName,
+            FullFilePath = result.Content.BlobFilePath
+        });
+        var xml = XDocument.Parse(writtenBlob);
+        var sendNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMCAID01//750/Send");
+        var typesNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMCAID01//750");
+        var commonNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/");
+        var idocData = xml.Root?.Element(sendNs + "idocData");
+        var controlRecord = idocData?.Element(typesNs + "EDI_DC40");
+        var cancellationHeader = idocData?.Element(typesNs + "E1LTCAH");
+        var cancellationItem = cancellationHeader?.Element(typesNs + "E1LTCAI");
+
+        xml.Root?.Name.Should().Be(sendNs + "Send");
+        controlRecord.Should().NotBeNull();
+        controlRecord!.Element(commonNs + "IDOCTYP")?.Value.Should().Be("WMCAID01");
+        controlRecord.Element(commonNs + "MESTYP")?.Value.Should().Be("WMCATO");
+        cancellationHeader.Should().NotBeNull();
+        cancellationHeader!.Element(typesNs + "LGNUM")?.Value.Should().Be("112");
+        cancellationHeader.Element(typesNs + "TANUM")?.Value.Should().Be("9902560904");
+        cancellationHeader.Element(typesNs + "CANCL")?.Value.Should().Be("X");
+        cancellationItem.Should().NotBeNull();
+        cancellationItem!.Element(typesNs + "TAPOS")?.Value.Should().Be("0001");
         outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuOrderNotificationToSapWmcato);
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("notificationType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("OrderLineCancelled");
