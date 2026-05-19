@@ -18,7 +18,7 @@ public sealed class WmcaSendIdocData
     [XmlElement("EDI_DC40", Namespace = WmcaSendIdoc.TypesNamespace)]
     public WmcaSendControlRecord ControlRecord { get; set; } = new();
 
-    [XmlElement("E1LTCAH", Namespace = WmcaSendIdoc.TypesNamespace)]
+    [XmlElement("E2LTCAH001", Namespace = WmcaSendIdoc.TypesNamespace)]
     public WmcaSendCancellationHeaderSegment Header { get; set; } = new();
 }
 
@@ -81,7 +81,7 @@ public sealed class WmcaSendCancellationHeaderSegment
     [XmlElement("CANCL", Namespace = WmcaSendIdoc.TypesNamespace)]
     public string CancellationConfirmed { get; set; } = string.Empty;
 
-    [XmlElement("E1LTCAI", Namespace = WmcaSendIdoc.TypesNamespace)]
+    [XmlElement("E2LTCAI001", Namespace = WmcaSendIdoc.TypesNamespace)]
     public WmcaSendCancellationItemSegment Item { get; set; } = new();
 }
 

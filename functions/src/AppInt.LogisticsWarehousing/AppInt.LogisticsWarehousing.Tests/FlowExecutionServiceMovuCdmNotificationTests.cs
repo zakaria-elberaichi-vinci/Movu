@@ -68,8 +68,8 @@ public sealed class FlowExecutionServiceMovuCdmNotificationTests : FlowExecution
         var commonNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/Common/");
         var idocData = xml.Root?.Element(sendNs + "idocData");
         var controlRecord = idocData?.Element(typesNs + "EDI_DC40");
-        var cancellationHeader = idocData?.Element(typesNs + "E1LTCAH");
-        var cancellationItem = cancellationHeader?.Element(typesNs + "E1LTCAI");
+        var cancellationHeader = idocData?.Element(typesNs + "E2LTCAH001");
+        var cancellationItem = cancellationHeader?.Element(typesNs + "E2LTCAI001");
 
         xml.Root?.Name.Should().Be(sendNs + "Send");
         controlRecord.Should().NotBeNull();
