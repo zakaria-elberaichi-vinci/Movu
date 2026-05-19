@@ -400,7 +400,9 @@ public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
         var quantity = NumericParsingHelper.ParseNullableIntInvariant(vsola);
         if (!string.IsNullOrEmpty(vsola) && quantity is null)
             logger.LogWarning("Skipping non-integer VSOLA value '{Vsola}' for Movu storageProfile.quantity", vsola);
-        var crtyp = MovuFlowHelper.Normalize(line.Z1MovuStcat?.FirstOrDefault()?.MovCrtyp);
+        var crtyp = line.Z1MovuStcat?
+            .Select(entry => MovuFlowHelper.Normalize(entry.MovCrtyp))
+            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
         var dimensions = BuildDimensions(line, len, wid, hei);
         var bestBefore = ParseBestBefore(line);
         var customProps = BuildStorageCustomProperties(line);
