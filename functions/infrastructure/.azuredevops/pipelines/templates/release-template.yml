@@ -14,9 +14,6 @@ parameters:
   - name: date
     type: string
     default: ""
-  - name: deployContainers
-    type: boolean
-    default: true
   - name: deployDocuments
     type: boolean
     default: true
