@@ -178,6 +178,97 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
     }
 
     [Fact]
+    public async Task ExecuteAsync_Should_Map_First_NonEmpty_MovCrtyp_As_CarrierType()
+    {
+        var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"))
+            .Replace("<MOV_STCAT>CAT1</MOV_STCAT>\r\n          <MOV_CRTYP>EURO</MOV_CRTYP>", "<MOV_STCAT>Allergens</MOV_STCAT>\r\n          <MOV_CPROP>Allergen:coconut</MOV_CPROP>", StringComparison.Ordinal)
+            .Replace("<MOV_CPROP>Slaving:true</MOV_CPROP>", "<MOV_STCAT>Liquids</MOV_STCAT>\r\n          <MOV_CPROP>Slaving:true;MaxLevel:3</MOV_CPROP>\r\n          <MOV_CRTYP>C4</MOV_CRTYP>", StringComparison.Ordinal)
+            .Replace("<MOV_CPROP>MaxLevel:3</MOV_CPROP>", "<MOV_STCAT>Ambient</MOV_STCAT>\r\n          <MOV_CPROP>Priority:High</MOV_CPROP>", StringComparison.Ordinal);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "idoc-crtyp-second-stcat.xml", idocXml);
+
+        string? capturedRequestBody = null;
+        var httpClientFactory = CreateHttpClientFactory(
+            onRequest: (_, requestBody) => capturedRequestBody = requestBody,
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.NotFound, "Fixtures/Outputs/http/movu/not-found.json", "Not Found"),
+                CreateJsonResponse(HttpStatusCode.Created, "Fixtures/Outputs/http/movu/created.json", "Created")
+            ]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = ResolveExecutionService(serviceProvider);
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc-crtyp-second-stcat.xml"),
+            CreateMetadata("movu-crtyp-second-stcat"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<SapOutWmtoid01ToMovuOrderFlowResult>();
+        capturedRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var payloadDocument = JsonDocument.Parse(capturedRequestBody!);
+        var storageProfile = payloadDocument.RootElement
+            .GetProperty("orderLines")[0]
+            .GetProperty("storageProfile");
+
+        storageProfile.GetProperty("carrierType").GetString().Should().Be("C4");
+        storageProfile.GetProperty("categories").EnumerateArray().Select(category => category.GetString()).Should().Equal("Allergens", "Liquids", "Ambient");
+        var customProperties = storageProfile.GetProperty("customProperties");
+        customProperties.GetProperty("Allergen").GetString().Should().Be("coconut");
+        customProperties.GetProperty("Slaving").GetBoolean().Should().BeTrue();
+        customProperties.GetProperty("MaxLevel").GetString().Should().Be("3");
+        customProperties.GetProperty("Priority").GetString().Should().Be("High");
+    }
+
+    [Fact]
+    public async Task ExecuteAsync_Should_Use_Ablad_As_Barcode_When_SourceStorageType_Is_Mop_For_Inbound_Order()
+    {
+        var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"))
+            .Replace("<NLENR>HU-IN-001</NLENR>", """
+        <NLENR>HU-IN-001</NLENR>
+        <VLPLA>MOVU-PAL</VLPLA>
+        <ABLAD>MOP-ABLOAD-BIN</ABLAD>
+        <VLTYP>MOP</VLTYP>
+        """, StringComparison.Ordinal);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "idoc-mop-ablad.xml", idocXml);
+
+        var requests = new List<(string Method, string Url, string? Body)>();
+        var httpClientFactory = CreateHttpClientFactory(
+            onRequest: (request, requestBody) =>
+            {
+                requests.Add((request.Method.Method, request.RequestUri?.ToString() ?? string.Empty, requestBody));
+            },
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/order-exists.json", "OK"),
+                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/orderlines-created.json", "OK")
+            ]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = ResolveExecutionService(serviceProvider);
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc-mop-ablad.xml"),
+            CreateMetadata("movu-mop-ablad"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<SapOutWmtoid01ToMovuOrderFlowResult>();
+        var orderLinesRequestBody = requests.Single(request => request.Method == "POST").Body;
+        orderLinesRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var orderLinesPayload = JsonDocument.Parse(orderLinesRequestBody!);
+        orderLinesPayload.RootElement.GetProperty("barcodes")[0].GetString().Should().Be("MOP-ABLOAD-BIN");
+    }
+
+    [Fact]
     public async Task ExecuteAsync_Should_Include_Slot_In_OrderLines_Post_When_Movu_Order_Already_Exists()
     {
         var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"))

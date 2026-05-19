@@ -154,13 +154,13 @@ public static class MovuFlowHelper
                 sequence,
                 exchange.Method,
                 exchange.Url,
-                exchange.RequestBody);
+                ToArtifactBody(exchange.RequestBody));
 
             var responseArtifact = new MovuApiResponseArtifact(
                 sequence,
                 exchange.StatusCode,
                 exchange.ReasonPhrase,
-                exchange.ResponseBody);
+                ToArtifactBody(exchange.ResponseBody));
 
             context.StoreArtifact(
                 $"{requestArtifactPrefix}_{artifactSuffix}",
@@ -172,6 +172,17 @@ public static class MovuFlowHelper
                 JsonSerializer.Serialize(responseArtifact),
                 "application/json");
         }
+    }
+
+    private static object? ToArtifactBody(string? body)
+    {
+        var jsonBody = TryParseJsonElement(body);
+        if (jsonBody is not null)
+        {
+            return jsonBody.Value;
+        }
+
+        return string.IsNullOrWhiteSpace(body) ? null : body;
     }
 
     public static async Task<(BlobStorageReference Reference, string FullFilePath)> UploadMappedPayloadClaimCheckAsync(

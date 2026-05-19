@@ -250,8 +250,7 @@ public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
     private static string? ResolveTerminal(E1Ltorh header)
     {
         var refnr = MovuFlowHelper.Normalize(header.RefNr);
-        var lznu = MovuFlowHelper.Normalize(header.LzNum);
-        return !string.IsNullOrEmpty(refnr) ? refnr : lznu;
+        return !string.IsNullOrEmpty(refnr) ? refnr : null;
     }
 
     private int? ResolvePriority(E1Ltorh header, string? dueValue, string? orderId)
@@ -300,7 +299,8 @@ public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
         }
 
         var sourceStorageType = MovuFlowHelper.Normalize(line.VlTyp);
-        var sourceStorageBin = MovuFlowHelper.Normalize(line.VlPla);
+        // var sourceStorageBin = MovuFlowHelper.Normalize(line.VlPla);
+        var sourceStorageBin = MovuFlowHelper.Normalize(line.Ablad);
 
         if (string.Equals(sourceStorageType, "MOP", StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrWhiteSpace(sourceStorageBin))
@@ -400,7 +400,9 @@ public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
         var quantity = NumericParsingHelper.ParseNullableIntInvariant(vsola);
         if (!string.IsNullOrEmpty(vsola) && quantity is null)
             logger.LogWarning("Skipping non-integer VSOLA value '{Vsola}' for Movu storageProfile.quantity", vsola);
-        var crtyp = MovuFlowHelper.Normalize(line.Z1MovuStcat?.FirstOrDefault()?.MovCrtyp);
+        var crtyp = line.Z1MovuStcat?
+            .Select(entry => MovuFlowHelper.Normalize(entry.MovCrtyp))
+            .FirstOrDefault(value => !string.IsNullOrWhiteSpace(value));
         var dimensions = BuildDimensions(line, len, wid, hei);
         var bestBefore = ParseBestBefore(line);
         var customProps = BuildStorageCustomProperties(line);
