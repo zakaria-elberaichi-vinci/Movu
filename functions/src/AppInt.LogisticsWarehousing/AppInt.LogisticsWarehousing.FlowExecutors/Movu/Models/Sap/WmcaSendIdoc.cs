@@ -81,7 +81,7 @@ public sealed class WmcaSendCancellationHeaderSegment
     [XmlElement("CANCL", Namespace = WmcaSendIdoc.TypesNamespace)]
     public string CancellationConfirmed { get; set; } = string.Empty;
 
-    [XmlElement("E2LTCAI001", Namespace = WmcaSendIdoc.TypesNamespace)]
+    [XmlElement("E2LTCAI", Namespace = WmcaSendIdoc.TypesNamespace)]
     public WmcaSendCancellationItemSegment Item { get; set; } = new();
 }
 
