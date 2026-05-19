@@ -299,7 +299,8 @@ public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
         }
 
         var sourceStorageType = MovuFlowHelper.Normalize(line.VlTyp);
-        var sourceStorageBin = MovuFlowHelper.Normalize(line.VlPla);
+        // var sourceStorageBin = MovuFlowHelper.Normalize(line.VlPla);
+        var sourceStorageBin = MovuFlowHelper.Normalize(line.Ablad);
 
         if (string.Equals(sourceStorageType, "MOP", StringComparison.OrdinalIgnoreCase) &&
             !string.IsNullOrWhiteSpace(sourceStorageBin))

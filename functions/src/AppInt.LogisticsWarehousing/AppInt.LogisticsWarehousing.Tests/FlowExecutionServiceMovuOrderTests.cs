@@ -178,6 +178,50 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
     }
 
     [Fact]
+    public async Task ExecuteAsync_Should_Use_Ablad_As_Barcode_When_SourceStorageType_Is_Mop_For_Inbound_Order()
+    {
+        var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"))
+            .Replace("<NLENR>HU-IN-001</NLENR>", """
+        <NLENR>HU-IN-001</NLENR>
+        <VLPLA>MOVU-PAL</VLPLA>
+        <ABLAD>MOP-ABLOAD-BIN</ABLAD>
+        <VLTYP>MOP</VLTYP>
+        """, StringComparison.Ordinal);
+
+        var blobStorageGateway = new InMemoryBlobStorageGateway();
+        SeedInputBlob(blobStorageGateway, "idoc-mop-ablad.xml", idocXml);
+
+        var requests = new List<(string Method, string Url, string? Body)>();
+        var httpClientFactory = CreateHttpClientFactory(
+            onRequest: (request, requestBody) =>
+            {
+                requests.Add((request.Method.Method, request.RequestUri?.ToString() ?? string.Empty, requestBody));
+            },
+            responses:
+            [
+                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/order-exists.json", "OK"),
+                CreateJsonResponse(HttpStatusCode.OK, "Fixtures/Outputs/http/movu/orderlines-created.json", "OK")
+            ]);
+
+        await using var serviceProvider = TestServiceProviderFactory.Create(
+            blobStorageGateway,
+            httpClientFactory: httpClientFactory);
+
+        var executionService = ResolveExecutionService(serviceProvider);
+        var outcome = await executionService.ExecuteAsync(
+            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc-mop-ablad.xml"),
+            CreateMetadata("movu-mop-ablad"),
+            CancellationToken.None);
+
+        outcome.Result.Should().BeOfType<SapOutWmtoid01ToMovuOrderFlowResult>();
+        var orderLinesRequestBody = requests.Single(request => request.Method == "POST").Body;
+        orderLinesRequestBody.Should().NotBeNullOrWhiteSpace();
+
+        using var orderLinesPayload = JsonDocument.Parse(orderLinesRequestBody!);
+        orderLinesPayload.RootElement.GetProperty("barcodes")[0].GetString().Should().Be("MOP-ABLOAD-BIN");
+    }
+
+    [Fact]
     public async Task ExecuteAsync_Should_Include_Slot_In_OrderLines_Post_When_Movu_Order_Already_Exists()
     {
         var idocXml = FixtureTemplateRenderer.Render(QuantityTemplateFixture, ("QUANTITY", "100"))
