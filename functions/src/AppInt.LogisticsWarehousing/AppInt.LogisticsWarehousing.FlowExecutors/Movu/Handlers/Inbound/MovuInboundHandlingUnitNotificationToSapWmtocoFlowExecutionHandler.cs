@@ -30,6 +30,7 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
         YesFlag = "X",
         DiscardDestinationBin = "MOVUDISCAR",
         PendingCorrelation = "PENDING_CORRELATION";
+    private const int MaxSapHandlingUnitIdLength = 20;
 
     private const string HandlingUnitDiscardedNotificationType = "HandlingUnitDiscarded";
     private const string SenderPartnerType = "LS", SenderPartnerName = "BEMOVU1120", MessageType = "WMTOCO", BasicType = "WMTCID03";
@@ -191,17 +192,7 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
         }
 
         var payloadId = notification.Payload.Id.NormalizeWhitespace();
-        var order = notification.Payload.Order.NormalizeWhitespace();
-        var handlingUnitId = notification.Payload.HandlingUnitId.NormalizeWhitespace();
-
-        
-        if (!order.StartsWith("I-", StringComparison.OrdinalIgnoreCase))
-        {
-            throw new InvalidOperationException(
-                $"For notificationType '{HandlingUnitDiscardedNotificationType}' we expect payload.order to be type 'In' starting with 'I-'. Actual payload.order: '{order}'.");
-        }
-
-        var referenceMessage = MovuFlowHelper.FirstNonEmpty(notification.NotificationId, notification.NotificationsId, payloadId, handlingUnitId) ?? string.Empty;
+        var referenceMessage = MovuFlowHelper.FirstNonEmpty(notification.NotificationId, notification.NotificationsId, payloadId) ?? string.Empty;
         var messageTimestamp = ParseTimestampOrUtcNow(notification.TimeStamp.NormalizeWhitespace());
 
         return TryMapInboundDiscardNotification(payloadId, messageTimestamp, referenceMessage, context, out idocData);
@@ -224,8 +215,7 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
             return false;
         }
 
-        //remove 'TO-' if present
-        lenum = NormalizeOutboundTransferOrderNumber(lenum);
+        lenum = TruncateSapHandlingUnitId(RemoveToPrefix(lenum));
 
         idocData = new WmtocoSendIdocData
         {
@@ -287,10 +277,19 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
 
     private static DateTimeOffset ParseTimestampOrUtcNow(string? value) => DateTimeOffset.TryParse(value, out var parsed) ? parsed : DateTimeOffset.UtcNow;
 
-    private static string NormalizeOutboundTransferOrderNumber(string transferOrderNumber)
+    private static string TruncateSapHandlingUnitId(string handlingUnitId)
     {
-        var trimmed = transferOrderNumber.Trim();
+        var trimmed = handlingUnitId.Trim();
+        return trimmed.Length <= MaxSapHandlingUnitIdLength
+            ? trimmed
+            : trimmed[..MaxSapHandlingUnitIdLength];
+    }
+
+    private static string RemoveToPrefix(string value)
+    {
+        var trimmed = value.Trim();
         if (!trimmed.StartsWith("TO", StringComparison.OrdinalIgnoreCase)) return trimmed;
+
         var normalized = trimmed[2..].TrimStart('-', '_', '/', ' ');
         return string.IsNullOrWhiteSpace(normalized) ? trimmed : normalized;
     }

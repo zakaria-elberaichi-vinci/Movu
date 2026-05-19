@@ -3,6 +3,7 @@ using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.LogisticsWarehousing.Tests.Support;
 using FluentAssertions;
+using System.Xml.Linq;
 
 namespace AppInt.LogisticsWarehousing.Tests;
 
@@ -80,11 +81,9 @@ public sealed class FlowExecutionServiceMovuCdmNotificationTests : FlowExecution
                 "notificationType": "HandlingUnitDiscarded",
                 "notificationId": "notif-discarded-001",
                 "timeStamp": "2026-05-19T11:27:10.8885643+00:00",
-                "contextType": "HandlingUnit",
+                "contextType": "Load",
                 "payload": {
-                  "id": "HU-9902560904",
-                  "order": "I-PO-4103106471",
-                  "handlingUnitId": "00154106876200001993"
+                  "id": "TO-hu-zodk2ac1pvxuytib3qfwo"
                 }
               },
               "versionId": "1",
@@ -117,12 +116,29 @@ public sealed class FlowExecutionServiceMovuCdmNotificationTests : FlowExecution
         var result = outcome.Result.Should().BeOfType<MovuWmtocoToSapWmtocoFlowResult>().Subject;
         result.Success.Should().BeTrue();
         result.NotificationType.Should().Be("HandlingUnitDiscarded");
+        var writtenBlob = blobStorageGateway.GetText(new BlobStorageReference
+        {
+            AccountName = ClaimCheckStorageAccountName,
+            FullFilePath = result.Content.BlobFilePath
+        });
+        var xml = XDocument.Parse(writtenBlob);
+        var sendNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Idoc/3/WMTCID03//750/Send");
+        var typesNs = XNamespace.Get("http://Microsoft.LobServices.Sap/2007/03/Types/Idoc/3/WMTCID03//750");
+        var inboundStorageUnit = xml.Root?
+            .Element(sendNs + "idocData")?
+            .Element(typesNs + "E2LTCOX002");
+
+        inboundStorageUnit.Should().NotBeNull();
+        inboundStorageUnit!.Element(typesNs + "LGNUM")?.Value.Should().Be("112");
+        inboundStorageUnit.Element(typesNs + "LENUM")?.Value.Should().Be("hu-zodk2ac1pvxuytib3");
+        inboundStorageUnit.Element(typesNs + "SQUIT")?.Value.Should().Be("X");
+        inboundStorageUnit.Element(typesNs + "NLPLA")?.Value.Should().Be("MOVUDISCAR");
         outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuHandlingUnitNotificationToSapWmtoco);
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("notificationType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("HandlingUnitDiscarded");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("notificationId");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("notif-discarded-001");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("payloadId");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("HU-9902560904");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("TO-hu-zodk2ac1pvxuytib3qfwo");
     }
 }
