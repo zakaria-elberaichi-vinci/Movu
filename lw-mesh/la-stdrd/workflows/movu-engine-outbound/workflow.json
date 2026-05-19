@@ -262,9 +262,6 @@
                   "ComposeServiceBusDispatchMessage": ["SUCCEEDED"]
                 },
                 "runtimeConfiguration": {
-                  "retryPolicy": {
-                    "type": "None"
-                  }
                 }
               }
             },
@@ -313,9 +310,6 @@
               "CheckServiceBusDispatchRequired": ["SUCCEEDED"]
             },
             "runtimeConfiguration": {
-              "retryPolicy": {
-                "type": "None"
-              }
             }
           }
         },
@@ -361,9 +355,6 @@
               }
             },
             "runtimeConfiguration": {
-              "retryPolicy": {
-                "type": "None"
-              }
             }
           },
           "TerminateOutboundEngineFailure": {

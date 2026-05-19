@@ -244,9 +244,6 @@
                   "ComposeRoutedOrchestratorMessage": ["SUCCEEDED"]
                 },
                 "runtimeConfiguration": {
-                  "retryPolicy": {
-                    "type": "None"
-                  }
                 }
               }
             },
@@ -292,9 +289,6 @@
               "ForEachRoutedDispatches": ["SUCCEEDED"]
             },
             "runtimeConfiguration": {
-              "retryPolicy": {
-                "type": "None"
-              }
             }
           }
         },
@@ -340,9 +334,6 @@
               }
             },
             "runtimeConfiguration": {
-              "retryPolicy": {
-                "type": "None"
-              }
             }
           },
           "TerminateInboundEngineFailure": {
