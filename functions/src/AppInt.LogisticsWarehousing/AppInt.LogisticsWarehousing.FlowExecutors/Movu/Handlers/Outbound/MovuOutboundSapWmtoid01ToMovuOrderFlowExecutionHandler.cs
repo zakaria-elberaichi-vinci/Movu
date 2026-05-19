@@ -14,7 +14,6 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 
 /// <summary>
 /// Flow execution handler that maps SAP ZWMTOID01_EWMS IDOC to Movu order format and sends it to the Movu outbound API.
-/// Based on: movu/la-stdrd/workflows/Artifacts/Maps/DataMapIdOrderLines.xslt
 /// </summary>
 public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
@@ -160,21 +159,32 @@ public sealed class MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler(
     private static IReadOnlyDictionary<string, string> ExtractTrackedPropertiesFromIdoc(Zwmtoid01EwmsIdoc idoc)
     {
         var controlRecord = idoc.ControlRecord;
-        var messageType = MovuFlowHelper.Normalize(controlRecord?.MessageType) ?? string.Empty;
-        var idocType = MovuFlowHelper.Normalize(controlRecord?.IdocType) ?? string.Empty;
+        var header = idoc.Header;
+        var firstLine = header?.OrderLines?.FirstOrDefault();
         var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
+        var orderType = header is null ? string.Empty : DetermineOrderType(header);
+        var handlingUnitId = firstLine is null ? string.Empty : ResolveHandlingUnitId(firstLine, orderType) ?? string.Empty;
+
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["flowKey"] = FlowExecutionKeys.MovuSapOrderToMovuOrder,
             ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
-            ["BusinessProcessId1Type"] = "messageType",
-            ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessId2Type"] = "idocType",
-            ["BusinessProcessId2"] = idocType,
-            ["BusinessProcessId3Type"] = "RCVPRN",
-            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
-            ["BusinessProcessId4Type"] = "sourceSystem",
-            ["BusinessProcessId4"] = "sap"
+            ["BusinessProcessId1Type"] = "orderId",
+            ["BusinessProcessId1"] = header is null ? string.Empty : BuildOrderId(header) ?? string.Empty,
+            ["BusinessProcessId2Type"] = "orderReference",
+            ["BusinessProcessId2"] = MovuFlowHelper.Normalize(header?.LzNum) ?? string.Empty,
+            ["BusinessProcessId3Type"] = "orderType",
+            ["BusinessProcessId3"] = orderType,
+            ["BusinessProcessId4Type"] = "materialNumber",
+            ["BusinessProcessId4"] = MovuFlowHelper.Normalize(firstLine?.MatNr) ?? string.Empty,
+            ["BusinessProcessId5Type"] = "transferOrderNumber",
+            ["BusinessProcessId5"] = MovuFlowHelper.Normalize(header?.TaNum) ?? string.Empty,
+            ["BusinessProcessId6Type"] = "handlingUnitId",
+            ["BusinessProcessId6"] = handlingUnitId,
+            ["BusinessProcessId7Type"] = "batch",
+            ["BusinessProcessId7"] = MovuFlowHelper.Normalize(firstLine?.Charg) ?? string.Empty,
+            ["BusinessProcessId8Type"] = "receiverPartner",
+            ["BusinessProcessId8"] = receiverPartner.ToLowerInvariant()
         };
     }
 

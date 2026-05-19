@@ -1,16 +1,15 @@
 [
   {
-    "id": "movu-in-webhook-to-inbound-router",
+    "id": "movu-in-notifications-to-cdm",
     "active": true,
-    "docType": "",
     "schemaVersion": "1.0",
-    "name": "movu-inbound-route-notifications",
+    "name": "movu-inbound-notifications-to-cdm",
     "domain": "movuinbound",
     "action": "notificationreceived",
     "service": "webhooknotification",
     "version": "1.0",
     "partnerKey": "movu-inbound",
-    "flowKey": "movu-inbound-route-notifications",
+    "flowKey": "movu-notifications-to-cdm",
     "routing": {
       "engine": {
         "targetEngine": "movu-engine-inbound",

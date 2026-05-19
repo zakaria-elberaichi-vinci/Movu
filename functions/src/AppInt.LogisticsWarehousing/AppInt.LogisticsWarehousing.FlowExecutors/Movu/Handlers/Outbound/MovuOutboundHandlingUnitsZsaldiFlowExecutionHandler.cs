@@ -186,29 +186,18 @@ public sealed class MovuOutboundHandlingUnitsZsaldiFlowExecutionHandler(
     private static IReadOnlyDictionary<string, string> BuildTrackedProperties(ZsaldiRequestIdoc idoc, string? handlingUnitId, string queryMode)
     {
         var controlRecord = idoc.ControlRecord;
-        var messageType = MovuFlowHelper.Normalize(controlRecord?.MessageType) ?? MessageType;
-        var idocType = MovuFlowHelper.Normalize(controlRecord?.IdocType) ?? string.Empty;
-        var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
         var idocNumber = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty;
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["flowKey"] = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
             ["idocNumber"] = idocNumber,
-            ["BusinessProcessId1Type"] = "messageType",
-            ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessId2Type"] = "idocType",
-            ["BusinessProcessId2"] = idocType,
-            ["BusinessProcessId3Type"] = "RCVPRN",
-            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
-            ["BusinessProcessId4Type"] = "flowKey",
-            ["BusinessProcessId4"] = FlowExecutionKeys.MovuHandlingUnitsZsaldi,
-            ["BusinessProcessId5Type"] = "queryMode",
-            ["BusinessProcessId5"] = queryMode,
-            ["BusinessProcessId6Type"] = "handlingUnitId",
-            ["BusinessProcessId6"] = handlingUnitId ?? string.Empty,
-            ["BusinessProcessId7Type"] = "sourceSystem",
-            ["BusinessProcessId7"] = "sap"
+            ["BusinessProcessId1Type"] = "queryMode",
+            ["BusinessProcessId1"] = queryMode,
+            ["BusinessProcessId2Type"] = "handlingUnitId",
+            ["BusinessProcessId2"] = string.Equals(queryMode, "single", StringComparison.OrdinalIgnoreCase)
+                ? handlingUnitId ?? string.Empty
+                : string.Empty
         };
     }
 

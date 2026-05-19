@@ -80,7 +80,16 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
             ControlRecordTemplateFixture,
             ("DOCNUM", "0000000224041613"),
             ("BETYP", "I"),
-            ("LZNUM", "TO-0002242283"));
+            ("LZNUM", "PO-0009580431"))
+            .Replace("</LZNUM>", """
+</LZNUM>
+      <TANUM>0002560902</TANUM>
+      <E1LTORI>
+        <MATNR>000000000004000671</MATNR>
+        <CHARG>0020134712</CHARG>
+        <NLENR>00154106876200002006</NLENR>
+      </E1LTORI>
+""", StringComparison.Ordinal);
 
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         SeedInputBlob(blobStorageGateway, "idoc.xml", idocXml);
@@ -105,14 +114,22 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         outcome.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
         outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuSapOrderToMovuOrder);
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("messageType");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMTORD");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("idocType");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMTOID01");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("RCVPRN");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("sourceSystem");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("sap");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("orderId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("I-PO-0009580431");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("orderReference");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("PO-0009580431");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("orderType");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("In");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("materialNumber");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("000000000004000671");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5Type").WhoseValue.Should().Be("transferOrderNumber");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("0002560902");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6Type").WhoseValue.Should().Be("handlingUnitId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("00154106876200002006");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId7Type").WhoseValue.Should().Be("batch");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId7").WhoseValue.Should().Be("0020134712");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId8Type").WhoseValue.Should().Be("receiverPartner");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId8").WhoseValue.Should().Be("bemovu1120");
 
         var responseFactory = new FlowResponseFactory();
         var response = responseFactory.CreateSuccess(outcome, CreateMetadata("movu-tracked"));
@@ -203,7 +220,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc-crtyp-second-stcat.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc-crtyp-second-stcat.xml"),
             CreateMetadata("movu-crtyp-second-stcat"),
             CancellationToken.None);
 
@@ -256,7 +273,7 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         var executionService = ResolveExecutionService(serviceProvider);
         var outcome = await executionService.ExecuteAsync(
-            CreateClaimCheckRequest(FlowExecutionKeys.SapOutWmtoid01ToMovuOrder, "idoc-mop-ablad.xml"),
+            CreateClaimCheckRequest(FlowExecutionKeys.MovuSapOrderToMovuOrder, "idoc-mop-ablad.xml"),
             CreateMetadata("movu-mop-ablad"),
             CancellationToken.None);
 
@@ -796,7 +813,16 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
             ControlRecordTemplateFixture,
             ("DOCNUM", "0000000224041613"),
             ("BETYP", "I"),
-            ("LZNUM", "TO-0002242283"));
+            ("LZNUM", "PO-0009580431"))
+            .Replace("</LZNUM>", """
+</LZNUM>
+      <TANUM>0002560902</TANUM>
+      <E1LTORI>
+        <MATNR>000000000004000671</MATNR>
+        <CHARG>0020134712</CHARG>
+        <NLENR>00154106876200002006</NLENR>
+      </E1LTORI>
+""", StringComparison.Ordinal);
 
         var blobStorageGateway = new InMemoryBlobStorageGateway();
         SeedInputBlob(blobStorageGateway, "idoc.xml", idocXml);
@@ -823,14 +849,22 @@ public sealed class FlowExecutionServiceMovuOrderTests : FlowExecutionServiceTes
 
         response.TrackedProperties.Should().ContainKey("idocNumber").WhoseValue.Should().Be("0000000224041613");
         response.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuSapOrderToMovuOrder);
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("messageType");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("WMTORD");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("idocType");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("WMTOID01");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("RCVPRN");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("bemovu1120");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("sourceSystem");
-        response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("sap");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("orderId");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("I-PO-0009580431");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("orderReference");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("PO-0009580431");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("orderType");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("In");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("materialNumber");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("000000000004000671");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId5Type").WhoseValue.Should().Be("transferOrderNumber");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("0002560902");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId6Type").WhoseValue.Should().Be("handlingUnitId");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId6").WhoseValue.Should().Be("00154106876200002006");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId7Type").WhoseValue.Should().Be("batch");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId7").WhoseValue.Should().Be("0020134712");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId8Type").WhoseValue.Should().Be("receiverPartner");
+        response.TrackedProperties.Should().ContainKey("BusinessProcessId8").WhoseValue.Should().Be("bemovu1120");
         response.Traces.Select(trace => trace.Message).Should().Contain("Serialized Movu order to JSON");
 
         var serialized = JsonSerializer.Serialize(response, MapperJsonSerializer.Options);

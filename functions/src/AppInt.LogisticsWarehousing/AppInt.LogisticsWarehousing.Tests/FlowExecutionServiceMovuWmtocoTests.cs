@@ -89,6 +89,14 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
         outcome.Traces.Should().NotContain(trace => trace.Level == "Warning");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("notificationType");
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Contain(expectedNotificationType);
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("notificationId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().NotBeEmpty();
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("payloadId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().NotBeEmpty();
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("orderId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().NotBeEmpty();
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5Type").WhoseValue.Should().Be("handlingUnitId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().NotBeEmpty();
         outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuWmtocoToSapWmtoco);
     }
 
@@ -134,12 +142,16 @@ public sealed class FlowExecutionServiceMovuWmtocoTests : FlowExecutionServiceTe
             "WMTCID03"));
 
         outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1Type").WhoseValue.Should().Be("notificationType");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId1").WhoseValue.Should().Be("OrderLineRejected");
         outcome.TrackedProperties.Should().ContainKey("flowKey").WhoseValue.Should().Be(FlowExecutionKeys.MovuWmtocoToSapWmtoco);
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("messageType");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("WMTOCO");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("sourceSystem");
-        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("movu");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2Type").WhoseValue.Should().Be("notificationId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId2").WhoseValue.Should().Be("notif-in-001");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3Type").WhoseValue.Should().Be("payloadId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId3").WhoseValue.Should().Be("4500012345");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4Type").WhoseValue.Should().Be("orderId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId4").WhoseValue.Should().Be("I-7890");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5Type").WhoseValue.Should().Be("handlingUnitId");
+        outcome.TrackedProperties.Should().ContainKey("BusinessProcessId5").WhoseValue.Should().Be("HU-10001");
 
         var responseFactory = new FlowResponseFactory();
         var response = responseFactory.CreateSuccess(outcome, metadata);

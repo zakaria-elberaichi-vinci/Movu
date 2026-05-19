@@ -1,19 +1,18 @@
 [
   {
-    "id": "movu-in-wmtoco-to-sap-wmtoco",
+    "id": "cdm-in-handlingunitnotification-to-sap-wmtoco",
     "active": true,
-    "docType": "",
     "schemaVersion": "1.0",
-    "name": "movu-wmtoco-to-sap-wmtoco",
+    "name": "cdm-in-handlingunitnotification-to-sap-wmtoco",
     "domain": "movuinbound",
     "action": "notificationtransformed",
-    "service": "webhooknotification",
+    "service": "handlingunitwebhooknotification",
     "version": "1.0",
-    "flowKey": "movu-wmtoco-to-sap-wmtoco",
+    "flowKey": "cdm-in-handlingunitnotification-to-sap-wmtoco",
     "routing": {
       "engine": {
         "label": "sap.outbound.wmtoco",
-        "queueName": "sap-engine-outbound",
+        "queueName": "lw-sap-engine-outbound",
         "targetEngine": "sap-engine-outbound"
       }
     }

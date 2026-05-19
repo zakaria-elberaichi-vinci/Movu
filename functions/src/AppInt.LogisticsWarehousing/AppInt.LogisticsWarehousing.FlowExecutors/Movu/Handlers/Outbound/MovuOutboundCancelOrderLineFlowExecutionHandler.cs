@@ -1,13 +1,11 @@
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Helpers;
 using AppInt.Common.FlowPlatform.Abstractions;
-using AppInt.Common.FlowPlatform.Interfaces;
 using AppInt.Common.FlowPlatform.Models;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Contracts;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Sap;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Models.Results;
 using AppInt.LogisticsWarehousing.FlowExecutors.Movu.Services;
 using Microsoft.Extensions.Logging;
-using Microsoft.Extensions.Options;
 
 namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 
@@ -16,14 +14,11 @@ namespace AppInt.LogisticsWarehousing.FlowExecutors.Movu.Handlers.Outbound;
 /// </summary>
 public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
     IMovuOutboundApiClient apiClient,
-    IBlobStorageGateway blobStorageGateway,
-    IOptions<MapperStorageOptions> storageOptions,
     ILogger<MovuOutboundCancelOrderLineFlowExecutionHandler> logger)
     : FlowInputHandlerBase<WmcaId01Idoc, MovuCancelOrderLineFlowResult>
 {
     private const string SourceRootElementName = "WMCAID01";
     private const string CloseOrderMarker = "CLOSE";
-    private readonly MapperStorageOptions _storageOptions = storageOptions.Value;
 
     public override string FlowKey => FlowExecutionKeys.MovuCancelOrderLine;
     public override string DisplayName => "Cancel Movu Order Line";
@@ -47,24 +42,9 @@ public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
         var requestPayload = incomingIdocXml;
         context.StoreArtifact("mappedCancelOrderLineXml", requestPayload, "application/xml");
         TraceSerialization(context, cancellationRequest, requestPayload);
-        var (claimCheckReference, claimCheckFullFilePath) = await MovuFlowHelper.UploadMappedPayloadClaimCheckAsync(
-            blobStorageGateway,
-            _storageOptions,
-            context,
-            FlowKey,
-            requestedAt,
-            requestPayload,
-            MovuFlowHelper.ClaimCheckFileExtension,
-            "application/xml",
-            "Sending mapped cancellation payload to blob storage",
-            "Mapped cancellation payload written to blob storage",
-            cancellationToken);
-        TraceClaimCheckReference(context, claimCheckReference.FileName, claimCheckFullFilePath);
 
         var cancellationResponse = await SendCancellationAsync(
             cancellationRequest,
-            claimCheckReference.FileName,
-            claimCheckFullFilePath,
             context,
             cancellationToken);
         StoreMovuApiArtifacts(context, cancellationResponse);
@@ -85,8 +65,6 @@ public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
 
     private async Task<MovuApiResponse> SendCancellationAsync(
         CancellationRequest request,
-        string? claimCheckFileName,
-        string claimCheckFullFilePath,
         FlowExecutionContext context,
         CancellationToken cancellationToken)
     {
@@ -103,12 +81,12 @@ public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
         catch (MovuApiRequestException exception)
         {
             StoreMovuApiArtifacts(context, exception.Response);
-            TraceCancellationFailure(context, request, claimCheckFileName, claimCheckFullFilePath, exception);
+            TraceCancellationFailure(context, request, exception);
             throw;
         }
         catch (HttpRequestException exception)
         {
-            TraceCancellationFailure(context, request, claimCheckFileName, claimCheckFullFilePath, exception);
+            TraceCancellationFailure(context, request, exception);
             throw;
         }
     }
@@ -125,30 +103,22 @@ public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
         string? cancellationMode = null)
     {
         var controlRecord = idoc.ControlRecord;
-        var messageType = MovuFlowHelper.Normalize(controlRecord?.MessageType) ?? string.Empty;
-        var idocType = MovuFlowHelper.Normalize(controlRecord?.IdocType) ?? string.Empty;
-        var receiverPartner = MovuFlowHelper.Normalize(controlRecord?.ReceiverPartner) ?? string.Empty;
+        var header = idoc.Header;
 
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["flowKey"] = FlowExecutionKeys.MovuCancelOrderLine,
             ["idocNumber"] = MovuFlowHelper.Normalize(controlRecord?.DocNum) ?? string.Empty,
-            ["BusinessProcessId1Type"] = "messageType",
-            ["BusinessProcessId1"] = messageType,
-            ["BusinessProcessId2Type"] = "idocType",
-            ["BusinessProcessId2"] = idocType,
-            ["BusinessProcessId3Type"] = "RCVPRN",
-            ["BusinessProcessId3"] = receiverPartner.ToLowerInvariant(),
-            ["BusinessProcessId4Type"] = "flowKey",
-            ["BusinessProcessId4"] = FlowExecutionKeys.MovuCancelOrderLine,
-            ["BusinessProcessId5Type"] = "orderId",
-            ["BusinessProcessId5"] = orderId ?? string.Empty,
-            ["BusinessProcessId6Type"] = "orderLineId",
-            ["BusinessProcessId6"] = orderLineId ?? string.Empty,
-            ["BusinessProcessId7Type"] = "sourceSystem",
-            ["BusinessProcessId7"] = "sap",
-            ["BusinessProcessId8Type"] = "cancellationMode",
-            ["BusinessProcessId8"] = cancellationMode ?? string.Empty
+            ["BusinessProcessId1Type"] = "orderId",
+            ["BusinessProcessId1"] = orderId ?? MovuFlowHelper.Normalize(header?.Solex) ?? string.Empty,
+            ["BusinessProcessId2Type"] = "transferOrderNumber",
+            ["BusinessProcessId2"] = MovuFlowHelper.Normalize(header?.TaNum) ?? string.Empty,
+            ["BusinessProcessId3Type"] = "orderLineId",
+            ["BusinessProcessId3"] = orderLineId ?? string.Empty,
+            ["BusinessProcessId4Type"] = "cancellationMode",
+            ["BusinessProcessId4"] = cancellationMode ?? string.Empty,
+            ["BusinessProcessId5Type"] = "warehouseNumber",
+            ["BusinessProcessId5"] = MovuFlowHelper.Normalize(header?.LgNum) ?? string.Empty
         };
     }
 
@@ -212,8 +182,6 @@ public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
     private void TraceCancellationFailure(
         FlowExecutionContext context,
         CancellationRequest request,
-        string? claimCheckFileName,
-        string claimCheckFullFilePath,
         HttpRequestException exception)
     {
         logger.LogError(exception, "Movu cancellation API call failed for order {OrderId}, orderLine {OrderLineId}", request.OrderId, request.OrderLineId);
@@ -223,32 +191,12 @@ public sealed class MovuOutboundCancelOrderLineFlowExecutionHandler(
             ["orderLineId"] = request.OrderLineId ?? string.Empty,
             ["error"] = exception.Message
         });
-        context.AddTrace("Mapped payload claim-check is available for troubleshooting", level: "Error", data: new Dictionary<string, string>
-        {
-            ["blobFilePath"] = claimCheckFullFilePath,
-            ["blobFileName"] = claimCheckFileName ?? string.Empty
-        });
-        logger.LogError(
-            "Mapped cancellation payload claim-check available for failed order {OrderId}, orderLine {OrderLineId}: {BlobFilePath}",
-            request.OrderId,
-            request.OrderLineId,
-            claimCheckFullFilePath);
     }
 
     private void TraceCancellationSuccess(FlowExecutionContext context, CancellationRequest request, MovuApiResponse cancellationResponse)
     {
         context.AddTrace("Movu cancellation API call successful", data: new Dictionary<string, string> { ["statusCode"] = ((int)cancellationResponse.StatusCode).ToString() });
         logger.LogInformation("Movu cancellation API call succeeded for order {OrderId}, orderLine {OrderLineId} with status {StatusCode}", request.OrderId, request.OrderLineId, (int)cancellationResponse.StatusCode);
-    }
-
-    private void TraceClaimCheckReference(FlowExecutionContext context, string? claimCheckFileName, string claimCheckFullFilePath)
-    {
-        context.AddTrace("Mapped payload claim-check reference prepared", data: new Dictionary<string, string>
-        {
-            ["blobFilePath"] = claimCheckFullFilePath,
-            ["blobFileName"] = claimCheckFileName ?? string.Empty
-        });
-        logger.LogInformation("Mapped cancellation payload claim-check reference prepared at {BlobFilePath}", claimCheckFullFilePath);
     }
 
     private static string RequireNormalized(string? value, string errorMessage)

@@ -84,7 +84,7 @@ Path:
 Path:
 `functions/src/AppInt.LogisticsWarehousing/AppInt.LogisticsWarehousing.FlowExecutors/Movu/Handlers/Outbound`
 
-- `MovuOutboundSapWmtordToMovuOrderFlowExecutionHandler.cs`
+- `MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler.cs`
   - Flow key: `sap-out-wmtoid01-to-movu-order`
   - Purpose: map SAP WMTORD IDOC to Movu order create/update or close/cancel path
 - `MovuOutboundCancelOrderLineFlowExecutionHandler.cs`
@@ -137,11 +137,11 @@ If you change these values, matching Cosmos interface routing documents must be 
 All flows should keep:
 
 - `flowKey`
-- `BusinessProcessIdTypeN` + `BusinessProcessIdN` pairs
+- `BusinessProcessIdNType` + `BusinessProcessIdN` pairs
 
 Guidelines:
 
-- Use stable semantic keys in `BusinessProcessIdTypeN` (for example `notificationType`, `messageType`, `operation`, `orderId`).
+- Use stable semantic keys in `BusinessProcessIdNType` (for example `notificationType`, `operation`, `orderId`).
 - Avoid random renaming of existing keys used by monitoring queries.
 - Keep failure paths setting tracked properties as early as possible.
 
@@ -174,7 +174,7 @@ For outbound API flows, artifacts should include:
 
 ## 2) Change SAP -> Movu order mapping (`sap-out-wmtoid01-to-movu-order`)
 
-1. Update mapping logic in `MovuOutboundSapWmtordToMovuOrderFlowExecutionHandler.cs`.
+1. Update mapping logic in `MovuOutboundSapWmtoid01ToMovuOrderFlowExecutionHandler.cs`.
 2. Update request model in `Movu/Models/Outbound` if needed.
 3. Keep tracked properties updated for operation mode (`orderUpsert` vs `orderCancel`).
 4. Update `FlowExecutionServiceMovuOrderTests.cs` fixtures and assertions.

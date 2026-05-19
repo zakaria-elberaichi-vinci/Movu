@@ -48,7 +48,7 @@ public sealed class MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler(
         var notification = input.Notification;
         var notificationType = NormalizeNotificationType(notification) ?? string.Empty;
 
-        context.SetTrackedProperties(BuildTrackedProperties(notificationType, string.Empty));
+        context.SetTrackedProperties(BuildTrackedProperties(notification, notificationType));
 
         if (notification is null)
         {
@@ -76,7 +76,6 @@ public sealed class MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler(
         }
 
         var tanum = RemoveToPrefix(payloadId);
-        context.SetTrackedProperties(BuildTrackedProperties(notificationType, tanum));
         context.AddTrace(
             "Mapped OrderLineCancelled notification to SAP WMCA cancellation payload",
             data: new Dictionary<string, string>
@@ -159,8 +158,7 @@ public sealed class MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler(
 
     private static string? NormalizeNotificationType(WebhookNotification? notification)
     {
-        return MovuFlowHelper.Normalize(notification?.NotificationsType)
-               ?? MovuFlowHelper.Normalize(notification?.NotificationType);
+        return MovuFlowHelper.FirstNonEmpty(notification?.NotificationType, notification?.NotificationsType);
     }
 
     private static string RemoveToPrefix(string value)
@@ -178,21 +176,21 @@ public sealed class MovuInboundOrderNotificationToSapWmcaFlowExecutionHandler(
 
     private string ResolveBusinessFlow() => MovuFlowHelper.ResolveBusinessFlow(configuration, DefaultBusinessFlow);
 
-    private static IReadOnlyDictionary<string, string> BuildTrackedProperties(string notificationType, string orderLineId)
+    private static IReadOnlyDictionary<string, string> BuildTrackedProperties(WebhookNotification? notification, string notificationType)
     {
         return new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["flowKey"] = FlowExecutionKeys.MovuOrderNotificationToSapWmcato,
-            ["BusinessProcessIdType1"] = "notificationType",
+            ["BusinessProcessId1Type"] = "notificationType",
             ["BusinessProcessId1"] = notificationType,
-            ["BusinessProcessIdType2"] = "flowKey",
-            ["BusinessProcessId2"] = FlowExecutionKeys.MovuOrderNotificationToSapWmcato,
-            ["BusinessProcessIdType3"] = "messageType",
-            ["BusinessProcessId3"] = MessageType,
-            ["BusinessProcessIdType4"] = "orderLineId",
-            ["BusinessProcessId4"] = orderLineId,
-            ["BusinessProcessIdType5"] = "sourceSystem",
-            ["BusinessProcessId5"] = "movu"
+            ["BusinessProcessId2Type"] = "notificationId",
+            ["BusinessProcessId2"] = MovuFlowHelper.FirstNonEmpty(notification?.NotificationId, notification?.NotificationsId) ?? string.Empty,
+            ["BusinessProcessId3Type"] = "payloadId",
+            ["BusinessProcessId3"] = notification?.Payload?.Id ?? string.Empty,
+            ["BusinessProcessId4Type"] = "orderId",
+            ["BusinessProcessId4"] = notification?.Payload?.Order ?? string.Empty,
+            ["BusinessProcessId5Type"] = "handlingUnitId",
+            ["BusinessProcessId5"] = notification?.Payload?.HandlingUnitId ?? string.Empty
         };
     }
 

@@ -52,7 +52,7 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
         var notificationType = GetNotificationType(notification);
 
         context.StoreArtifact("incomingWebhookPayload", JsonSerializer.Serialize(input), "application/json");
-        context.SetTrackedProperties(BuildTrackedProperties(notificationType));
+        context.SetTrackedProperties(BuildTrackedProperties(notification, notificationType));
 
         TraceInputReceived(context, notificationType);
         var idocDocument = TransformNotification(notification, context);
@@ -158,27 +158,25 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
 
     private static string GetNotificationType(WebhookNotification? notification)
     {
-        return (notification?.NotificationsType ?? notification?.NotificationType).NormalizeWhitespace() ?? string.Empty;
+        return MovuFlowHelper.FirstNonEmpty(notification?.NotificationType, notification?.NotificationsType) ?? string.Empty;
     }
 
-    private static IReadOnlyDictionary<string, string> BuildTrackedProperties(string notificationTypes) =>
+    private static IReadOnlyDictionary<string, string> BuildTrackedProperties(WebhookNotification? notification, string notificationType) =>
         new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             ["flowKey"] = FlowExecutionKeys.MovuHandlingUnitNotificationToSapWmtoco,
-            ["BusinessProcessIdType1"] = "notificationType",
-            ["BusinessProcessId1"] = notificationTypes,
-            ["BusinessProcessIdType2"] = "flowKey",
-            ["BusinessProcessId2"] = FlowExecutionKeys.MovuHandlingUnitNotificationToSapWmtoco,
-            ["BusinessProcessIdType3"] = "messageType",
-            ["BusinessProcessId3"] = MessageType,
-            ["BusinessProcessIdType4"] = "sourceSystem",
-            ["BusinessProcessId4"] = "movu"
+            ["BusinessProcessId1Type"] = "notificationType",
+            ["BusinessProcessId1"] = notificationType,
+            ["BusinessProcessId2Type"] = "notificationId",
+            ["BusinessProcessId2"] = MovuFlowHelper.FirstNonEmpty(notification?.NotificationId, notification?.NotificationsId) ?? string.Empty,
+            ["BusinessProcessId3Type"] = "payloadId",
+            ["BusinessProcessId3"] = notification?.Payload?.Id ?? string.Empty
         };
 
     private static bool TryMapNotification(WebhookNotification notification, FlowExecutionContext context, out WmtocoSendIdocData idocData)
     {
         idocData = default!;
-        var notificationType = (notification.NotificationsType ?? notification.NotificationType).NormalizeWhitespace();
+        var notificationType = MovuFlowHelper.FirstNonEmpty(notification.NotificationType, notification.NotificationsType) ?? string.Empty;
 
         if (!SupportedNotificationTypes.Contains(notificationType))
         {
@@ -203,7 +201,7 @@ public sealed class MovuInboundHandlingUnitWmtocoToSapWmtocoFlowExecutionHandler
                 $"For notificationType '{HandlingUnitDiscardedNotificationType}' we expect payload.order to be type 'In' starting with 'I-'. Actual payload.order: '{order}'.");
         }
 
-        var referenceMessage = MovuFlowHelper.FirstNonEmpty((notification.NotificationsId ?? notification.NotificationId).NormalizeWhitespace(), payloadId, handlingUnitId) ?? string.Empty;
+        var referenceMessage = MovuFlowHelper.FirstNonEmpty(notification.NotificationId, notification.NotificationsId, payloadId, handlingUnitId) ?? string.Empty;
         var messageTimestamp = ParseTimestampOrUtcNow(notification.TimeStamp.NormalizeWhitespace());
 
         return TryMapInboundDiscardNotification(payloadId, messageTimestamp, referenceMessage, context, out idocData);

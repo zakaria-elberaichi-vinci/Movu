@@ -2,7 +2,6 @@
   {
     "id": "sap-out-wmmbid02-to-movu-handlingunit-storageprofile",
     "active": true,
-    "docType": "",
     "schemaVersion": "1.0",
     "name": "sap-wmmbid02-to-movu-handlingunit-storageprofile",
     "domain": "bemovu1120",

@@ -2,7 +2,6 @@
   {
     "id": "sap-out-zsaldi-to-movu-handlingunits",
     "active": true,
-    "docType": "",
     "schemaVersion": "1.0",
     "name": "sap-zsaldi-to-movu-handlingunits",
     "domain": "bemovu1120",
